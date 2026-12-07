@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>人类历史知识体系 · 3D 宇宙超级大地图（十万级架构）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="data/bundle-fallback.js" onerror="void 0"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%; width: 100%; margin: 0; padding: 0; overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    body.standalone-dark {
+      --background: #060914;
+      --card: #0e1426;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --border: #1e293b;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --placeholder: #64748b;
+    }
+    body.standalone-light {
+      --background: #f1f5f9;
+      --card: #ffffff;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+      --placeholder: #64748b;
+    }
+    canvas { touch-action: none; display: block; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35); border-radius: 9999px;
+    }
+    input[type="range"].tl-slider {
+      -webkit-appearance: none; appearance: none; height: 6px; border-radius: 9999px;
+      background: linear-gradient(90deg, #f59e0b 0%, #10b981 35%, #06b6d4 65%, #6366f1 100%);
+      outline: none;
+    }
+    input[type="range"].tl-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
+      border-radius: 50%; background: #ffffff; border: 3px solid #3b82f6;
+      cursor: pointer; box-shadow: 0 0 10px rgba(59,130,246,0.7);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full w-full select-none">
+
+  <!-- TOP HUD BAR -->
+  <header class="shrink-0 bg-[var(--card)]/90 backdrop-blur border-b border-[var(--border)] px-3 sm:px-4 py-2 z-30">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Title + Breadcrumb -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-home" title="返回 L1 宇宙全景" class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm shrink-0 hover:opacity-90">
+          3D
+        </button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-sm sm:text-base truncate">人类历史知识体系 · 3D 宇宙大地图</h1>
+            <span id="hud-stats" class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap">
+              加载中…
+            </span>
+          </div>
+          <div id="breadcrumb" class="flex items-center gap-1 text-xs text-[var(--muted-foreground)] overflow-x-auto no-scrollbar whitespace-nowrap mt-0.5"></div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Mode Switcher + Two-Tier Search + Toggles -->
+      <div class="flex items-center gap-1.5 w-full sm:w-auto">
+        <a href="galaxy.html" title="将全部 101,769 个节点一次性铺在同一张 WebGL 3D 星海地图中"
+          class="h-8 px-2.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-500 to-cyan-500 text-white hover:opacity-90 inline-flex items-center gap-1 shrink-0 whitespace-nowrap shadow">
+          🌌 十万星海全景
+        </a>
+        <div class="relative flex-1 sm:w-56 md:w-64">
+          <input id="search-input" type="text" placeholder="搜索学科/算法/论文 (回车深搜10万+库)…"
+            class="w-full h-8 pl-3 pr-7 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+          <button id="search-clear" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">✕</button>
+          <div id="search-dropdown" class="hidden absolute left-0 right-0 top-9 max-h-96 overflow-y-auto thin-scroll bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl z-50 divide-y divide-[var(--border)]"></div>
+        </div>
+        <button id="btn-back" class="hidden h-8 px-2.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 shrink-0">
+          ⬅ 上一层
+        </button>
+        <button id="btn-links" class="h-8 px-2.5 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0">
+          连线: 开
+        </button>
+        <button id="btn-orbit" class="h-8 px-2.5 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0 hidden sm:inline-flex items-center">
+          自转: 开
+        </button>
+        <button id="btn-theme" title="切换亮/暗主题" class="hidden h-8 w-8 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0 items-center justify-center">
+          🌗
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 3D STAGE + INSPECTOR -->
+  <main class="flex-1 relative overflow-hidden flex min-h-0">
+    <div class="relative flex-1 w-full h-full overflow-hidden">
+      <canvas id="stage3d" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+      <!-- Top-Left Current Level Floating Pill + 3D Orbital Pagination -->
+      <div class="absolute top-3 left-3 z-10 pointer-events-none flex flex-col gap-1.5 max-w-[82%] sm:max-w-lg">
+        <div class="pointer-events-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--card)]/88 backdrop-blur border border-[var(--border)] shadow-md text-xs">
+          <span id="level-badge" class="px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">L1</span>
+          <span id="level-title" class="font-semibold truncate">人类知识宇宙全景</span>
+          <span id="level-count" class="text-[var(--muted-foreground)] font-mono shrink-0"></span>
+        </div>
+
+        <!-- 3D Orbital Ring Pager (Auto-appears when current shard > 24 spheres) -->
+        <div id="orbital-pager" class="hidden pointer-events-auto inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--card)]/92 backdrop-blur border border-[var(--primary)]/50 shadow-lg text-xs">
+          <button id="page-prev" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] hover:opacity-85 disabled:opacity-35">◀ 上一星环</button>
+          <span id="page-info" class="font-mono font-semibold px-1">1 / 1</span>
+          <button id="page-next" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] hover:opacity-85 disabled:opacity-35">下一星环 ▶</button>
+          <div class="w-px h-4 bg-[var(--border)] mx-0.5"></div>
+          <button id="page-sort" class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)]">排序: 引用影响力</button>
+        </div>
+      </div>
+
+      <!-- Loading Toast -->
+      <div id="loading-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 px-4 py-2.5 rounded-xl bg-[var(--card)]/95 border border-[var(--primary)] shadow-2xl text-xs font-medium flex items-center gap-2">
+        <span class="w-3 h-3 rounded-full bg-[var(--primary)] animate-ping"></span>
+        <span id="loading-text">正在按需加载分片星系…</span>
+      </div>
+
+      <!-- Top-Right Quick Controls -->
+      <div class="hidden md:flex absolute top-3 right-3 z-10 items-center gap-1.5">
+        <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--card)]/88 backdrop-blur border border-[var(--border)] hover:bg-[var(--secondary)]">
+          重置视角
+        </button>
+        <button id="btn-hide-unborn" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--card)]/88 backdrop-blur border border-[var(--border)] hover:bg-[var(--secondary)]">
+          未诞生: 幽灵态
+        </button>
+      </div>
+
+      <!-- BOTTOM NON-LINEAR HISTORICAL TIMELINE -->
+      <div class="absolute bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
+        <div class="pointer-events-auto w-full max-w-4xl bg-[var(--card)]/92 backdrop-blur-md border border-[var(--border)] rounded-2xl shadow-2xl px-3.5 py-2.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <button id="tl-play" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 whitespace-nowrap">
+                ▶ 演化播放
+              </button>
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-[var(--muted-foreground)]">历史年代:</span>
+                <span id="tl-year-readout" class="font-mono font-bold text-sm text-[var(--foreground)]">2026 年（全景）</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="tl-born-stats" class="font-mono text-[var(--muted-foreground)]"></span>
+              <button id="tl-all-btn" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">
+                回到2026
+              </button>
+            </div>
+          </div>
+
+          <input id="tl-slider" type="range" min="0" max="1000" value="1000" class="tl-slider w-full" />
+          <div id="tl-stops" class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)] overflow-x-auto no-scrollbar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT INSPECTOR DRAWER -->
+    <aside id="inspector" class="hidden absolute sm:static inset-0 sm:inset-auto sm:w-[430px] lg:w-[460px] shrink-0 bg-[var(--card)] border-l border-[var(--border)] z-40 flex flex-col h-full shadow-2xl sm:shadow-none select-text">
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)] shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="insp-dot" class="w-3 h-3 rounded-full shrink-0"></span>
+          <span id="insp-level" class="text-xs font-mono font-semibold text-[var(--muted-foreground)] truncate"></span>
+        </div>
+        <button id="insp-close" class="px-2.5 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)]">关闭 ✕</button>
+      </div>
+      <div id="insp-body" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-4 text-sm"></div>
+      <div id="insp-footer" class="p-3 border-t border-[var(--border)] shrink-0 space-y-2"></div>
+    </aside>
+  </main>
+
+<script>
+(() => {
+  const PAGE_SIZE = 24;
+
+  // =========================================================================
+  // 0. STANDALONE THEME DETECTION
+  // =========================================================================
+  const hasHostTheme = getComputedStyle(document.documentElement).getPropertyValue('--background').trim() !== '';
+  const btnTheme = document.getElementById('btn-theme');
+  if (!hasHostTheme) {
+    document.body.classList.add('standalone-dark');
+    btnTheme.classList.remove('hidden');
+    btnTheme.classList.add('inline-flex');
+    btnTheme.addEventListener('click', () => {
+      const toLight = document.body.classList.contains('standalone-dark');
+      document.body.classList.toggle('standalone-dark', !toLight);
+      document.body.classList.toggle('standalone-light', toLight);
+      document.documentElement.classList.toggle('light', toLight);
+      readTheme();
+    });
+  }
+
+  // =========================================================================
+  // 1. NON-LINEAR HISTORICAL TIMELINE MAPPING
+  // =========================================================================
+  const TIMELINE_ANCHORS = [
+    { pos: 0,    year: -50000, label: '前5万年' },
+    { pos: 110,  year: -3000,  label: '前3000' },
+    { pos: 240,  year: -600,   label: '轴心时代' },
+    { pos: 370,  year: 0,      label: '公元元年' },
+    { pos: 500,  year: 1000,   label: '1000年' },
+    { pos: 630,  year: 1500,   label: '1500年' },
+    { pos: 740,  year: 1850,   label: '工业革命' },
+    { pos: 830,  year: 1950,   label: '图灵时代' },
+    { pos: 900,  year: 2000,   label: '2000年' },
+    { pos: 955,  year: 2017,   label: '2017' },
+    { pos: 1000, year: 2026,   label: '2026' }
+  ];
+
+  function sliderToYear(val) {
+    const v = Math.max(0, Math.min(1000, Number(val)));
+    for (let i = 0; i < TIMELINE_ANCHORS.length - 1; i++) {
+      const a = TIMELINE_ANCHORS[i], b = TIMELINE_ANCHORS[i + 1];
+      if (v >= a.pos && v <= b.pos) return Math.round(a.year + (b.year - a.year) * ((v - a.pos) / (b.pos - a.pos)));
+    }
+    return 2026;
+  }
+
+  function formatYear(y) {
+    if (y <= -10000) return `约公元前 ${Math.abs(Math.round(y / 1000) * 1000).toLocaleString()} 年`;
+    if (y < 0) return `公元前 ${Math.abs(y)} 年`;
+    if (y === 0) return `公元元年`;
+    return `公元 ${y} 年`;
+  }
+
+  const STATUS_META = {
+    active:     { label: '活跃主流', color: '#10b981', bg: 'rgba(16,185,129,0.16)' },
+    tradition:  { label: '传统延续', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
+    evolved:    { label: '历史演化', color: '#0ea5e9', bg: 'rgba(14,165,233,0.16)' },
+    superseded: { label: '已被替代/证伪', color: '#f43f5e', bg: 'rgba(244,63,94,0.16)' },
+    frontier:   { label: '21世纪前沿', color: '#8b5cf6', bg: 'rgba(139,92,246,0.16)' }
+  };
+
+  // =========================================================================
+  // 2. LAZY SHARD & TWO-TIER 100K SEARCH DATA LAYER
+  // =========================================================================
+  const dataStore = {
+    manifest: null,
+    timelineIndex: null,
+    searchCore: null,
+    deepChunkCache: new Map(),
+    shardCache: new Map(),
+    nodeLookup: new Map()
+  };
+
+  async function fetchJsonSmart(relPath, fallbackKey) {
+    if (window.__ATLAS_FALLBACK__ && location.protocol === 'file:') {
+      return window.__ATLAS_FALLBACK__[fallbackKey];
+    }
+    try {
+      const res = await fetch(relPath);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (e) {
+      if (window.__ATLAS_FALLBACK__ && window.__ATLAS_FALLBACK__[fallbackKey]) return window.__ATLAS_FALLBACK__[fallbackKey];
+      throw e;
+    }
+  }
+
+  async function loadShard(parentId) {
+    if (dataStore.shardCache.has(parentId)) return dataStore.shardCache.get(parentId);
+    let shard = null;
+    if (window.__ATLAS_FALLBACK__ && location.protocol === 'file:') {
+      shard = window.__ATLAS_FALLBACK__.shards[parentId] || null;
+    } else {
+      try {
+        const res = await fetch(`data/shards/${parentId}.json`);
+        if (res.ok) shard = await res.json();
+      } catch {}
+      if (!shard && window.__ATLAS_FALLBACK__?.shards) {
+        shard = window.__ATLAS_FALLBACK__.shards[parentId] || null;
+      }
+    }
+    if (shard && Array.isArray(shard.children)) {
+      shard.children.forEach(c => dataStore.nodeLookup.set(c.id, c));
+      dataStore.shardCache.set(parentId, shard);
+    }
+    return shard;
+  }
+
+  async function ensureSearchCore() {
+    if (dataStore.searchCore) return dataStore.searchCore;
+    try {
+      dataStore.searchCore = await fetchJsonSmart('data/search-core.json', 'searchIndex');
+    } catch {
+      dataStore.searchCore = await fetchJsonSmart('data/search-index.json', 'searchIndex');
+    }
+    return dataStore.searchCore || [];
+  }
+
+  async function loadDeepChunk(ci) {
+    if (dataStore.deepChunkCache.has(ci)) return dataStore.deepChunkCache.get(ci);
+    const fname = `data/search-chunks/chunk-${String(ci).padStart(2, '0')}.json`;
+    const res = await fetch(fname);
+    if (!res.ok) return [];
+    const arr = await res.json();
+    dataStore.deepChunkCache.set(ci, arr);
+    return arr;
+  }
+
+  function getTimelineBucketIndex(year) {
+    const ti = dataStore.timelineIndex;
+    if (!ti || !ti.buckets) return 0;
+    let idx = 0;
+    for (let i = 0; i < ti.buckets.length; i++) {
+      if (ti.buckets[i] <= year) idx = i; else break;
+    }
+    return idx;
+  }
+
+  function getTimelineCountForNode(nodeId, year) {
+    const ti = dataStore.timelineIndex;
+    if (!ti || !ti.byNode || !ti.byNode[nodeId]) return null;
+    return ti.byNode[nodeId][getTimelineBucketIndex(year)];
+  }
+
+  function getGlobalBornCount(year) {
+    const ti = dataStore.timelineIndex;
+    if (!ti || !ti.global) return null;
+    return ti.global[getTimelineBucketIndex(year)];
+  }
+
+  // =========================================================================
+  // 3. 3D SCENE STATE + ORBITAL RING PAGINATION
+  // =========================================================================
+  const state = {
+    path: [],
+    allCurrentChildren: [], // Full children array of current level
+    page: 0,
+    sortBy: 'cited',        // 'cited' | 'year'
+    spheres: [],            // Currently visible 3D spheres (<= 24!)
+    centerNode: null,
+    selectedId: null,
+    hoverId: null,
+    showLinks: true,
+    autoOrbit: true,
+    hideUnborn: false,
+    year: 2026,
+    playing: false,
+    playPos: 1000,
+    cam: { yaw: 0.45, pitch: 0.28, dist: 920, panX: 0, panY: 0 },
+    targetCam: null,
+    vel: { yaw: 0, pitch: 0 },
+    warpAnim: 0,
+    theme: { isLight: false }
+  };
+
+  const STARS = Array.from({ length: 240 }, (_, i) => {
+    const phi = Math.acos(1 - 2 * ((i + 0.5) / 240));
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    const r = 1600 + (i % 7) * 140;
+    return { x: r * Math.sin(phi) * Math.cos(theta), y: r * Math.cos(phi), z: r * Math.sin(phi) * Math.sin(theta), size: 0.8 + (i % 3) * 0.65, alpha: 0.25 + (i % 5) * 0.14 };
+  });
+
+  function layout3DSpheres(nodes, hasCenterCore) {
+    const n = nodes.length;
+    if (!n) return [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    const baseShellR = hasCenterCore
+      ? (n <= 6 ? 250 : n <= 12 ? 310 : n <= 18 ? 355 : 395)
+      : (n <= 12 ? 330 : 380);
+
+    return nodes.map((node, i) => {
+      const yNorm = n === 1 ? 0 : 1 - (i / (n - 1)) * 2;
+      const yClamped = yNorm * 0.82;
+      const rRing = Math.sqrt(Math.max(0.05, 1 - yClamped * yClamped));
+      const theta = goldenAngle * i + (hasCenterCore ? 0.5 : 0.2);
+      const shellJitter = baseShellR * (0.92 + ((i * 37) % 17) / 100);
+      const x = Math.cos(theta) * rRing * shellJitter;
+      const y = yClamped * shellJitter * 0.88;
+      const z = Math.sin(theta) * rRing * shellJitter;
+
+      let baseR = node.level === 1 ? 38 : (node.hasChildren ? (node.level === 2 ? 30 : 25) : 18);
+      if (node.citedBy > 0) {
+        baseR = Math.max(13, Math.min(28, 12 + Math.log10(node.citedBy + 1) * 3.1));
+      }
+      return { node, x, y, z, baseR, phase: (i * 1.37) % (Math.PI * 2), sx: 0, sy: 0, sr: baseR, depth: 0, visible: true };
+    });
+  }
+
+  // =========================================================================
+  // 4. DOM REFERENCES
+  // =========================================================================
+  const canvas = document.getElementById('stage3d');
+  const ctx = canvas.getContext('2d');
+  const hudStats = document.getElementById('hud-stats');
+  const breadcrumbEl = document.getElementById('breadcrumb');
+  const levelBadge = document.getElementById('level-badge');
+  const levelTitle = document.getElementById('level-title');
+  const levelCount = document.getElementById('level-count');
+  const orbitalPager = document.getElementById('orbital-pager');
+  const pagePrevBtn = document.getElementById('page-prev');
+  const pageNextBtn = document.getElementById('page-next');
+  const pageInfo = document.getElementById('page-info');
+  const pageSortBtn = document.getElementById('page-sort');
+  const btnBack = document.getElementById('btn-back');
+  const loadingToast = document.getElementById('loading-toast');
+  const loadingText = document.getElementById('loading-text');
+  const inspector = document.getElementById('inspector');
+  const inspDot = document.getElementById('insp-dot');
+  const inspLevel = document.getElementById('insp-level');
+  const inspBody = document.getElementById('insp-body');
+  const inspFooter = document.getElementById('insp-footer');
+  const tlSlider = document.getElementById('tl-slider');
+  const tlYearReadout = document.getElementById('tl-year-readout');
+  const tlBornStats = document.getElementById('tl-born-stats');
+  const tlPlayBtn = document.getElementById('tl-play');
+  const searchInput = document.getElementById('search-input');
+  const searchClear = document.getElementById('search-clear');
+  const searchDropdown = document.getElementById('search-dropdown');
+
+  function readTheme() {
+    const isLight = document.documentElement.classList.contains('light') || document.body.classList.contains('standalone-light');
+    const cs = getComputedStyle(document.body);
+    const get = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
+    state.theme = {
+      isLight,
+      bg: get('--background', isLight ? '#f1f5f9' : '#060914'),
+      card: get('--card', isLight ? '#ffffff' : '#0e1426'),
+      fg: get('--foreground', isLight ? '#0f172a' : '#f1f5f9'),
+      muted: get('--muted-foreground', isLight ? '#475569' : '#94a3b8'),
+      primary: get('--primary', '#3b82f6')
+    };
+  }
+  window.addEventListener('themechange', readTheme);
+
+  // =========================================================================
+  // 5. PAGINATED 3D SLICE & DRILL-DOWN NAVIGATION
+  // =========================================================================
+  function applyCurrentOrbitalPage(resetAnim = true) {
+    const list = [...state.allCurrentChildren];
+    const hasCitations = list.some(n => (n.citedBy || 0) > 0);
+    if (hasCitations) {
+      if (state.sortBy === 'cited') {
+        list.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0) || a.startYear - b.startYear);
+      } else {
+        list.sort((a, b) => a.startYear - b.startYear || (b.citedBy || 0) - (a.citedBy || 0));
+      }
+    }
+
+    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    state.page = Math.max(0, Math.min(totalPages - 1, state.page));
+    const slice = list.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
+
+    state.spheres = layout3DSpheres(slice, !!state.centerNode);
+    if (resetAnim) state.warpAnim = 0.01;
+
+    // Update orbital pager UI
+    if (list.length > PAGE_SIZE) {
+      orbitalPager.classList.remove('hidden');
+      pageInfo.textContent = `星环 ${state.page + 1} / ${totalPages} (本环 ${slice.length} / 总 ${list.length.toLocaleString()})`;
+      pagePrevBtn.disabled = state.page === 0;
+      pageNextBtn.disabled = state.page >= totalPages - 1;
+      pageSortBtn.classList.toggle('hidden', !hasCitations);
+      pageSortBtn.textContent = state.sortBy === 'cited' ? '排序: 引用影响力' : '排序: 发表年代';
+    } else {
+      orbitalPager.classList.add('hidden');
+    }
+
+    updateNavigationHUD();
+  }
+
+  pagePrevBtn.addEventListener('click', () => { if (state.page > 0) { state.page--; applyCurrentOrbitalPage(true); } });
+  pageNextBtn.addEventListener('click', () => { state.page++; applyCurrentOrbitalPage(true); });
+  pageSortBtn.addEventListener('click', () => {
+    state.sortBy = state.sortBy === 'cited' ? 'year' : 'cited';
+    state.page = 0;
+    applyCurrentOrbitalPage(true);
+  });
+
+  async function enterUniverse(parentNode, pushToPath = true, targetChildId = null) {
+    if (!parentNode) {
+      state.path = [];
+      state.centerNode = null;
+      state.allCurrentChildren = dataStore.manifest.roots;
+      state.page = 0;
+      applyCurrentOrbitalPage(true);
+      state.targetCam = { yaw: state.cam.yaw + 0.25, pitch: 0.26, dist: 920, panX: 0, panY: 0 };
+      return;
+    }
+
+    loadingText.textContent = `正在按需加载「${parentNode.name}」分片星系…`;
+    loadingToast.classList.remove('hidden');
+    const shard = await loadShard(parentNode.id);
+    loadingToast.classList.add('hidden');
+
+    if (!shard || !shard.children || shard.children.length === 0) {
+      openInspector(parentNode);
+      return;
+    }
+
+    if (pushToPath) {
+      const idx = state.path.findIndex(p => p.id === parentNode.id);
+      if (idx >= 0) state.path = state.path.slice(0, idx + 1);
+      else state.path.push(parentNode);
+    }
+
+    state.centerNode = parentNode;
+    state.allCurrentChildren = shard.children;
+    state.selectedId = null;
+
+    // If jumping to a specific child via search, locate its exact orbital page!
+    state.page = 0;
+    if (targetChildId) {
+      const hasCitations = shard.children.some(n => (n.citedBy || 0) > 0);
+      const sorted = [...shard.children];
+      if (hasCitations && state.sortBy === 'cited') sorted.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0));
+      const idx = sorted.findIndex(c => c.id === targetChildId);
+      if (idx >= 0) state.page = Math.floor(idx / PAGE_SIZE);
+    }
+
+    applyCurrentOrbitalPage(true);
+    state.targetCam = {
+      yaw: state.cam.yaw + 0.35,
+      pitch: 0.24,
+      dist: state.spheres.length > 14 ? 980 : 840,
+      panX: 0,
+      panY: 0
+    };
+    if (!targetChildId) openInspector(parentNode);
+  }
+
+  async function jumpToPathIds(pathIds) {
+    if (!pathIds || !pathIds.length) return;
+    state.path = [];
+    for (let i = 0; i < pathIds.length - 1; i++) {
+      const id = pathIds[i];
+      let node = dataStore.nodeLookup.get(id);
+      if (!node && i > 0) {
+        await loadShard(pathIds[i - 1]);
+        node = dataStore.nodeLookup.get(id);
+      }
+      if (node) state.path.push(node);
+    }
+
+    const targetId = pathIds[pathIds.length - 1];
+    if (state.path.length === 0) {
+      await enterUniverse(null, false, targetId);
+    } else {
+      await enterUniverse(state.path[state.path.length - 1], false, targetId);
+    }
+
+    const targetNode = dataStore.nodeLookup.get(targetId);
+    if (targetNode) {
+      state.selectedId = targetId;
+      openInspector(targetNode);
+      const sp = state.spheres.find(s => s.node.id === targetId);
+      if (sp) {
+        const yaw = Math.atan2(sp.x, sp.z);
+        const pitch = Math.max(-0.9, Math.min(0.9, Math.asin(sp.y / (Math.hypot(sp.x, sp.y, sp.z) || 1))));
+        state.targetCam = { yaw: -yaw, pitch, dist: 740, panX: 0, panY: 0 };
+      }
+    }
+  }
+
+  function updateNavigationHUD() {
+    const depth = state.path.length + 1;
+    btnBack.classList.toggle('hidden', state.path.length === 0);
+
+    if (state.path.length === 0) {
+      levelBadge.textContent = 'L1 宇宙全景';
+      levelTitle.textContent = '人类历史 12 大知识大陆';
+      levelCount.textContent = `首屏渲染 ${state.spheres.length} 球`;
+    } else {
+      const cur = state.path[state.path.length - 1];
+      levelBadge.textContent = `L${depth} 子星系`;
+      levelTitle.textContent = `${cur.icon || '✦'} ${cur.name}`;
+      levelCount.textContent = `本层共 ${state.allCurrentChildren.length.toLocaleString()} 球`;
+    }
+
+    const crumbs = [`<button data-bc="-1" class="bc-btn hover:text-[var(--foreground)] ${state.path.length === 0 ? 'text-[var(--foreground)] font-semibold' : ''}">🌌 知识宇宙全景</button>`];
+    state.path.forEach((p, idx) => {
+      crumbs.push(`<span class="opacity-50">/</span>`);
+      crumbs.push(`<button data-bc="${idx}" class="bc-btn hover:text-[var(--foreground)] ${idx === state.path.length - 1 ? 'text-[var(--foreground)] font-semibold' : ''}">${p.name}</button>`);
+    });
+    breadcrumbEl.innerHTML = crumbs.join('');
+    breadcrumbEl.querySelectorAll('.bc-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const idx = Number(btn.dataset.bc);
+        if (idx < 0) { await enterUniverse(null, false); closeInspector(); }
+        else { state.path = state.path.slice(0, idx + 1); await enterUniverse(state.path[idx], false); }
+      });
+    });
+    updateTimelineStats();
+  }
+
+  // =========================================================================
+  // 6. INSPECTOR PANEL (Real Paper Abstract + OpenAlex/S2 Live Enricher)
+  // =========================================================================
+  const paperMetaCache = new Map();
+  let inspectorFetchSeq = 0;
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function reconstructOpenAlexAbstract(inv) {
+    if (!inv || typeof inv !== 'object') return '';
+    const words = [];
+    for (const [word, positions] of Object.entries(inv)) {
+      if (!Array.isArray(positions)) continue;
+      for (const pos of positions) words[pos] = word;
+    }
+    return words.filter(Boolean).join(' ')
+      .replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  async function fetchPaperAbstractMeta(node) {
+    if (paperMetaCache.has(node.id)) return paperMetaCache.get(node.id);
+    const cacheKey = `hk3d_abs2_${node.id}`;
+    try {
+      const saved = sessionStorage.getItem(cacheKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        paperMetaCache.set(node.id, parsed);
+        return parsed;
+      }
+    } catch {}
+
+    const oaId = node.id.startsWith('oa-W') ? node.id.slice(3) : null;
+    const result = { abstract: node.abstract || '', tldr: '', venue: '', keywords: [], oaUrl: '' };
+
+    // 1. Free ($0) OpenAlex Singleton GET (supports browser CORS *)
+    if (oaId) {
+      try {
+        const url = `https://api.openalex.org/works/${oaId}?select=abstract_inverted_index,primary_location,keywords,open_access`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const d = await res.json();
+          const abs = reconstructOpenAlexAbstract(d.abstract_inverted_index);
+          if (abs) result.abstract = abs;
+          result.venue = d.primary_location?.source?.display_name || '';
+          result.keywords = (d.keywords || []).slice(0, 8).map(k => typeof k === 'string' ? k : (k?.display_name || '')).filter(Boolean);
+          result.oaUrl = d.open_access?.oa_url || d.primary_location?.pdf_url || '';
+        }
+      } catch {}
+    }
+
+    // 2. If abstract is missing or looks truncated (< 220 chars or ends with ...), enrich via Semantic Scholar / Crossref
+    const looksShort = !result.abstract || result.abstract.length < 220 || /(\.\.\.|…)$/.test(result.abstract);
+    if (looksShort && node.sourceUrl && node.sourceUrl.includes('doi.org/')) {
+      const doi = node.sourceUrl.split('doi.org/')[1].trim();
+      try {
+        const s2Url = `https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=abstract,tldr,venue,openAccessPdf`;
+        const res = await fetch(s2Url);
+        if (res.ok) {
+          const d = await res.json();
+          if (d.abstract && d.abstract.trim().length > result.abstract.length) result.abstract = d.abstract.trim();
+          if (d.tldr?.text) result.tldr = d.tldr.text.trim();
+          if (!result.venue && d.venue) result.venue = d.venue;
+          if (!result.oaUrl && d.openAccessPdf?.url) result.oaUrl = d.openAccessPdf.url;
+        }
+      } catch {}
+      if (!result.abstract || result.abstract.length < 220) {
+        try {
+          const crRes = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+          if (crRes.ok) {
+            const cr = await crRes.json();
+            const rawAbs = (cr.message?.abstract || '')
+              .replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (rawAbs.length > result.abstract.length) result.abstract = rawAbs;
+          }
+        } catch {}
+      }
+    }
+
+    paperMetaCache.set(node.id, result);
+    try { sessionStorage.setItem(cacheKey, JSON.stringify(result)); } catch {}
+    return result;
+  }
+
+  function openInspector(node) {
+    if (!node) return;
+    state.selectedId = node.id;
+    const seq = ++inspectorFetchSeq;
+    const st = STATUS_META[node.status] || STATUS_META.active;
+    const isPaperNode = node.id.startsWith('oa-W');
+
+    inspDot.style.background = node.color || '#3b82f6';
+    inspLevel.textContent = `Level ${node.level} · ${node.civ} · ${node.eraLabel || formatYear(node.startYear)}`;
+
+    const citeBadge = node.citedBy
+      ? `<span class="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/35">★ 被引 ${node.citedBy.toLocaleString()} 次</span>`
+      : '';
+
+    const sourceLinkHtml = node.sourceUrl
+      ? `<a href="${node.sourceUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-cyan-400 hover:underline break-all">🔗 查看原始学术来源 / DOI ↗</a>`
+      : '';
+
+    const crossHtml = (node.crossLinks && node.crossLinks.length)
+      ? node.crossLinks.map(cid => {
+          const t = dataStore.nodeLookup.get(cid);
+          return `<button data-cid="${cid}" class="cross-btn px-2.5 py-1 rounded-full text-xs bg-cyan-500/10 border border-cyan-500/35 hover:bg-cyan-500/20">🔗 ${t ? t.name : cid}</button>`;
+        }).join('')
+      : `<span class="text-xs text-[var(--muted-foreground)]">所属同分支可从左侧星环漫游探索</span>`;
+
+    const codexCmd = `node tools/expand-codex.mjs --node ${node.id} --count 12 --model gpt-5-mini`;
+
+    inspBody.innerHTML = `
+      <div>
+        <h2 class="text-base sm:text-lg font-bold leading-snug break-words">${node.icon ? node.icon + ' ' : ''}${escapeHtml(node.name)}</h2>
+        ${node.en && node.en !== node.name ? `<div class="text-xs text-[var(--muted-foreground)] mt-0.5 break-words">${escapeHtml(node.en)}</div>` : ''}
+        <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium" style="background:${st.bg};color:${st.color}">${st.label}</span>
+          <span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)]">
+            ${formatYear(node.startYear)} ~ ${node.endYear ? formatYear(node.endYear) : '至今'}
+          </span>
+          ${citeBadge}
+        </div>
+        <div id="insp-links-row" class="mt-2 flex flex-wrap items-center gap-3">${sourceLinkHtml}</div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">${isPaperNode ? '📄 文章摘要与核心简介' : '核心内容与学术定位'}</span>
+          <span id="insp-abs-status" class="text-xs text-cyan-400">${isPaperNode ? '加载摘要中…' : ''}</span>
+        </div>
+        <div id="insp-abstract-box" class="space-y-2">
+          <p class="text-xs sm:text-sm leading-relaxed break-words">${escapeHtml(node.summary || '真实 OpenAlex 计算机与人工智能高引成果节点')}</p>
+        </div>
+        <div id="insp-venue-kw" class="hidden pt-2 border-t border-[var(--border)]/60 space-y-1.5 text-xs"></div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)]">作者 / 代表人物 / 典籍</div>
+        <p class="text-xs leading-relaxed break-words">${escapeHtml(node.figures || '—')}</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">已实装下级节点</div>
+          <div class="text-base font-bold font-mono mt-0.5">${(node.actualTotal ? node.actualTotal - 1 : (node.childCount || 0)).toLocaleString()}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">直接子球数</div>
+          <div class="text-base font-bold font-mono mt-0.5">${(node.childCount || 0).toLocaleString()}</div>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-xs font-semibold text-cyan-500">跨学科演化关联</div>
+        <div class="flex flex-wrap gap-1.5">${crossHtml}</div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-[var(--background)] border border-dashed border-[var(--border)] space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">🤖 用 Codex 轻量模型继续扩写/精译</span>
+          <button id="copy-codex-cmd" class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs hover:opacity-85">复制命令</button>
+        </div>
+        <code class="block text-xs font-mono break-all text-[var(--muted-foreground)] select-all">${codexCmd}</code>
+      </div>
+    `;
+
+    // Live-load real paper abstract directly into the summary card!
+    if (isPaperNode) {
+      fetchPaperAbstractMeta(node).then(meta => {
+        if (seq !== inspectorFetchSeq || state.selectedId !== node.id) return;
+        const absStatus = document.getElementById('insp-abs-status');
+        const absBox = document.getElementById('insp-abstract-box');
+        const venueKw = document.getElementById('insp-venue-kw');
+        const linksRow = document.getElementById('insp-links-row');
+
+        if (meta.abstract) {
+          if (absStatus) absStatus.textContent = '已同步论文摘要 ✓';
+          if (absBox) {
+            absBox.innerHTML = `
+              ${meta.tldr ? `<div class="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-xs leading-relaxed"><span class="font-semibold text-cyan-400">TL;DR: </span>${escapeHtml(meta.tldr)}</div>` : ''}
+              <p class="text-xs sm:text-sm leading-relaxed break-words text-[var(--foreground)]">${escapeHtml(meta.abstract)}</p>
+              <p class="text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]/50">${escapeHtml(node.summary || '')}</p>
+            `;
+          }
+        } else {
+          if (absStatus) absStatus.textContent = '开放源未收录正文摘要';
+        }
+
+        if (venueKw && (meta.venue || (meta.keywords && meta.keywords.length))) {
+          venueKw.classList.remove('hidden');
+          venueKw.innerHTML = `
+            ${meta.venue ? `<div class="text-[var(--muted-foreground)]"><span class="font-semibold">期刊/会议：</span>${escapeHtml(meta.venue)}</div>` : ''}
+            ${meta.keywords?.length ? `<div class="flex flex-wrap gap-1">${meta.keywords.map(k => `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">${escapeHtml(k)}</span>`).join('')}</div>` : ''}
+          `;
+        }
+
+        if (linksRow && meta.oaUrl) {
+          linksRow.insertAdjacentHTML('beforeend', `<a href="${meta.oaUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-emerald-400 hover:underline">📑 开放获取 PDF ↗</a>`);
+        }
+      });
+    }
+
+    inspBody.querySelector('#copy-codex-cmd')?.addEventListener('click', async e => {
+      try {
+        await navigator.clipboard.writeText(codexCmd);
+        e.target.textContent = '已复制 ✓';
+        setTimeout(() => { e.target.textContent = '复制命令'; }, 1500);
+      } catch {}
+    });
+
+    inspBody.querySelectorAll('.cross-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const core = await ensureSearchCore();
+        const found = core.find(item => item.id === btn.dataset.cid);
+        if (found) await jumpToPathIds(found.p);
+      });
+    });
+
+    const isAlreadyCenter = state.centerNode && state.centerNode.id === node.id;
+    if (node.hasChildren && !isAlreadyCenter) {
+      inspFooter.innerHTML = `
+        <button id="insp-drill-btn" class="w-full py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">
+          🚀 进入「${node.name.slice(0, 22)}」子宇宙（${node.childCount.toLocaleString()} 个直接子球）
+        </button>
+      `;
+      inspFooter.querySelector('#insp-drill-btn').addEventListener('click', () => enterUniverse(node, true));
+    } else if (isAlreadyCenter && state.path.length > 0) {
+      inspFooter.innerHTML = `
+        <button id="insp-up-btn" class="w-full py-2 px-3 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:opacity-90">
+          ⬅ 离开此星系，返回上一层
+        </button>
+      `;
+      inspFooter.querySelector('#insp-up-btn').addEventListener('click', goUpOneLevel);
+    } else {
+      inspFooter.innerHTML = `<div class="text-xs text-center text-[var(--muted-foreground)]">底层知识节点 · 可点击上方 DOI 查看论文原文</div>`;
+    }
+
+    inspector.classList.remove('hidden');
+  }
+
+  function closeInspector() { state.selectedId = null; inspector.classList.add('hidden'); }
+  async function goUpOneLevel() {
+    if (state.path.length <= 1) { await enterUniverse(null, false); closeInspector(); }
+    else { state.path.pop(); await enterUniverse(state.path[state.path.length - 1], false); }
+  }
+
+  document.getElementById('insp-close').addEventListener('click', closeInspector);
+  document.getElementById('btn-back').addEventListener('click', goUpOneLevel);
+  document.getElementById('btn-home').addEventListener('click', async () => { await enterUniverse(null, false); closeInspector(); });
+
+  // =========================================================================
+  // 7. 3D PROJECTION & SHADED SPHERE RENDERER
+  // =========================================================================
+  function project3D(x, y, z, cw, ch) {
+    const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+    const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    const fov = Math.min(cw, ch) * 0.92;
+    const camZ = state.cam.dist + z2;
+    if (camZ <= 30) return null;
+    const persp = fov / camZ;
+    return { sx: cw / 2 + (x1 + state.cam.panX) * persp, sy: ch / 2 - (y2 + state.cam.panY) * persp, persp, depth: camZ };
+  }
+
+  function hexToRgb(hex) {
+    const h = (hex || '#3b82f6').replace('#', '');
+    return { r: parseInt(h.slice(0, 2), 16) || 59, g: parseInt(h.slice(2, 4), 16) || 130, b: parseInt(h.slice(4, 6), 16) || 246 };
+  }
+  function rgba(hex, a) { const c = hexToRgb(hex); return `rgba(${c.r},${c.g},${c.b},${a})`; }
+  function shadeColor(hex, f) {
+    const c = hexToRgb(hex), cl = v => Math.max(0, Math.min(255, Math.round(v)));
+    if (f > 1) { const t = f - 1; return `rgb(${cl(c.r + (255 - c.r) * t)},${cl(c.g + (255 - c.g) * t)},${cl(c.b + (255 - c.b) * t)})`; }
+    return `rgb(${cl(c.r * f)},${cl(c.g * f)},${cl(c.b * f)})`;
+  }
+
+  function draw3DSphere(ctx, sx, sy, sr, color, opts) {
+    const { isUnborn, isSuperseded, isSelected, isHover, hasRing, isCore, pulse } = opts;
+    ctx.save();
+    if (isUnborn) ctx.globalAlpha = 0.14;
+
+    if (!isUnborn && (isSelected || isHover || isCore || pulse > 0)) {
+      const gr = sr * (isCore ? 2.1 : (isSelected ? 2.0 : 1.65) + pulse * 0.3);
+      const glow = ctx.createRadialGradient(sx, sy, sr * 0.3, sx, sy, gr);
+      glow.addColorStop(0, rgba(isSuperseded ? '#f43f5e' : color, 0.38));
+      glow.addColorStop(1, rgba(color, 0));
+      ctx.beginPath(); ctx.arc(sx, sy, gr, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
+    }
+
+    if (hasRing && !isUnborn) {
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(-0.32);
+      ctx.beginPath(); ctx.ellipse(0, 0, sr * 1.52, sr * 0.44, 0, Math.PI, Math.PI * 2);
+      ctx.strokeStyle = rgba(color, isHover || isSelected ? 0.85 : 0.48);
+      ctx.lineWidth = isHover || isSelected ? 2.2 : 1.4; ctx.stroke(); ctx.restore();
+    }
+
+    if (isUnborn) {
+      ctx.beginPath(); ctx.arc(sx, sy, sr * 0.65, 0, Math.PI * 2);
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.stroke(); ctx.setLineDash([]);
+    } else if (isSuperseded) {
+      const grad = ctx.createRadialGradient(sx - sr * 0.32, sy - sr * 0.32, sr * 0.1, sx, sy, sr);
+      grad.addColorStop(0, '#fda4af'); grad.addColorStop(0.55, '#e11d48'); grad.addColorStop(1, '#4c0519');
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.globalAlpha = 0.68; ctx.fill();
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      const grad = ctx.createRadialGradient(sx - sr * 0.34, sy - sr * 0.34, sr * 0.08, sx, sy, sr);
+      grad.addColorStop(0, shadeColor(color, 1.75)); grad.addColorStop(0.35, color); grad.addColorStop(0.82, shadeColor(color, 0.46)); grad.addColorStop(1, shadeColor(color, 0.22));
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+      ctx.strokeStyle = isSelected ? '#ffffff' : rgba(shadeColor(color, 1.6), 0.55); ctx.lineWidth = isSelected ? 2.2 : 1; ctx.stroke();
+    }
+
+    if (hasRing && !isUnborn) {
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(-0.32);
+      ctx.beginPath(); ctx.ellipse(0, 0, sr * 1.52, sr * 0.44, 0, 0, Math.PI);
+      ctx.strokeStyle = rgba(color, isHover || isSelected ? 0.95 : 0.62);
+      ctx.lineWidth = isHover || isSelected ? 2.4 : 1.5; ctx.stroke(); ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  let lastTime = performance.now();
+  function renderFrame(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (state.playing) {
+      state.playPos += dt * 45;
+      if (state.playPos >= 1000) { state.playPos = 1000; state.playing = false; tlPlayBtn.textContent = '▶ 演化播放'; }
+      tlSlider.value = String(Math.round(state.playPos));
+      state.year = sliderToYear(state.playPos);
+      updateTimelineStats();
+    }
+
+    if (state.targetCam) {
+      const k = 1 - Math.pow(0.001, dt);
+      state.cam.yaw += (state.targetCam.yaw - state.cam.yaw) * k;
+      state.cam.pitch += (state.targetCam.pitch - state.cam.pitch) * k;
+      state.cam.dist += (state.targetCam.dist - state.cam.dist) * k;
+      state.cam.panX += (state.targetCam.panX - state.cam.panX) * k;
+      state.cam.panY += (state.targetCam.panY - state.cam.panY) * k;
+      if (Math.abs(state.targetCam.yaw - state.cam.yaw) < 0.002 && Math.abs(state.targetCam.dist - state.cam.dist) < 1) state.targetCam = null;
+    } else if (!pointerState.dragging) {
+      state.cam.yaw += state.vel.yaw;
+      state.cam.pitch = Math.max(-1.42, Math.min(1.42, state.cam.pitch + state.vel.pitch));
+      state.vel.yaw *= 0.92; state.vel.pitch *= 0.92;
+      if (state.autoOrbit && !state.hoverId && Math.abs(state.vel.yaw) < 0.0004) state.cam.yaw += dt * 0.10;
+    }
+
+    if (state.warpAnim > 0 && state.warpAnim < 1) state.warpAnim = Math.min(1, state.warpAnim + dt * 2.6);
+    const expandEase = state.warpAnim > 0 ? (1 - Math.pow(1 - state.warpAnim, 3)) : 1;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (cw && ch) {
+      if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+        canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const T = state.theme;
+
+      const bgGrad = ctx.createRadialGradient(cw / 2, ch / 2, 40, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
+      if (T.isLight) { bgGrad.addColorStop(0, '#ffffff'); bgGrad.addColorStop(1, '#e2e8f0'); }
+      else { bgGrad.addColorStop(0, '#0f172f'); bgGrad.addColorStop(0.55, '#080d1d'); bgGrad.addColorStop(1, '#04060e'); }
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, cw, ch);
+
+      STARS.forEach(st => {
+        const p = project3D(st.x, st.y, st.z, cw, ch);
+        if (!p || p.sx < 0 || p.sx > cw || p.sy < 0 || p.sy > ch) return;
+        ctx.fillStyle = T.isLight ? `rgba(100,116,139,${st.alpha * 0.55})` : `rgba(226,232,240,${st.alpha})`;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, st.size, 0, Math.PI * 2); ctx.fill();
+      });
+
+      (state.centerNode ? [250, 385] : [335, 450]).forEach((rad, ri) => {
+        ctx.beginPath(); let started = false;
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2;
+          const p = project3D(Math.cos(a) * rad, ri === 1 ? Math.sin(a * 2) * 35 : 0, Math.sin(a) * rad, cw, ch);
+          if (!p) { started = false; continue; }
+          if (!started) { ctx.moveTo(p.sx, p.sy); started = true; } else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.strokeStyle = T.isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.11)'; ctx.lineWidth = 1; ctx.stroke();
+      });
+
+      const renderItems = [];
+      let centerProj = null;
+      if (state.centerNode) {
+        centerProj = project3D(0, 0, 0, cw, ch);
+        if (centerProj) {
+          renderItems.push({
+            isCore: true, node: state.centerNode, sx: centerProj.sx, sy: centerProj.sy,
+            sr: Math.max(18, 42 * centerProj.persp * expandEase), depth: centerProj.depth,
+            isUnborn: state.year < state.centerNode.startYear,
+            isSuperseded: state.centerNode.endYear !== null && state.year > state.centerNode.endYear
+          });
+        }
+      }
+
+      const spMap = new Map();
+      state.spheres.forEach(sp => {
+        const p = project3D(sp.x * expandEase, (sp.y + Math.sin(now * 0.0011 + sp.phase) * 5) * expandEase, sp.z * expandEase, cw, ch);
+        if (!p) { sp.visible = false; return; }
+        const isUnborn = state.year < sp.node.startYear;
+        if (isUnborn && state.hideUnborn) { sp.visible = false; return; }
+        const isSuperseded = sp.node.endYear !== null && state.year > sp.node.endYear;
+        const tlCnt = getTimelineCountForNode(sp.node.id, state.year);
+        const growthBoost = tlCnt !== null ? (0.68 + Math.min(0.88, Math.log10(tlCnt + 1) * 0.19)) : (isUnborn ? 0.65 : 1);
+        const sr = Math.max(7, sp.baseR * growthBoost * p.persp * expandEase);
+        const span = Math.max(25, Math.abs(sp.node.startYear) * 0.08);
+        const pulse = (!isUnborn && Math.abs(state.year - sp.node.startYear) < span) ? (0.5 + 0.5 * Math.sin(now * 0.008)) : 0;
+
+        sp.sx = p.sx; sp.sy = p.sy; sp.sr = sr; sp.depth = p.depth; sp.visible = true;
+        spMap.set(sp.node.id, sp);
+        renderItems.push({ isCore: false, sp, node: sp.node, sx: p.sx, sy: p.sy, sr, depth: p.depth, isUnborn, isSuperseded, pulse, tlCnt });
+      });
+
+      if (state.showLinks) {
+        if (centerProj) {
+          renderItems.forEach(it => {
+            if (it.isCore || it.isUnborn) return;
+            const hl = state.hoverId === it.node.id || state.selectedId === it.node.id;
+            ctx.beginPath(); ctx.moveTo(centerProj.sx, centerProj.sy); ctx.lineTo(it.sx, it.sy);
+            ctx.strokeStyle = rgba(it.node.color || '#3b82f6', hl ? 0.72 : 0.18);
+            ctx.lineWidth = hl ? 2.0 : 1.0; ctx.stroke();
+          });
+        }
+        const drawnPairs = new Set();
+        renderItems.forEach(it => {
+          if (it.isCore || it.isUnborn || !it.node.crossLinks) return;
+          it.node.crossLinks.forEach(cid => {
+            const target = spMap.get(cid);
+            if (!target || !target.visible || state.year < target.node.startYear) return;
+            const key = it.node.id < cid ? `${it.node.id}|${cid}` : `${cid}|${it.node.id}`;
+            if (drawnPairs.has(key)) return; drawnPairs.add(key);
+            const hl = state.hoverId === it.node.id || state.hoverId === cid || state.selectedId === it.node.id || state.selectedId === cid;
+            ctx.beginPath(); ctx.moveTo(it.sx, it.sy);
+            ctx.quadraticCurveTo((it.sx + target.sx) / 2, (it.sy + target.sy) / 2 - 38, target.sx, target.sy);
+            ctx.strokeStyle = hl ? '#38bdf8' : (T.isLight ? 'rgba(59,130,246,0.20)' : 'rgba(148,163,184,0.20)');
+            ctx.lineWidth = hl ? 2.2 : 1.1; ctx.stroke();
+          });
+        });
+      }
+
+      renderItems.sort((a, b) => b.depth - a.depth);
+      renderItems.forEach(it => {
+        const isSelected = it.node.id === state.selectedId, isHover = it.node.id === state.hoverId;
+        const color = it.node.color || '#3b82f6';
+        draw3DSphere(ctx, it.sx, it.sy, it.sr, color, {
+          isUnborn: it.isUnborn, isSuperseded: it.isSuperseded, isSelected, isHover,
+          hasRing: !it.isCore && it.node.hasChildren, isCore: it.isCore, pulse: it.pulse || 0
+        });
+
+        if ((it.isCore || it.node.level === 1) && it.node.icon && it.sr > 18 && !it.isUnborn) {
+          ctx.font = `${Math.round(it.sr * 0.72)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(it.node.icon, it.sx, it.sy + 1);
+        }
+
+        if (it.isUnborn && !isHover && !isSelected) return;
+        const depthAlpha = Math.max(0.45, Math.min(1, 1.35 - (it.depth / (state.cam.dist * 1.6))));
+        ctx.save();
+        ctx.globalAlpha = (isHover || isSelected || it.isCore) ? 1 : depthAlpha;
+
+        const fontSize = (isHover || isSelected || it.isCore) ? 13 : 12;
+        ctx.font = `${(isHover || isSelected || it.isCore) ? 700 : 600} ${fontSize}px system-ui, -apple-system, sans-serif`;
+        const rawTitle = it.node.name;
+        const title = (isHover || isSelected || rawTitle.length <= 24) ? rawTitle : (rawTitle.slice(0, 22) + '…');
+        const sub = it.isCore
+          ? `核心母星 · 点击查看概况`
+          : it.node.hasChildren
+            ? `▶ ${(it.tlCnt !== null ? it.tlCnt : it.node.actualTotal).toLocaleString()} 节点 · ${it.node.childCount} 子球`
+            : (it.node.citedBy ? `${it.node.startYear} · ★${it.node.citedBy.toLocaleString()}引` : (it.node.eraLabel || formatYear(it.node.startYear)));
+
+        const tw = ctx.measureText(title).width;
+        ctx.font = '400 12px system-ui, -apple-system, sans-serif';
+        const sw = ctx.measureText(sub).width;
+        const showSub = isHover || isSelected || it.isCore || it.sr >= 21;
+        const bw = Math.max(tw, showSub ? sw : 0) + 16, bh = showSub ? 38 : 22;
+        const bx = it.sx - bw / 2, by = it.sy + it.sr + 8;
+
+        ctx.beginPath();
+        ctx.moveTo(bx + 7, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, 7); ctx.arcTo(bx + bw, by + bh, bx, by + bh, 7);
+        ctx.arcTo(bx, by + bh, bx, by, 7); ctx.arcTo(bx, by, bx + bw, by, 7); ctx.closePath();
+        ctx.fillStyle = T.isLight ? 'rgba(255,255,255,0.88)' : 'rgba(10,16,32,0.84)'; ctx.fill();
+        ctx.strokeStyle = isSelected || isHover ? T.primary : rgba(color, 0.45);
+        ctx.lineWidth = isSelected || isHover ? 1.6 : 1; ctx.stroke();
+
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `${(isHover || isSelected || it.isCore) ? 700 : 600} ${fontSize}px system-ui, -apple-system, sans-serif`;
+        ctx.fillStyle = T.fg; ctx.fillText(title, it.sx, showSub ? by + 12 : by + 11);
+        if (showSub) {
+          ctx.font = '400 12px system-ui, -apple-system, sans-serif';
+          ctx.fillStyle = it.isSuperseded ? '#fb7185' : T.muted;
+          ctx.fillText(sub, it.sx, by + 28);
+        }
+        ctx.restore();
+      });
+    }
+    requestAnimationFrame(renderFrame);
+  }
+
+  // =========================================================================
+  // 8. 3D POINTER INTERACTION
+  // =========================================================================
+  const pointerState = { dragging: false, mode: 'orbit', startX: 0, startY: 0, lastX: 0, lastY: 0, pointers: new Map(), pinchDist: null };
+
+  function hitTest3D(sx, sy) {
+    const cands = [];
+    if (state.centerNode) {
+      const p = project3D(0, 0, 0, canvas.clientWidth, canvas.clientHeight);
+      if (p && Math.hypot(sx - p.sx, sy - p.sy) <= Math.max(20, 42 * p.persp) + 6) cands.push({ node: state.centerNode, depth: p.depth, isCore: true });
+    }
+    state.spheres.forEach(sp => {
+      if (sp.visible && Math.hypot(sx - sp.sx, sy - sp.sy) <= sp.sr + 8) cands.push({ node: sp.node, depth: sp.depth, isCore: false });
+    });
+    cands.sort((a, b) => a.depth - b.depth);
+    return cands[0] || null;
+  }
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    pointerState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    state.targetCam = null;
+    if (pointerState.pointers.size === 1) {
+      pointerState.dragging = true; pointerState.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+      pointerState.startX = pointerState.lastX = e.clientX; pointerState.startY = pointerState.lastY = e.clientY;
+      state.vel.yaw = 0; state.vel.pitch = 0;
+    } else if (pointerState.pointers.size === 2) {
+      pointerState.dragging = false;
+      const pts = [...pointerState.pointers.values()];
+      pointerState.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    if (pointerState.pointers.has(e.pointerId)) pointerState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointerState.pointers.size === 2 && pointerState.pinchDist) {
+      const pts = [...pointerState.pointers.values()];
+      const nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      state.cam.dist = Math.max(320, Math.min(1850, state.cam.dist * (pointerState.pinchDist / (nd || 1))));
+      pointerState.pinchDist = nd; return;
+    }
+    if (pointerState.dragging) {
+      const dx = e.clientX - pointerState.lastX, dy = e.clientY - pointerState.lastY;
+      pointerState.lastX = e.clientX; pointerState.lastY = e.clientY;
+      if (pointerState.mode === 'pan') { state.cam.panX += dx * (state.cam.dist / 700); state.cam.panY -= dy * (state.cam.dist / 700); }
+      else {
+        const dyaw = dx * 0.0065, dpitch = dy * 0.0055;
+        state.cam.yaw += dyaw; state.cam.pitch = Math.max(-1.42, Math.min(1.42, state.cam.pitch + dpitch));
+        state.vel.yaw = dyaw * 0.45; state.vel.pitch = dpitch * 0.45;
+      }
+      return;
+    }
+    const hit = hitTest3D(e.clientX - rect.left, e.clientY - rect.top);
+    state.hoverId = hit ? hit.node.id : null;
+    canvas.style.cursor = hit ? 'pointer' : 'grab';
+  });
+
+  canvas.addEventListener('pointerup', async e => {
+    pointerState.pointers.delete(e.pointerId);
+    if (pointerState.pointers.size < 2) pointerState.pinchDist = null;
+    if (pointerState.dragging) {
+      pointerState.dragging = false;
+      if (Math.hypot(e.clientX - pointerState.startX, e.clientY - pointerState.startY) < 6) {
+        const rect = canvas.getBoundingClientRect();
+        const hit = hitTest3D(e.clientX - rect.left, e.clientY - rect.top);
+        if (hit) {
+          if (hit.isCore) openInspector(hit.node);
+          else if (hit.node.hasChildren) await enterUniverse(hit.node, true);
+          else openInspector(hit.node);
+        }
+      }
+    }
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); state.targetCam = null;
+    state.cam.dist = Math.max(300, Math.min(1850, state.cam.dist * (e.deltaY > 0 ? 1.11 : 1 / 1.11)));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!inspector.classList.contains('hidden')) closeInspector();
+      else if (state.path.length > 0) goUpOneLevel();
+    }
+  });
+
+  // =========================================================================
+  // 9. TIMELINE + TWO-TIER 100K DEEP SEARCH
+  // =========================================================================
+  function updateTimelineStats() {
+    tlYearReadout.textContent = state.year >= 2026 ? '2026 年（现代全景）' : formatYear(state.year);
+    const globalBorn = getGlobalBornCount(state.year);
+    const total = dataStore.manifest?.totalNodes || 0;
+    const bornInRing = state.spheres.filter(s => s.node.startYear <= state.year).length;
+    tlBornStats.textContent = globalBorn !== null
+      ? `全宇宙已诞生 ${globalBorn.toLocaleString()} / ${total.toLocaleString()} · 本环 ${bornInRing}/${state.spheres.length}`
+      : `本环已诞生 ${bornInRing}/${state.spheres.length}`;
+  }
+
+  const tlStopsEl = document.getElementById('tl-stops');
+  TIMELINE_ANCHORS.forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = 'px-1.5 py-0.5 rounded hover:bg-[var(--secondary)] hover:text-[var(--foreground)] whitespace-nowrap';
+    btn.textContent = a.label;
+    btn.addEventListener('click', () => {
+      state.playing = false; tlPlayBtn.textContent = '▶ 演化播放';
+      state.playPos = a.pos; tlSlider.value = String(a.pos); state.year = a.year; updateTimelineStats();
+    });
+    tlStopsEl.appendChild(btn);
+  });
+
+  tlSlider.addEventListener('input', e => {
+    state.playing = false; tlPlayBtn.textContent = '▶ 演化播放';
+    state.playPos = Number(e.target.value); state.year = sliderToYear(state.playPos); updateTimelineStats();
+  });
+
+  tlPlayBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    if (state.playing && state.playPos >= 995) { state.playPos = 0; tlSlider.value = '0'; state.year = sliderToYear(0); }
+    tlPlayBtn.textContent = state.playing ? '⏸ 暂停演化' : '▶ 演化播放';
+  });
+
+  document.getElementById('tl-all-btn').addEventListener('click', () => {
+    state.playing = false; tlPlayBtn.textContent = '▶ 演化播放';
+    state.playPos = 1000; tlSlider.value = '1000'; state.year = 2026; updateTimelineStats();
+  });
+
+  document.getElementById('btn-links').addEventListener('click', e => { state.showLinks = !state.showLinks; e.target.textContent = state.showLinks ? '连线: 开' : '连线: 关'; });
+  document.getElementById('btn-orbit').addEventListener('click', e => { state.autoOrbit = !state.autoOrbit; e.target.textContent = state.autoOrbit ? '自转: 开' : '自转: 关'; });
+  document.getElementById('btn-hide-unborn').addEventListener('click', e => { state.hideUnborn = !state.hideUnborn; e.target.textContent = state.hideUnborn ? '未诞生: 隐藏' : '未诞生: 幽灵态'; });
+  document.getElementById('btn-reset-cam').addEventListener('click', () => { state.targetCam = { yaw: 0.45, pitch: 0.28, dist: 920, panX: 0, panY: 0 }; });
+
+  // Search implementation (Core L1-L4 instant + on-demand 100k deep chunk scan)
+  let activeSearchSeq = 0;
+
+  async function runDeepSearch(q, seq) {
+    const chunkCount = dataStore.manifest?.searchChunkCount || 0;
+    if (!chunkCount) return;
+    const deepSlot = document.getElementById('deep-search-slot');
+    if (deepSlot) deepSlot.innerHTML = `<div class="p-2.5 text-xs text-[var(--primary)]">正在扫描 ${(dataStore.manifest.deepSearchTotal || 0).toLocaleString()} 条深度学术节点…</div>`;
+
+    const hits = [];
+    for (let ci = 0; ci < chunkCount; ci++) {
+      if (seq !== activeSearchSeq) return;
+      const chunk = await loadDeepChunk(ci);
+      for (let i = 0; i < chunk.length; i++) {
+        const row = chunk[i]; // [id, name, year, citedBy, figures, pathJoined]
+        if (row[1].toLowerCase().includes(q) || row[4].toLowerCase().includes(q)) {
+          hits.push(row);
+          if (hits.length >= 20) break;
+        }
+      }
+      if (hits.length >= 20) break;
+    }
+    if (seq !== activeSearchSeq) return;
+
+    const slot = document.getElementById('deep-search-slot');
+    if (!slot) return;
+    if (!hits.length) {
+      slot.innerHTML = `<div class="p-2.5 text-xs text-[var(--muted-foreground)]">10万+ 深度库中未命中「${q}」</div>`;
+      return;
+    }
+    slot.innerHTML = `
+      <div class="px-3 py-1.5 text-xs font-semibold text-cyan-400 bg-[var(--background)]/60">🌌 10万+ 深度学术与知识点命中 (前 ${hits.length} 条高引)</div>
+      ${hits.map(r => `
+        <button data-path='${JSON.stringify(r[5].split('/'))}' class="sr-hit w-full text-left px-3 py-2 hover:bg-[var(--secondary)]">
+          <div class="text-xs font-semibold truncate">${r[1]}</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate">${r[2]} 年 · ★${r[3].toLocaleString()}引 · ${r[4]}</div>
+        </button>
+      `).join('')}
+    `;
+    slot.querySelectorAll('.sr-hit').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        searchDropdown.classList.add('hidden');
+        await jumpToPathIds(JSON.parse(btn.dataset.path));
+      });
+    });
+  }
+
+  searchInput.addEventListener('input', async e => {
+    const seq = ++activeSearchSeq;
+    const q = e.target.value.trim().toLowerCase();
+    if (!q) { searchDropdown.classList.add('hidden'); searchClear.classList.add('hidden'); return; }
+    searchClear.classList.remove('hidden');
+
+    const core = await ensureSearchCore();
+    const hits = core.filter(item => `${item.n} ${item.en} ${item.f} ${item.c}`.toLowerCase().includes(q)).slice(0, 10);
+    const hasDeep = (dataStore.manifest?.searchChunkCount || 0) > 0;
+
+    searchDropdown.innerHTML = `
+      ${hits.length ? hits.map(h => `
+        <button data-path='${JSON.stringify(h.p)}' class="sr-hit w-full text-left px-3 py-2 hover:bg-[var(--secondary)]">
+          <div class="text-xs font-semibold truncate"><span class="font-mono text-[var(--primary)] mr-1">L${h.lv}</span>${h.n} <span class="font-normal text-[var(--muted-foreground)]">${h.en}</span></div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate">${formatYear(h.y)} · ${h.c} · ${h.f || ''}</div>
+        </button>
+      `).join('') : `<div class="p-2.5 text-xs text-[var(--muted-foreground)]">L1–L4 核心树未直接命中「${q}」</div>`}
+      ${hasDeep ? `<div id="deep-search-slot" class="divide-y divide-[var(--border)]">
+        <button id="btn-trigger-deep" class="w-full text-left px-3 py-2 text-xs font-semibold text-cyan-400 hover:bg-[var(--secondary)]">
+          🔍 按回车或点击深度检索 ${(dataStore.manifest.deepSearchTotal || 0).toLocaleString()} 条计算机/AI底层知识库…
+        </button>
+      </div>` : ''}
+    `;
+
+    searchDropdown.querySelectorAll('.sr-hit').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        searchDropdown.classList.add('hidden');
+        await jumpToPathIds(JSON.parse(btn.dataset.path));
+      });
+    });
+    document.getElementById('btn-trigger-deep')?.addEventListener('click', () => runDeepSearch(q, seq));
+    searchDropdown.classList.remove('hidden');
+  });
+
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const q = searchInput.value.trim().toLowerCase();
+      if (q) runDeepSearch(q, activeSearchSeq);
+    }
+  });
+
+  searchClear.addEventListener('click', () => { searchInput.value = ''; searchClear.classList.add('hidden'); searchDropdown.classList.add('hidden'); });
+  document.addEventListener('click', e => { if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) searchDropdown.classList.add('hidden'); });
+
+  // =========================================================================
+  // 10. BOOTSTRAP
+  // =========================================================================
+  async function init() {
+    readTheme();
+    try {
+      dataStore.manifest = await fetchJsonSmart('data/manifest.json', 'manifest');
+      dataStore.timelineIndex = await fetchJsonSmart('data/timeline-index.json', 'timelineIndex');
+      dataStore.manifest.roots.forEach(r => dataStore.nodeLookup.set(r.id, r));
+
+      const m = dataStore.manifest;
+      hudStats.textContent = `实装 ${m.totalNodes.toLocaleString()} 节点 · ${m.shardCount.toLocaleString()} 懒加载分片`;
+      await enterUniverse(null, false);
+      requestAnimationFrame(renderFrame);
+    } catch (err) {
+      levelTitle.textContent = '十万级分片数据需通过 tools/serve.ps1 启动本地 HTTP 浏览 (http://localhost:8765/)';
+      console.error(err);
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

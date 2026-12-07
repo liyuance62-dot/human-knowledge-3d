@@ -1,0 +1,16 @@
+# Regenerable 100k+ caches & compiled binary/shard artifacts
+# (Reproducible via tools/fetch-openalex-comp100k.mjs + tools/build-indexes.mjs + tools/build-galaxy.mjs)
+data/openalex-cache/
+data/raw-bulk/
+data/shards/
+data/search-chunks/
+data/galaxy-points.bin
+data/galaxy-edges.bin
+data/galaxy-nebula.bin
+data/galaxy-lookup.json
+data/galaxy-anchors.json
+data/bundle-fallback.js
+data/expand-state.json
+data/.codex-tmp-*.txt
+.DS_Store
+Thumbs.db
