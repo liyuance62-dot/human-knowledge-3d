@@ -47,7 +47,8 @@
         <button id="btn-links" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="关联星线"></button>
         <button id="btn-orbit" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="缓慢自转"></button>
         <button id="btn-reset" type="button" class="icon-btn opt-desktop" data-tip="重置视角 (R)"></button>
-        <button id="btn-help" type="button" class="icon-btn" aria-pressed="false" data-tip="交互与快捷键 (?)" data-tip-align="right"></button>
+        <button id="btn-help" type="button" class="icon-btn" aria-pressed="false" data-tip="交互与快捷键 (?)"
+          data-tip-align="right"></button>
       </div>
     </div>
   </header>
@@ -380,8 +381,9 @@
         }
         state.centerNode = parentNode;
         state.allChildren = shard.children;
+        const hasCurated = shard.children.some(n => n.curated || n.guide);
         const hasCitations = shard.children.some(n => (n.citedBy || 0) > 0);
-        state.sortBy = hasCitations ? 'cited' : 'default';
+        state.sortBy = hasCurated ? 'default' : (hasCitations ? 'cited' : 'default');
         state.page = 0;
 
         if (targetChildId) {
@@ -697,13 +699,16 @@
             }
             const unborn = state.year < n.startYear;
             const isSel = state.selectedNode?.id === n.id;
-            const sub = n.citedBy
-              ? `${formatYearShort(n.startYear)} · 被引 ${fmtN(n.citedBy)}`
-              : (n.hasChildren ? `${formatYearShort(n.startYear)} · ${compactN(n.actualTotal || n.childCount)} 节点` : formatYearShort(n.startYear));
+            const sub = n.guide?.tldr
+              ? n.guide.tldr.slice(0, 34) + (n.guide.tldr.length > 34 ? '…' : '')
+              : (n.citedBy
+                ? `${formatYearShort(n.startYear)} · 被引 ${fmtN(n.citedBy)}`
+                : (n.hasChildren ? `${formatYearShort(n.startYear)} · ${compactN(n.actualTotal || n.childCount)} 节点` : formatYearShort(n.startYear)));
+            const badge = (n.curated || n.guide) ? `<span class="dir-badge-curated">精编百科</span>` : '';
             html += `
             <button type="button" class="dir-row ${isSel ? 'is-selected' : ''} ${unborn ? 'is-unborn' : ''}" data-id="${escapeHtml(n.id)}" data-ring="${ring}">
               <span class="rank">${idx + 1}</span>
-              <span class="nm"><div>${escapeHtml(n.name)}</div><small>${escapeHtml(sub)}</small></span>
+              <span class="nm"><div>${escapeHtml(n.name)}${badge}</div><small>${escapeHtml(sub)}</small></span>
               <span class="go">${n.hasChildren ? ICON.chevR : ''}</span>
             </button>`;
           });
@@ -810,7 +815,7 @@
       // Unified 3-Tier Command Palette (Core L1-L4 + Hot Top 30k + Full 1M Deep Chunks)
       const palette = new A.Palette({
         placeholder: '搜索十二大星系学科、文明遗存或百万学术论文…',
-        suggestions: ['CRISPR', 'Superconductivity', 'Transformer', '斗拱', '故宫', '蒙娜丽莎', '相对论', 'Riemann'],
+        suggestions: ['黄道十二宫', '本命星盘', '塔罗牌', '周易', '紫微斗数', '牛顿炼金手稿', 'CRISPR', 'Transformer'],
         status: () => store.manifest ? `覆盖全宇宙 ${fmtN(store.manifest.totalNodes)} 个知识节点` : '',
         providers: [
           {
@@ -1460,7 +1465,7 @@
 
       canvas.addEventListener('contextmenu', e => e.preventDefault());
       canvas.addEventListener('pointerdown', e => {
-        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        try { canvas.setPointerCapture(e.pointerId); } catch { }
         ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         state.targetCam = null;
         hoverCard.hide();

@@ -517,6 +517,57 @@ body.sheet-open .telemetry { right: calc(var(--sheet-w) + var(--gutter) * 2); }
 .help-rows dt { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); }
 .help-rows dd { margin: 0; color: var(--text-3); text-align: right; }
 
+/* Editorial encyclopedia guide & live Chinese reader translation */
+.detail .zh-title {
+  margin-top: 6px; padding: 6px 10px; border-radius: 7px;
+  background: rgba(242, 181, 68, 0.08); border: 1px solid rgba(242, 181, 68, 0.22);
+  color: #f4d695; font-size: 13.5px; line-height: 1.5; font-weight: 500;
+}
+.detail .zh-title small {
+  display: inline-block; margin-right: 6px; padding: 1px 5px; border-radius: 4px;
+  background: rgba(242, 181, 68, 0.16); color: var(--accent);
+  font: 500 10px var(--font-mono); letter-spacing: .06em; vertical-align: 1px;
+}
+.guide-tldr {
+  margin: 14px 0 16px; padding: 11px 13px; border-radius: 9px;
+  background: linear-gradient(135deg, rgba(242, 181, 68, 0.10), rgba(242, 181, 68, 0.03));
+  border: 1px solid rgba(242, 181, 68, 0.24);
+  color: var(--text); font-size: 13px; line-height: 1.65;
+}
+.guide-tldr .gt-k {
+  display: block; margin-bottom: 4px; font: 600 10px var(--font-mono);
+  letter-spacing: .12em; color: var(--accent);
+}
+.guide-prose { margin: 0; font-size: 13.2px; line-height: 1.78; color: var(--text-2); }
+.guide-prose p { margin: 0 0 10px; }
+.guide-prose p:last-child { margin-bottom: 0; }
+.guide-prose strong { color: var(--text); font-weight: 600; }
+.guide-terms { display: grid; gap: 7px; margin: 0; }
+.guide-terms > div {
+  padding: 8px 10px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025); border: 1px solid var(--hair);
+}
+.guide-terms dt { color: var(--text); font-size: 12.5px; font-weight: 600; margin-bottom: 2px; }
+.guide-terms dd { margin: 0; color: var(--text-3); font-size: 12px; line-height: 1.55; }
+.guide-modern {
+  margin-top: 14px; padding: 10px 12px; border-radius: 8px;
+  background: rgba(96, 165, 250, 0.06); border: 1px solid rgba(96, 165, 250, 0.20);
+  font-size: 12.2px; line-height: 1.65; color: var(--text-2);
+}
+.guide-modern b { display: block; margin-bottom: 3px; color: #9ec5fa; font-size: 11px; letter-spacing: .06em; }
+.lang-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--hair-2); background: rgba(255, 255, 255, 0.03);
+  color: var(--text-2); font: 500 10.5px var(--font-sans); cursor: pointer;
+}
+.lang-pill:hover { border-color: var(--accent); color: var(--accent); }
+.lang-pill.is-zh { border-color: rgba(242, 181, 68, 0.42); color: var(--accent); background: rgba(242, 181, 68, 0.10); }
+.dir-badge-curated {
+  display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 4px;
+  background: rgba(242, 181, 68, 0.14); color: var(--accent);
+  font: 500 9.5px var(--font-sans); vertical-align: 1px;
+}
+
 /* ---------------------------------------------------------------------------
    Responsive
    --------------------------------------------------------------------------- */

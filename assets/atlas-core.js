@@ -519,75 +519,167 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Paper abstract enrichment (OpenAlex → Semantic Scholar → Crossref)
-  // Deduplicates in-flight promises and avoids caching failed/partial probes
+  // Paper abstract enrichment (OpenAlex ID & DOI → Europe PMC → Semantic Scholar → Crossref)
+  // + Live Simplified Chinese Reader Translation (CORS-enabled GTX + session cache)
   // ---------------------------------------------------------------------------
   const metaCache = new Map();
   const metaInflight = new Map();
-  function fetchWithTimeout(url, ms = 5000) {
+  const transCache = new Map();
+  const transInflight = new Map();
+
+  function fetchWithTimeout(url, ms = 5000, opts = {}) {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), ms);
-    return fetch(url, { signal: ac.signal }).finally(() => clearTimeout(timer));
+    return fetch(url, { ...opts, signal: ac.signal }).finally(() => clearTimeout(timer));
   }
+  function hasChinese(str) { return /[\u4e00-\u9fff]/.test(String(str || '')); }
   function reconstructAbstract(inv) {
     if (!inv || typeof inv !== 'object') return '';
     const words = [];
     for (const [w, ps] of Object.entries(inv)) if (Array.isArray(ps)) for (const p of ps) words[p] = w;
     return words.filter(Boolean).join(' ').replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ').replace(/\s+/g, ' ').trim();
   }
+
+  async function translateEnToZh(text) {
+    const raw = String(text || '').trim();
+    if (!raw || hasChinese(raw)) return '';
+    const clipped = raw.length > 1600 ? raw.slice(0, 1600) : raw;
+    if (transCache.has(clipped)) return transCache.get(clipped);
+    const cacheKey = `hk3d_zh1_${clipped.length}_${clipped.slice(0, 48)}`;
+    try { const s = sessionStorage.getItem(cacheKey); if (s) { transCache.set(clipped, s); return s; } } catch {}
+    if (transInflight.has(clipped)) return transInflight.get(clipped);
+
+    const task = (async () => {
+      let zh = '';
+      // 1. Local serve.ps1 relay (zero CORS / zero GFW issues on localhost!)
+      if (location.protocol.startsWith('http') && /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
+        try {
+          const r = await fetchWithTimeout('api/translate', 7000, { method: 'POST', body: clipped });
+          if (r.ok) {
+            const d = await r.json();
+            if (d?.zh) zh = String(d.zh).trim();
+          }
+        } catch {}
+      }
+      // 2. Direct browser Google GTX fallback (for static hosting / proxy-enabled browsers)
+      if (!zh) {
+        try {
+          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=${encodeURIComponent(clipped)}`;
+          const r = await fetchWithTimeout(url, 4500);
+          if (r.ok) {
+            const d = await r.json();
+            zh = Array.isArray(d?.[0]) ? d[0].map(seg => seg?.[0] || '').join('').trim() : '';
+          }
+        } catch {}
+      }
+      // 3. Direct MyMemory fallback
+      if (!zh) {
+        try {
+          const short = clipped.length > 480 ? clipped.slice(0, 480) : clipped;
+          const r = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(short)}&langpair=en|zh-CN`, 4500);
+          if (r.ok) {
+            const d = await r.json();
+            const t = String(d?.responseData?.translatedText || '').trim();
+            if (t && !/MYMEMORY WARNING/i.test(t)) zh = t;
+          }
+        } catch {}
+      }
+      if (zh) {
+        transCache.set(clipped, zh);
+        try { sessionStorage.setItem(cacheKey, zh); } catch {}
+      }
+      return zh;
+    })().finally(() => transInflight.delete(clipped));
+
+    transInflight.set(clipped, task);
+    return task;
+  }
+
   async function fetchPaperMeta(id, sourceUrl, fallback = '') {
     if (metaCache.has(id)) return metaCache.get(id);
-    const key = `hk3d_abs3_${id}`;
+    const key = `hk3d_abs4_${id}`;
     try { const s = sessionStorage.getItem(key); if (s) { const p = JSON.parse(s); metaCache.set(id, p); return p; } } catch {}
     if (metaInflight.has(id)) return metaInflight.get(id);
 
     const task = (async () => {
-      const out = { abstract: fallback || '', tldr: '', venue: '', keywords: [], oaUrl: '' };
+      const out = { abstract: fallback || '', tldr: '', venue: '', keywords: [], topics: [], oaUrl: '', sourceTag: '' };
       const oaId = String(id || '').startsWith('oa-W') ? String(id).slice(3) : null;
+      const doi = (sourceUrl && sourceUrl.includes('doi.org/'))
+        ? sourceUrl.split('doi.org/')[1].split(/[?#]/)[0].trim()
+        : '';
       let anySuccess = false;
 
-      if (oaId) {
+      // 1. OpenAlex by Work ID OR by DOI (works across oa-*, jr-*, cr-*, epmc-*!)
+      const oaLookup = oaId
+        ? `https://api.openalex.org/works/${encodeURIComponent(oaId)}?select=abstract_inverted_index,primary_location,keywords,topics,open_access`
+        : (doi ? `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}?select=abstract_inverted_index,primary_location,keywords,topics,open_access` : '');
+      if (oaLookup) {
         try {
-          const r = await fetchWithTimeout(`https://api.openalex.org/works/${encodeURIComponent(oaId)}?select=abstract_inverted_index,primary_location,keywords,open_access`, 5500);
+          const r = await fetchWithTimeout(oaLookup, 5500);
           if (r.ok) {
             anySuccess = true;
             const d = await r.json();
             const a = reconstructAbstract(d.abstract_inverted_index);
-            if (a) out.abstract = a;
+            if (a) { out.abstract = a; out.sourceTag = 'OpenAlex'; }
             out.venue = d.primary_location?.source?.display_name || '';
-            out.keywords = (d.keywords || []).slice(0, 8).map(k => typeof k === 'string' ? k : (k?.display_name || '')).filter(Boolean);
+            out.keywords = (d.keywords || []).slice(0, 6).map(k => typeof k === 'string' ? k : (k?.display_name || '')).filter(Boolean);
+            out.topics = (d.topics || []).slice(0, 4).map(t => t?.display_name || '').filter(Boolean);
             out.oaUrl = d.open_access?.oa_url || d.primary_location?.pdf_url || '';
           }
         } catch {}
       }
-      const short = !out.abstract || out.abstract.length < 220 || /(\.\.\.|…)$/.test(out.abstract);
-      if (short && sourceUrl && sourceUrl.includes('doi.org/')) {
-        const doi = sourceUrl.split('doi.org/')[1].split(/[?#]/)[0].trim();
-        if (doi) {
+
+      // 2. Europe PMC core API (rich biomedical / life science full abstracts via PMID or DOI)
+      const short1 = !out.abstract || out.abstract.length < 180;
+      if (short1 && (String(id || '').startsWith('epmc-') || doi)) {
+        try {
+          const epmcQ = String(id || '').startsWith('epmc-MED-')
+            ? `EXT_ID:${id.slice(9)} AND SRC:MED`
+            : (doi ? `DOI:"${doi}"` : '');
+          if (epmcQ) {
+            const r = await fetchWithTimeout(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(epmcQ)}&resultType=core&pageSize=1&format=json`, 5000);
+            if (r.ok) {
+              const ep = await r.json();
+              const hit = ep?.resultList?.result?.[0];
+              if (hit) {
+                anySuccess = true;
+                const a = String(hit.abstractText || '').replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                if (a.length > out.abstract.length) { out.abstract = a; out.sourceTag = 'Europe PMC'; }
+                if (!out.venue && hit.journalInfo?.journal?.title) out.venue = hit.journalInfo.journal.title;
+              }
+            }
+          }
+        } catch {}
+      }
+
+      // 3. Semantic Scholar & Crossref fallbacks for DOI papers
+      const short2 = !out.abstract || out.abstract.length < 180 || /(\.\.\.|…)$/.test(out.abstract);
+      if (short2 && doi) {
+        try {
+          const r = await fetchWithTimeout(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=abstract,tldr,venue,openAccessPdf`, 4000);
+          if (r.ok) {
+            anySuccess = true;
+            const d = await r.json();
+            if (d.abstract && d.abstract.trim().length > out.abstract.length) { out.abstract = d.abstract.trim(); out.sourceTag = 'Semantic Scholar'; }
+            if (d.tldr?.text) out.tldr = d.tldr.text.trim();
+            if (!out.venue && d.venue) out.venue = d.venue;
+            if (!out.oaUrl && d.openAccessPdf?.url) out.oaUrl = d.openAccessPdf.url;
+          }
+        } catch {}
+        if (!out.abstract || out.abstract.length < 180) {
           try {
-            const r = await fetchWithTimeout(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=abstract,tldr,venue,openAccessPdf`, 4500);
+            const r = await fetchWithTimeout(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, 4000);
             if (r.ok) {
               anySuccess = true;
-              const d = await r.json();
-              if (d.abstract && d.abstract.trim().length > out.abstract.length) out.abstract = d.abstract.trim();
-              if (d.tldr?.text) out.tldr = d.tldr.text.trim();
-              if (!out.venue && d.venue) out.venue = d.venue;
-              if (!out.oaUrl && d.openAccessPdf?.url) out.oaUrl = d.openAccessPdf.url;
+              const cr = await r.json();
+              const a = (cr.message?.abstract || '').replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ').replace(/\s+/g, ' ').trim();
+              if (a.length > out.abstract.length) { out.abstract = a; out.sourceTag = 'Crossref'; }
+              if (!out.venue && cr.message?.['container-title']?.[0]) out.venue = cr.message['container-title'][0];
             }
           } catch {}
-          if (!out.abstract || out.abstract.length < 220) {
-            try {
-              const r = await fetchWithTimeout(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, 4500);
-              if (r.ok) {
-                anySuccess = true;
-                const cr = await r.json();
-                const a = (cr.message?.abstract || '').replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ').replace(/\s+/g, ' ').trim();
-                if (a.length > out.abstract.length) out.abstract = a;
-              }
-            } catch {}
-          }
         }
       }
+
       if (anySuccess) {
         metaCache.set(id, out);
         try { sessionStorage.setItem(key, JSON.stringify(out)); } catch {}
@@ -612,8 +704,8 @@
     if (wikiInflight.has(node.id)) return wikiInflight.get(node.id);
 
     const task = (async () => {
-      const out = { thumb: safeUrl(node.imageUrl), wikiUrl: '', caption: '' };
-      if (out.thumb) { wikiCache.set(node.id, out); return out; }
+      const out = { thumb: safeUrl(node.imageUrl), wikiUrl: '', caption: '', extract: '' };
+      if (out.thumb && node.guide) { wikiCache.set(node.id, out); return out; }
 
       // Prefer explicit book/entity titles in 《...》 or clean full Chinese title without aggressive ambiguous splitting
       const rawZh = String(node.name || '').trim();
@@ -635,10 +727,11 @@
           anyHttpReply = true;
           const d = await res.json();
           if (d.type === 'disambiguation') continue;
-          if (d.thumbnail?.source) out.thumb = safeUrl(d.thumbnail.source);
+          if (d.thumbnail?.source && !out.thumb) out.thumb = safeUrl(d.thumbnail.source);
           if (d.content_urls?.desktop?.page) out.wikiUrl = safeUrl(d.content_urls.desktop.page);
           if (d.description) out.caption = d.description;
-          if (out.thumb || out.wikiUrl) break;
+          if (d.extract && d.extract.length > out.extract.length) out.extract = d.extract;
+          if (out.thumb || out.extract) break;
         } catch {}
       }
 
@@ -662,6 +755,20 @@
   function cleanSummary(s) { return String(s || '').replace(/^\[[^\]]*\]\s*/, '').replace(/^★[^★]+★\s*/, '').trim(); }
   function summaryTopic(s) { const m = String(s || '').match(/^\[([^\]]*)\]/); return m ? m[1] : ''; }
 
+  function formatRichProse(text) {
+    return String(text || '')
+      .split(/\n{2,}/)
+      .map(p => p.trim())
+      .filter(Boolean)
+      .map(p => {
+        const html = escapeHtml(p)
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<strong style="color:#f4d695">$1</strong>')
+          .replace(/\n/g, '<br />');
+        return `<p>${html}</p>`;
+      }).join('');
+  }
+
   function renderDetail(el, node, ctx = {}) {
     const seq = ++detailSeq;
     const isPreview = !!ctx.preview;
@@ -670,6 +777,7 @@
     const kind = inferKind(node);
     const km = KIND_META[kind] || KIND_META.domain;
     const isPaper = kind === 'paper';
+    const guide = node.guide && typeof node.guide === 'object' ? node.guide : null;
     const topic = summaryTopic(node.summary);
     const below = node.actualTotal ? node.actualTotal - 1 : 0;
 
@@ -677,7 +785,7 @@
     facts.push(['年代', escapeHtml(node.eraLabel || yearRange(node.startYear, node.endYear))]);
     if (isPaper) {
       facts.push(['被引', `<span class="num">${fmtN(node.citedBy || 0)}</span>`, true]);
-      if (topic) facts.push(['研究主题', escapeHtml(topic), false, true]);
+      if (topic) facts.push(['所属脉络', escapeHtml(topic), false, true]);
     } else {
       if (st) facts.push(['状态', `<span class="status-tag" style="color:${st.color}">${st.label}</span>`]);
       if (node.location) facts.push(['现存 / 地域', escapeHtml(node.location)]);
@@ -700,7 +808,6 @@
       return `<button class="tag" data-cross="${escapeHtml(id)}"><span class="dot" style="background:${r ? grade(r.color || '#888') : 'var(--accent)'}"></span>${escapeHtml(label)}</button>`;
     }).join('');
 
-    // Avoid duplicating identical chips in both lineage-card and 跨学科关联
     const crossIds = (node.crossLinks || []).filter(id => !(node.status === 'superseded' && !hasExplicitSucc && succSet.has(id)));
     const cross = crossIds.map(id => {
       const r = ctx.resolve?.(id);
@@ -708,17 +815,28 @@
       return `<button class="tag" data-cross="${escapeHtml(id)}"><span class="dot" style="background:${r ? grade(r.color || '#888') : 'var(--text-3)'}"></span>${escapeHtml(label)}</button>`;
     }).join('');
 
-    const eyebrowText = ctx.eyebrow || `L${node.level} · ${km.label}${node.civ ? ' · ' + node.civ : ''}`;
+    const eyebrowText = ctx.eyebrow || `L${node.level} · ${guide ? '精编百科 · ' + km.label : km.label}${node.civ ? ' · ' + node.civ : ''}`;
     const src = safeUrl(node.sourceUrl);
+    const scholarHref = isPaper ? `https://scholar.google.com/scholar?q=${encodeURIComponent(node.name)}` : '';
+
+    const guideTermsHtml = (guide?.terms?.length)
+      ? `<section class="section">
+          <div class="section-h"><h3>关键术语速查</h3></div>
+          <dl class="guide-terms">${guide.terms.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
+        </section>` : '';
+
     el.innerHTML = `
       <div class="detail">
         <div class="eyebrow"><span class="dot" style="background:${color};color:${color}"></span>${escapeHtml(eyebrowText)}</div>
         <h2>${escapeHtml(node.name)}</h2>
+        <div data-zh-title></div>
         ${node.en && node.en !== node.name ? `<div class="en">${escapeHtml(node.en)}</div>` : ''}
         <div data-specimen></div>
+        ${guide?.tldr ? `<div class="guide-tldr"><span class="gt-k">一句话看懂</span>${escapeHtml(guide.tldr)}</div>` : ''}
         <dl class="facts">${facts.map(([k, v, num, full]) => `<div class="${full ? 'full' : ''}"><dt>${k}</dt><dd class="${num ? 'num' : ''}">${v}</dd></div>`).join('')}</dl>
         <div class="linkrow" data-links>
           ${src ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${ICON.external}原文 / 来源</a>` : ''}
+          ${scholarHref ? `<a href="${escapeHtml(scholarHref)}" target="_blank" rel="noopener noreferrer">${ICON.search}学术检索</a>` : ''}
         </div>
 
         ${node.status === 'superseded' ? `
@@ -729,14 +847,19 @@
         </div>` : ''}
 
         <section class="section">
-          <div class="section-h"><h3>${km.section}</h3><span class="state" data-abs-state></span></div>
+          <div class="section-h"><h3>${guide ? '核心原理与深度解读' : km.section}</h3><span class="state" data-abs-state></span></div>
           <div data-abs>
-            ${(isPaper || isPreview)
-              ? `<div class="skeleton"><i></i><i></i><i></i><i></i><i></i></div>`
-              : `<p class="prose">${escapeHtml(cleanSummary(node.summary) || '暂无概述。')}</p>`}
+            ${guide
+              ? `<div class="guide-prose">${formatRichProse(guide.core || cleanSummary(node.summary))}</div>`
+              : ((isPaper || isPreview)
+                ? `<div class="skeleton"><i></i><i></i><i></i><i></i><i></i></div>`
+                : `<p class="prose">${escapeHtml(cleanSummary(node.summary) || '暂无概述。')}</p>`)}
           </div>
+          ${guide?.modern ? `<div class="guide-modern"><b>历史脉络与现代视角</b>${escapeHtml(guide.modern)}</div>` : ''}
           <div data-venue></div>
         </section>
+
+        ${guideTermsHtml}
 
         ${node.figures ? `
         <section class="section">
@@ -746,7 +869,7 @@
 
         ${cross ? `
         <section class="section">
-          <div class="section-h"><h3>跨学科关联</h3></div>
+          <div class="section-h"><h3>延伸阅读 · 关联星标</h3></div>
           <div class="tags">${cross}</div>
         </section>` : ''}
 
@@ -770,30 +893,87 @@
       } catch {}
     });
 
-    // Skip external enrichment during lightweight preview skeletons (prevents poisoning caches!)
     if (isPreview) return;
+
+    // Auto-translate English title for non-Chinese titles (so every paper/topic is immediately understandable!)
+    if (!hasChinese(node.name) && node.name.length >= 6) {
+      translateEnToZh(node.name).then(zhName => {
+        if (seq !== detailSeq || !zhName) return;
+        const $zt = el.querySelector('[data-zh-title]');
+        if ($zt && $zt.isConnected) {
+          $zt.innerHTML = `<div class="zh-title"><small>中文参考译名</small>${escapeHtml(zhName)}</div>`;
+        }
+      });
+    }
 
     if (isPaper) {
       const $state = el.querySelector('[data-abs-state]');
-      if ($state) $state.textContent = '正在同步…';
-      fetchPaperMeta(node.id, node.sourceUrl, node.abstract).then(meta => {
+      if ($state) $state.textContent = '同步摘要与中文导读…';
+      fetchPaperMeta(node.id, node.sourceUrl, node.abstract).then(async meta => {
         if (seq !== detailSeq) return;
         const $abs = el.querySelector('[data-abs]');
         const $venue = el.querySelector('[data-venue]');
         const $links = el.querySelector('[data-links]');
         const $st = el.querySelector('[data-abs-state]');
         if (!$abs || !$abs.isConnected) return;
+
+        const tagsRaw = [...(meta.topics || []), ...(meta.keywords || [])].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 6);
         if (meta.abstract) {
-          if ($st) { $st.textContent = '已同步 OpenAlex'; $st.classList.add('ok'); }
-          $abs.innerHTML = `${meta.tldr ? `<div class="tldr"><b>TL;DR</b>${escapeHtml(meta.tldr)}</div>` : ''}<p class="prose">${escapeHtml(meta.abstract)}</p>`;
+          // Immediately render English abstract first, then seamlessly upgrade to Chinese + toggle!
+          let showZh = true;
+          let zhAbs = '';
+          let zhTldr = '';
+          const drawAbs = () => {
+            if (!$abs.isConnected) return;
+            const bodyTxt = (showZh && zhAbs) ? zhAbs : meta.abstract;
+            const tldrTxt = (showZh && zhTldr) ? zhTldr : meta.tldr;
+            $abs.innerHTML = `${tldrTxt ? `<div class="tldr"><b>一句话要点</b>${escapeHtml(tldrTxt)}</div>` : ''}<p class="prose">${escapeHtml(bodyTxt)}</p>`;
+            if ($st) {
+              if (zhAbs) {
+                $st.innerHTML = `<button type="button" class="lang-pill ${showZh ? 'is-zh' : ''}" data-lang-toggle>${showZh ? '中文导读 · 切英文' : 'English · 切中文'}</button>`;
+                $st.querySelector('[data-lang-toggle]')?.addEventListener('click', () => { showZh = !showZh; drawAbs(); });
+              } else {
+                $st.textContent = `已同步 ${meta.sourceTag || 'OpenAlex'}`;
+                $st.classList.add('ok');
+              }
+            }
+          };
+          drawAbs();
+
+          if (!hasChinese(meta.abstract)) {
+            const [tAbs, tTldr] = await Promise.all([
+              translateEnToZh(meta.abstract),
+              meta.tldr && !hasChinese(meta.tldr) ? translateEnToZh(meta.tldr) : Promise.resolve('')
+            ]);
+            if (seq !== detailSeq) return;
+            zhAbs = tAbs; zhTldr = tTldr;
+            drawAbs();
+          }
         } else {
-          if ($st) $st.textContent = '开放数据源未收录摘要';
-          $abs.innerHTML = `<p class="prose dim">${escapeHtml(cleanSummary(node.summary) || '—')}</p>`;
+          if ($st) $st.textContent = '中文脉络导读';
+          const fallbackCtx = cleanSummary(node.summary);
+          const venueHint = meta.venue ? `发表于学术期刊《${meta.venue}》` : '';
+          const topicHint = topic ? `隶属于「${topic}」研究星团` : '';
+          const citeHint = node.citedBy ? `已被后续学术研究引用 ${fmtN(node.citedBy)} 次` : '收录于开放学术 DOI 索引';
+          const readableNote = [venueHint, topicHint, citeHint].filter(Boolean).join('，') + '。该文献原文暂未向开放索引公开全文摘要，可结合上方中文参考译名与下方研究标签快速把握主题，或点击「原文 / 来源」阅读出版商页面。';
+          $abs.innerHTML = `<p class="prose">${escapeHtml(readableNote)}</p>${fallbackCtx ? `<p class="prose dim" style="margin-top:8px;font-size:12px">${escapeHtml(fallbackCtx)}</p>` : ''}`;
         }
-        if ($venue && (meta.venue || meta.keywords?.length)) {
-          $venue.innerHTML = `
-            ${meta.venue ? `<p class="prose dim" style="margin-top:12px">发表于 <span style="color:var(--text)">${escapeHtml(meta.venue)}</span></p>` : ''}
-            ${meta.keywords?.length ? `<div class="tags" style="margin-top:10px">${meta.keywords.map(k => `<span class="tag">${escapeHtml(k)}</span>`).join('')}</div>` : ''}`;
+
+        if ($venue && (meta.venue || tagsRaw.length)) {
+          const drawVenue = (tagLabels) => {
+            if (!$venue.isConnected) return;
+            $venue.innerHTML = `
+              ${meta.venue ? `<p class="prose dim" style="margin-top:12px">出处刊物：<span style="color:var(--text)">${escapeHtml(meta.venue)}</span></p>` : ''}
+              ${tagLabels.length ? `<div class="tags" style="margin-top:10px">${tagLabels.map(k => `<span class="tag">${escapeHtml(k)}</span>`).join('')}</div>` : ''}`;
+          };
+          drawVenue(tagsRaw);
+          if (tagsRaw.length && tagsRaw.some(t => !hasChinese(t))) {
+            const joined = await translateEnToZh(tagsRaw.join(' | '));
+            if (seq === detailSeq && joined) {
+              const parts = joined.split(/[|｜]/).map(s => s.trim()).filter(Boolean);
+              if (parts.length) drawVenue(parts);
+            }
+          }
         }
         const pdf = safeUrl(meta.oaUrl);
         if (pdf && $links) $links.insertAdjacentHTML('beforeend', `<a href="${escapeHtml(pdf)}" target="_blank" rel="noopener noreferrer">${ICON.file}开放获取 PDF</a>`);
@@ -803,7 +983,11 @@
         if (seq !== detailSeq || !sp) return;
         const $spec = el.querySelector('[data-specimen]');
         const $links = el.querySelector('[data-links]');
+        const $abs = el.querySelector('[data-abs]');
         if (!$spec || !$spec.isConnected) return;
+        if (!guide && sp.extract && sp.extract.length > (cleanSummary(node.summary).length + 30) && $abs && $abs.isConnected) {
+          $abs.innerHTML = `<p class="prose">${escapeHtml(sp.extract)}</p>`;
+        }
         const addWikiLink = () => {
           if (sp.wikiUrl && $links && $links.isConnected && !src && !$links.querySelector('[data-wiki-link]')) {
             $links.insertAdjacentHTML('beforeend', `<a data-wiki-link href="${escapeHtml(sp.wikiUrl)}" target="_blank" rel="noopener noreferrer">${ICON.external}维基百科参考</a>`);

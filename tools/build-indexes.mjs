@@ -83,6 +83,8 @@ function normalizeNode(raw) {
   if (raw.supersededBy) node.supersededBy = Array.isArray(raw.supersededBy) ? raw.supersededBy.map(String) : [String(raw.supersededBy)];
   if (raw.imageUrl) node.imageUrl = String(raw.imageUrl);
   if (raw.location) node.location = String(raw.location);
+  if (raw.curated) node.curated = true;
+  if (raw.guide && typeof raw.guide === 'object') node.guide = raw.guide;
   return node;
 }
 
@@ -252,9 +254,13 @@ async function main() {
   }
 
   for (const [parentId, kids] of childrenMap.entries()) {
+    const hasCurated = kids.some(k => k.curated || k.guide);
     const hasCitations = kids.some(k => (k.citedBy || 0) > 0);
     const hasWeights = kids.some(k => (k.weight || 0) > 0);
-    if (hasCitations) {
+    const tier = k => (k.curated || k.guide) ? 0 : (/^(l4|l5)-(cr|oa|epmc|j)-/.test(k.id) ? 2 : 1);
+    if (hasCurated) {
+      kids.sort((a, b) => tier(a) - tier(b) || (b.weight || 0) - (a.weight || 0) || (b.citedBy || 0) - (a.citedBy || 0) || a.startYear - b.startYear || a.id.localeCompare(b.id));
+    } else if (hasCitations) {
       kids.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0) || (b.weight || 0) - (a.weight || 0) || a.startYear - b.startYear || a.id.localeCompare(b.id));
     } else if (hasWeights) {
       kids.sort((a, b) => (b.weight || 0) - (a.weight || 0) || a.startYear - b.startYear || a.id.localeCompare(b.id));

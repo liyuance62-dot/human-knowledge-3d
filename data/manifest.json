@@ -1,17 +1,17 @@
 {
   "version": "3.0.0",
-  "generatedAt": "2026-12-09T04:36:17.235Z",
-  "totalNodes": 1169337,
-  "targetScale": 1169337,
-  "shardCount": 15038,
+  "generatedAt": "2026-12-09T04:58:41.996Z",
+  "totalNodes": 1169409,
+  "targetScale": 1169409,
+  "shardCount": 15048,
   "searchHotCount": 30000,
   "searchChunkCount": 117,
   "chunkPad": 3,
   "deepSearchTotal": 1166757,
   "levelCounts": {
     "L2": 75,
-    "L3": 159,
-    "L4": 2334,
+    "L3": 164,
+    "L4": 2401,
     "L1": 12,
     "L5": 15882,
     "L6": 1150875
@@ -19,6 +19,7 @@
   "continentCounts": {
     "l1-comp": 101431,
     "l1-eng": 140204,
+    "l1-eso": 6184,
     "l1-origin": 28994,
     "l1-phil": 42574,
     "l1-rel": 21412,
@@ -27,7 +28,6 @@
     "l1-life": 297188,
     "l1-math": 79284,
     "l1-soc": 116099,
-    "l1-eso": 6112,
     "l1-meta": 54409
   },
   "timelineBuckets": [
@@ -366,7 +366,7 @@
       "icon": "🔮",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 6112
+      "actualTotal": 6184
     },
     {
       "id": "l1-meta",
