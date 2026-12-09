@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>知识星图 · 人类历史知识体系 3D 分层星域</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307080b'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ece8e1' stroke-opacity='.25'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.2' fill='none' stroke='%23ece8e1' stroke-opacity='.45' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23f2b544'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/atlas.css" />
   <script src="data/bundle-fallback.js" onerror="void 0"></script>
 </head>
@@ -142,6 +143,9 @@
       const store = {
         manifest: null,
         timeline: null,
+        curatedIndex: [],
+        trails: [],
+        visitedCurated: new Set(),
         searchCore: null,
         searchHot: null,
         coreById: new Map(),
@@ -233,6 +237,9 @@
         centerNode: null,
         allChildren: [],
         sortedChildren: [],
+        showArchive: false,
+        mixedBranch: false,
+        hiddenArchiveCount: 0,
         page: 0,
         sortBy: 'cited',     // 'cited' | 'year' | 'size'
         spheres: [],
@@ -328,22 +335,36 @@
       // -------------------------------------------------------------------------
       // Sorting, Pagination, Drill-Down Navigation
       // -------------------------------------------------------------------------
+      function isBulkArchiveNode(n) {
+        if (!n || n.curated || n.guide) return false;
+        return /^(l4|l5)-(cr|oa|epmc|j|wd)-/.test(n.id) || /^(oa|cr|jr|epmc|wd)-/.test(n.id);
+      }
+
+      function getVisibleChildren() {
+        if (!state.mixedBranch || state.showArchive) return state.allChildren;
+        return state.allChildren.filter(n => !isBulkArchiveNode(n));
+      }
+
       function sortList(raw) {
         const list = [...raw];
+        const hasCurated = list.some(n => n.curated || n.guide);
         const hasCitations = list.some(n => (n.citedBy || 0) > 0);
         const hasSizes = list.some(n => (n.actualTotal || 0) > 1);
+        const tier = n => (n.curated || n.guide) ? 0 : (isBulkArchiveNode(n) ? 2 : 1);
         if (state.sortBy === 'cited' && hasCitations) {
           list.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0) || (a.startYear ?? 9999) - (b.startYear ?? 9999));
         } else if (state.sortBy === 'year') {
           list.sort((a, b) => (a.startYear ?? 9999) - (b.startYear ?? 9999) || (b.citedBy || 0) - (a.citedBy || 0));
         } else if (state.sortBy === 'size' && hasSizes) {
           list.sort((a, b) => (b.actualTotal || 0) - (a.actualTotal || 0) || (a.startYear ?? 9999) - (b.startYear ?? 9999));
+        } else if (hasCurated) {
+          list.sort((a, b) => tier(a) - tier(b) || (b.weight || 0) - (a.weight || 0) || (a.startYear ?? 9999) - (b.startYear ?? 9999));
         }
         return list;
       }
 
       function applyPage(animate = true) {
-        state.sortedChildren = sortList(state.allChildren);
+        state.sortedChildren = sortList(getVisibleChildren());
         const totalPages = Math.max(1, Math.ceil(state.sortedChildren.length / PAGE_SIZE));
         state.page = Math.max(0, Math.min(totalPages - 1, state.page));
         const slice = state.sortedChildren.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
@@ -361,6 +382,9 @@
           state.path = [];
           state.centerNode = null;
           state.allChildren = store.manifest.roots;
+          state.mixedBranch = false;
+          state.showArchive = false;
+          state.hiddenArchiveCount = 0;
           state.page = 0;
           state.sortBy = 'default';
           applyPage(true);
@@ -381,13 +405,19 @@
         }
         state.centerNode = parentNode;
         state.allChildren = shard.children;
-        const hasCurated = shard.children.some(n => n.curated || n.guide);
-        const hasCitations = shard.children.some(n => (n.citedBy || 0) > 0);
-        state.sortBy = hasCurated ? 'default' : (hasCitations ? 'cited' : 'default');
+        const curatedCount = shard.children.filter(n => n.curated || n.guide).length;
+        const bulkCount = shard.children.filter(n => isBulkArchiveNode(n)).length;
+        state.mixedBranch = curatedCount > 0 && bulkCount > 0;
+        state.hiddenArchiveCount = bulkCount;
+        // Default to clean Curated Encyclopedia mode on mixed branches, unless deep-linking directly to an archive node
+        const targetObj = targetChildId ? shard.children.find(c => c.id === targetChildId) : null;
+        state.showArchive = !!(targetObj && isBulkArchiveNode(targetObj));
+        const hasCitations = getVisibleChildren().some(n => (n.citedBy || 0) > 0);
+        state.sortBy = curatedCount > 0 ? 'default' : (hasCitations ? 'cited' : 'default');
         state.page = 0;
 
         if (targetChildId) {
-          const sorted = sortList(shard.children);
+          const sorted = sortList(getVisibleChildren());
           const idx = sorted.findIndex(c => c.id === targetChildId);
           if (idx >= 0) state.page = Math.floor(idx / PAGE_SIZE);
         }
@@ -520,21 +550,22 @@
         }
 
         if (!cur) {
-          heroEyebrow.innerHTML = `<span class="dot" style="background:var(--accent);color:var(--accent)"></span>L1 · 顶层知识大陆`;
+          const curTotal = m.curatedCount || store.curatedIndex.length || 0;
+          heroEyebrow.innerHTML = `<span class="dot" style="background:var(--accent);color:var(--accent)"></span>L1 · 人类文明交互百科`;
           heroTitle.textContent = '人类知识星图';
-          heroMeta.innerHTML = `<span><b>12</b> 个知识大陆</span><span><b>${fmtN(m.totalNodes)}</b> 条知识与文献</span><span>公元前 5 万年 — 2026</span>`;
-          heroSummary.textContent = '涵盖人类文明十二大知识谱系。单击星体查看详情，双击穿透进入下一层星域；底部时间轴可回放知识版图的历史演化。';
-          const populated = (m.roots || []).filter(r => (r.actualTotal || 0) >= 5000).length;
+          heroMeta.innerHTML = `<span><b>12</b> 个知识大陆</span>${curTotal ? `<span><b>${fmtN(curTotal)}</b> 篇精编百科</span>` : ''}<span><b>${fmtN(m.totalNodes)}</b> 实证星辰</span>`;
+          heroSummary.textContent = '覆盖人类文明十二大知识谱系的沉浸式交互百科。点击「文明漫游」沿主题航线跨越星系，或点「随缘一星」邂逅随机文明奇观；单击星体阅读深度中文解读，双击深入星域。';
           heroNote.hidden = false;
-          heroNote.innerHTML = populated >= 10
-            ? `<b>全宇宙已实装</b> · 全部 12 大知识星系已接入 Wikidata、OpenAlex、Europe PMC 与 Crossref 实证数据（共 <b>${fmtN(m.totalNodes)}</b> 节点）。`
+          heroNote.innerHTML = curTotal
+            ? `<b>通识百科 × 百万星海</b> · 全部 12 大星系已精编 <b>${fmtN(curTotal)}</b> 篇零门槛中文深度词条与 <b>${store.trails.length || 8}</b> 条漫游航线，底层完整保留 <b>${fmtN(m.totalNodes)}</b> 条开源学术档案。`
             : `<b>数据提示</b> · 当前已收录 <b>${fmtN(m.totalNodes)}</b> 条实证知识节点，涵盖学术文献与非论文文明词条。`;
         } else {
           const c = grade(cur.color || '#8a8f98');
-          heroEyebrow.innerHTML = `<span class="dot" style="background:${c};color:${c}"></span>L${depth} · 子星域`;
+          heroEyebrow.innerHTML = `<span class="dot" style="background:${c};color:${c}"></span>L${depth} · ${state.mixedBranch && !state.showArchive ? '通识百科视图' : '子星域'}`;
           heroTitle.textContent = cur.name;
           const totalSub = cur.actualTotal ? cur.actualTotal - 1 : state.allChildren.length;
-          heroMeta.innerHTML = `<span><b>${fmtN(state.allChildren.length)}</b> 个直接分支</span>${totalSub > state.allChildren.length ? `<span><b>${fmtN(totalSub)}</b> 下级节点</span>` : ''}<span>${escapeHtml(cur.eraLabel || yearRange(cur.startYear, cur.endYear))}</span>`;
+          const curCountHere = cur.curatedCount || state.allChildren.filter(n => n.curated || n.guide).length;
+          heroMeta.innerHTML = `<span><b>${fmtN(state.sortedChildren.length)}</b> 个当前星体</span>${curCountHere ? `<span><b>${fmtN(curCountHere)}</b> 篇精编百科</span>` : ''}${totalSub > state.sortedChildren.length ? `<span><b>${fmtN(totalSub)}</b> 全域节点</span>` : ''}<span>${escapeHtml(cur.eraLabel || yearRange(cur.startYear, cur.endYear))}</span>`;
           heroSummary.textContent = A.cleanSummary(cur.summary || '');
           heroNote.hidden = true;
         }
@@ -544,12 +575,22 @@
         const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
         const startN = state.page * PAGE_SIZE + 1;
         const endN = Math.min(total, (state.page + 1) * PAGE_SIZE);
-        const hasCitations = state.allChildren.some(n => (n.citedBy || 0) > 0);
+        const hasCitations = state.sortedChildren.some(n => (n.citedBy || 0) > 0);
 
         let actHtml = '';
-        if (cur) {
+        if (!cur) {
+          actHtml += `<button type="button" class="chip-btn is-primary" id="act-trails">${ICON.compass}文明漫游 <span class="count" style="color:inherit;opacity:.75">${store.trails.length || 8}</span></button>`;
+          actHtml += `<button type="button" class="chip-btn is-accent-outline" id="act-surprise">${ICON.spark}随缘一星</button>`;
+        } else {
           actHtml += `<button type="button" class="chip-btn" id="act-up">${ICON.arrowUpLeft}返回上层</button>`;
           actHtml += `<button type="button" class="chip-btn" id="act-core">${ICON.info}本域详情</button>`;
+          if (state.mixedBranch) {
+            actHtml += state.showArchive
+              ? `<button type="button" class="chip-btn is-accent-outline" id="act-archive">${ICON.book}回到精编百科</button>`
+              : `<button type="button" class="chip-btn" id="act-archive">${ICON.archive}展开学术文献海 <span class="count">+${fmtN(state.hiddenArchiveCount)}</span></button>`;
+          }
+          actHtml += `<button type="button" class="chip-btn" id="act-trails">${ICON.compass}漫游</button>`;
+          actHtml += `<button type="button" class="chip-btn" id="act-surprise">${ICON.spark}随缘一星</button>`;
         }
         actHtml += `<button type="button" class="chip-btn" id="act-dir">${ICON.list}本层目录 <span class="count">${fmtN(total)}</span></button>`;
 
@@ -568,6 +609,13 @@
         heroActions.innerHTML = actHtml;
         tabDirCount.textContent = fmtN(total);
 
+        heroActions.querySelector('#act-trails')?.addEventListener('click', () => trailGuide.openPicker());
+        heroActions.querySelector('#act-surprise')?.addEventListener('click', wanderRandomStar);
+        heroActions.querySelector('#act-archive')?.addEventListener('click', () => {
+          state.showArchive = !state.showArchive;
+          state.page = 0;
+          applyPage(true);
+        });
         heroActions.querySelector('#act-up')?.addEventListener('click', goUp);
         heroActions.querySelector('#act-core')?.addEventListener('click', () => selectNode(cur, true));
         heroActions.querySelector('#act-dir')?.addEventListener('click', () => openSheet('dir'));
@@ -752,7 +800,11 @@
       function syncCrossLinks() {
         const targetId = state.selectedNode?.id || state.centerNode?.id || '';
         const params = new URLSearchParams();
-        if (targetId) params.set('focus', targetId);
+        if (typeof trailGuide !== 'undefined' && trailGuide?.isActive && trailGuide.activeTrail?.id) {
+          params.set('trail', trailGuide.activeTrail.id);
+        } else if (targetId) {
+          params.set('focus', targetId);
+        }
         if (state.year < 2026) params.set('year', String(state.year));
         const qs = params.toString();
         modeGalaxyLink.href = qs ? `galaxy.html?${qs}` : 'galaxy.html';
@@ -812,15 +864,38 @@
       resetYearBtn.addEventListener('click', () => { timeline.stop(); timeline.setPos(1000); });
       timeline.addOption(resetYearBtn);
 
-      // Unified 3-Tier Command Palette (Core L1-L4 + Hot Top 30k + Full 1M Deep Chunks)
+      // -------------------------------------------------------------------------
+      // Guided Civilization Trails & Surprise-Me Random Wanderer
+      // -------------------------------------------------------------------------
+      const trailGuide = new A.TrailGuide({
+        onVisit: async stop => {
+          if (!stop?.id) return;
+          const hit = store.curatedIndex.find(x => x.id === stop.id);
+          if (hit?.p) {
+            await jumpToPathIds(hit.p);
+          } else {
+            await focusNodeById(stop.id);
+          }
+        }
+      });
+
+      async function wanderRandomStar() {
+        const pick = A.pickRandomCurated(store.curatedIndex, store.visitedCurated);
+        if (!pick) return;
+        if (trailGuide.isActive) trailGuide.stop();
+        if (pick.p) await jumpToPathIds(pick.p);
+        else await focusNodeById(pick.id);
+      }
+
+      // Unified 3-Tier Command Palette (Curated Encyclopedia + Core L1-L4 + Hot Top 30k + Full 1M Deep Chunks)
       const palette = new A.Palette({
-        placeholder: '搜索十二大星系学科、文明遗存或百万学术论文…',
-        suggestions: ['黄道十二宫', '本命星盘', '塔罗牌', '周易', '紫微斗数', '牛顿炼金手稿', 'CRISPR', 'Transformer'],
-        status: () => store.manifest ? `覆盖全宇宙 ${fmtN(store.manifest.totalNodes)} 个知识节点` : '',
+        placeholder: '搜索精编中文百科、十二大星系学科或百万论文…',
+        suggestions: ['黄道十二宫', '相对论', '塔罗牌', '周易', '基因编辑', '斗拱', '诗云', 'Transformer'],
+        status: () => store.manifest ? `精编中文百科 ${fmtN(store.manifest.curatedCount || store.curatedIndex.length)} 篇 · 底层档案 ${fmtN(store.manifest.totalNodes)} 节点` : '',
         providers: [
           {
             id: 'core',
-            title: '核心知识体系 (L1–L4)',
+            title: '精编中文百科与核心星域 (L1–L4)',
             sync: q => {
               if (!store.searchCore) return [];
               const ql = q.toLowerCase();
@@ -828,22 +903,23 @@
               for (const it of store.searchCore) {
                 const nameL = (it.n || '').toLowerCase();
                 const enL = (it.en || '').toLowerCase();
-                const hay = `${nameL} ${enL} ${(it.f || '').toLowerCase()} ${(it.c || '').toLowerCase()}`;
+                const hay = `${nameL} ${enL} ${(it.tldr || '').toLowerCase()} ${(it.f || '').toLowerCase()} ${(it.c || '').toLowerCase()}`;
                 if (!hay.includes(ql)) continue;
                 let score = 0;
                 if (nameL === ql || enL === ql) score += 100;
                 else if (nameL.startsWith(ql) || enL.startsWith(ql)) score += 60;
                 else if (nameL.includes(ql) || enL.includes(ql)) score += 30;
-                else score += 10;
-                score += (6 - (it.lv || 4)) * 5;
+                else score += 12;
+                if (it.cur) score += 48;
+                score += (6 - (it.lv || 4)) * 4;
                 scored.push({ it, score });
               }
               scored.sort((a, b) => b.score - a.score);
-              return scored.slice(0, 10).map(({ it }) => ({
+              return scored.slice(0, 12).map(({ it }) => ({
                 key: it.id,
                 title: it.n,
-                sub: [it.en && it.en !== it.n ? it.en : '', it.f || ''].filter(Boolean).join(' · '),
-                meta: `L${it.lv} · ${formatYearShort(it.y)}`,
+                sub: it.tldr || [it.en && it.en !== it.n ? it.en : '', it.f || ''].filter(Boolean).join(' · '),
+                meta: it.cur ? `精编百科 · ${formatYearShort(it.y)}` : `L${it.lv} · ${formatYearShort(it.y)}`,
                 color: grade(store.nodes.get(it.r)?.color || '#8a8f98'),
                 path: it.p
               }));
@@ -1574,14 +1650,19 @@
       // -------------------------------------------------------------------------
       async function boot() {
         try {
-          const [manifest, tl] = await Promise.all([
+          const [manifest, tl, curatedList, trailsData] = await Promise.all([
             fetchJson('data/manifest.json', 'manifest'),
-            fetchJson('data/timeline-index.json', 'timelineIndex')
+            fetchJson('data/timeline-index.json', 'timelineIndex'),
+            fetch('data/curated-index.json').then(r => r.ok ? r.json() : []).catch(() => []),
+            fetch('data/trails.json').then(r => r.ok ? r.json() : { trails: [] }).catch(() => ({ trails: [] }))
           ]);
           store.manifest = manifest;
           store.timeline = tl;
+          store.curatedIndex = Array.isArray(curatedList) ? curatedList : [];
+          store.trails = Array.isArray(trailsData?.trails) ? trailsData.trails : (Array.isArray(trailsData) ? trailsData : []);
+          trailGuide.setTrails(store.trails);
           manifest.roots.forEach(r => store.nodes.set(r.id, r));
-          document.getElementById('search-placeholder').textContent = `搜索 ${fmtN(manifest.totalNodes)} 个知识节点与论文…`;
+          document.getElementById('search-placeholder').textContent = `搜索 ${fmtN(store.curatedIndex.length || manifest.curatedCount || 0)} 篇精编百科与 ${fmtN(manifest.totalNodes)} 星海档案…`;
 
           await enterUniverse(null, false);
           state.cam.dist = defaultCamDist(state.spheres.length, canvas.clientWidth);
@@ -1604,8 +1685,12 @@
           setTimeout(() => { bootEl.hidden = true; }, 260);
           requestAnimationFrame(renderFrame);
 
+          const trailParam = qs.get('trail');
           const focusParam = qs.get('focus');
-          if (focusParam) {
+          if (trailParam) {
+            const tr = store.trails.find(t => t.id === trailParam);
+            if (tr) trailGuide.start(tr, 0);
+          } else if (focusParam) {
             focusNodeById(focusParam);
           }
         } catch (err) {

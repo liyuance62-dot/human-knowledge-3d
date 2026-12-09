@@ -33,7 +33,11 @@
     focus: svg('<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.5"/>'),
     help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2-2.5 3.4"/><circle cx="12" cy="16.8" r=".7" fill="currentColor" stroke="none"/>'),
     copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
-    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+    compass: svg('<circle cx="12" cy="12" r="9"/><polygon points="15.8 8.2 13.7 13.7 8.2 15.8 10.3 10.3 15.8 8.2" fill="currentColor" stroke="none"/>'),
+    spark: svg('<path d="M12 3.5 14 9.5l6 2-6 2-2 6-2-6-6-2 6-2 2-6z"/>'),
+    book: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>'),
+    archive: svg('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>')
   };
   const BRAND_MARK = `<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <circle cx="16" cy="16" r="13.5" stroke="rgba(236,232,225,.22)"/>
@@ -123,25 +127,25 @@
   }
 
   const STATUS = {
-    active:     { label: '活跃主流', color: '#8fd6a8' },
-    tradition:  { label: '传统延续', color: '#e9c46a' },
-    evolved:    { label: '历史演化', color: '#8fc1ea' },
+    active: { label: '活跃主流', color: '#8fd6a8' },
+    tradition: { label: '传统延续', color: '#e9c46a' },
+    evolved: { label: '历史演化', color: '#8fc1ea' },
     superseded: { label: '已被替代 / 证伪', color: '#ef8a7c' },
-    frontier:   { label: '21 世纪前沿', color: '#c3b2ff' }
+    frontier: { label: '21 世纪前沿', color: '#c3b2ff' }
   };
 
   // Polymorphic Knowledge Atom Taxonomy (supports papers, artifacts, crafts, canons, works, hypotheses)
   const KIND_META = {
-    domain:      { label: '知识星域',   section: '星域概述',       figures: '代表人物 / 典籍' },
-    paper:       { label: '学术论文',   section: '论文摘要',       figures: '作者' },
-    theorem:     { label: '定理 / 理论', section: '理论核心',       figures: '提出者 / 奠基文献' },
-    craft:       { label: '营造 / 工艺', section: '形制与工法',     figures: '典籍 / 传世范例' },
-    artifact:    { label: '遗存 / 器物', section: '器物与构造',     figures: '建造者 / 历史出处' },
-    canon:       { label: '典籍 / 命题', section: '核心命题与义理', figures: '学派 / 代表典籍' },
-    work:        { label: '艺术 / 范式', section: '美学与范式',     figures: '代表人物 / 传世作品' },
-    institution: { label: '制度 / 史事', section: '制度与沿革',     figures: '关键人物 / 史籍法典' },
-    motif:       { label: '神话 / 口传', section: '母题与仪轨',     figures: '流传传统 / 经典文本' },
-    hypothesis:  { label: '历史假说',   section: '历史沿革与局限', figures: '提出者 / 历史文献' }
+    domain: { label: '知识星域', section: '星域概述', figures: '代表人物 / 典籍' },
+    paper: { label: '学术论文', section: '论文摘要', figures: '作者' },
+    theorem: { label: '定理 / 理论', section: '理论核心', figures: '提出者 / 奠基文献' },
+    craft: { label: '营造 / 工艺', section: '形制与工法', figures: '典籍 / 传世范例' },
+    artifact: { label: '遗存 / 器物', section: '器物与构造', figures: '建造者 / 历史出处' },
+    canon: { label: '典籍 / 命题', section: '核心命题与义理', figures: '学派 / 代表典籍' },
+    work: { label: '艺术 / 范式', section: '美学与范式', figures: '代表人物 / 传世作品' },
+    institution: { label: '制度 / 史事', section: '制度与沿革', figures: '关键人物 / 史籍法典' },
+    motif: { label: '神话 / 口传', section: '母题与仪轨', figures: '流传传统 / 经典文本' },
+    hypothesis: { label: '历史假说', section: '历史沿革与局限', figures: '提出者 / 历史文献' }
   };
 
   function inferKind(node) {
@@ -166,17 +170,17 @@
   // Timeline: one shared non-linear scale for both views
   // ---------------------------------------------------------------------------
   const ANCHORS = [
-    { pos: 0,    year: -50000, label: '前5万年' },
-    { pos: 110,  year: -3000,  label: '文字诞生', minor: true },
-    { pos: 230,  year: -600,   label: '轴心时代', mid: true },
-    { pos: 350,  year: 0,      label: '公元元年', minor: true },
-    { pos: 470,  year: 1000,   label: '1000' },
-    { pos: 590,  year: 1500,   label: '1500', minor: true },
-    { pos: 700,  year: 1850,   label: '工业革命', mid: true },
-    { pos: 790,  year: 1950,   label: '1950', mid: true },
-    { pos: 870,  year: 2000,   label: '2000', mid: true },
-    { pos: 940,  year: 2017,   label: '2017', minor: true },
-    { pos: 1000, year: 2026,   label: '2026' }
+    { pos: 0, year: -50000, label: '前5万年' },
+    { pos: 110, year: -3000, label: '文字诞生', minor: true },
+    { pos: 230, year: -600, label: '轴心时代', mid: true },
+    { pos: 350, year: 0, label: '公元元年', minor: true },
+    { pos: 470, year: 1000, label: '1000' },
+    { pos: 590, year: 1500, label: '1500', minor: true },
+    { pos: 700, year: 1850, label: '工业革命', mid: true },
+    { pos: 790, year: 1950, label: '1950', mid: true },
+    { pos: 870, year: 2000, label: '2000', mid: true },
+    { pos: 940, year: 2017, label: '2017', minor: true },
+    { pos: 1000, year: 2026, label: '2026' }
   ];
   const ERAS = [
     [-10000, '旧石器时代'], [-3000, '新石器时代'], [-800, '上古文明'], [0, '轴心时代'],
@@ -546,7 +550,7 @@
     const clipped = raw.length > 1600 ? raw.slice(0, 1600) : raw;
     if (transCache.has(clipped)) return transCache.get(clipped);
     const cacheKey = `hk3d_zh1_${clipped.length}_${clipped.slice(0, 48)}`;
-    try { const s = sessionStorage.getItem(cacheKey); if (s) { transCache.set(clipped, s); return s; } } catch {}
+    try { const s = sessionStorage.getItem(cacheKey); if (s) { transCache.set(clipped, s); return s; } } catch { }
     if (transInflight.has(clipped)) return transInflight.get(clipped);
 
     const task = (async () => {
@@ -559,7 +563,7 @@
             const d = await r.json();
             if (d?.zh) zh = String(d.zh).trim();
           }
-        } catch {}
+        } catch { }
       }
       // 2. Direct browser Google GTX fallback (for static hosting / proxy-enabled browsers)
       if (!zh) {
@@ -570,7 +574,7 @@
             const d = await r.json();
             zh = Array.isArray(d?.[0]) ? d[0].map(seg => seg?.[0] || '').join('').trim() : '';
           }
-        } catch {}
+        } catch { }
       }
       // 3. Direct MyMemory fallback
       if (!zh) {
@@ -582,11 +586,11 @@
             const t = String(d?.responseData?.translatedText || '').trim();
             if (t && !/MYMEMORY WARNING/i.test(t)) zh = t;
           }
-        } catch {}
+        } catch { }
       }
       if (zh) {
         transCache.set(clipped, zh);
-        try { sessionStorage.setItem(cacheKey, zh); } catch {}
+        try { sessionStorage.setItem(cacheKey, zh); } catch { }
       }
       return zh;
     })().finally(() => transInflight.delete(clipped));
@@ -598,7 +602,7 @@
   async function fetchPaperMeta(id, sourceUrl, fallback = '') {
     if (metaCache.has(id)) return metaCache.get(id);
     const key = `hk3d_abs4_${id}`;
-    try { const s = sessionStorage.getItem(key); if (s) { const p = JSON.parse(s); metaCache.set(id, p); return p; } } catch {}
+    try { const s = sessionStorage.getItem(key); if (s) { const p = JSON.parse(s); metaCache.set(id, p); return p; } } catch { }
     if (metaInflight.has(id)) return metaInflight.get(id);
 
     const task = (async () => {
@@ -626,7 +630,7 @@
             out.topics = (d.topics || []).slice(0, 4).map(t => t?.display_name || '').filter(Boolean);
             out.oaUrl = d.open_access?.oa_url || d.primary_location?.pdf_url || '';
           }
-        } catch {}
+        } catch { }
       }
 
       // 2. Europe PMC core API (rich biomedical / life science full abstracts via PMID or DOI)
@@ -649,7 +653,7 @@
               }
             }
           }
-        } catch {}
+        } catch { }
       }
 
       // 3. Semantic Scholar & Crossref fallbacks for DOI papers
@@ -665,7 +669,7 @@
             if (!out.venue && d.venue) out.venue = d.venue;
             if (!out.oaUrl && d.openAccessPdf?.url) out.oaUrl = d.openAccessPdf.url;
           }
-        } catch {}
+        } catch { }
         if (!out.abstract || out.abstract.length < 180) {
           try {
             const r = await fetchWithTimeout(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, 4000);
@@ -676,13 +680,13 @@
               if (a.length > out.abstract.length) { out.abstract = a; out.sourceTag = 'Crossref'; }
               if (!out.venue && cr.message?.['container-title']?.[0]) out.venue = cr.message['container-title'][0];
             }
-          } catch {}
+          } catch { }
         }
       }
 
       if (anySuccess) {
         metaCache.set(id, out);
-        try { sessionStorage.setItem(key, JSON.stringify(out)); } catch {}
+        try { sessionStorage.setItem(key, JSON.stringify(out)); } catch { }
       }
       return out;
     })().finally(() => metaInflight.delete(id));
@@ -700,7 +704,7 @@
     if (!node || !node.id) return null;
     if (wikiCache.has(node.id)) return wikiCache.get(node.id);
     const key = `hk3d_wiki2_${node.id}`;
-    try { const s = sessionStorage.getItem(key); if (s) { const p = JSON.parse(s); wikiCache.set(node.id, p); return p; } } catch {}
+    try { const s = sessionStorage.getItem(key); if (s) { const p = JSON.parse(s); wikiCache.set(node.id, p); return p; } } catch { }
     if (wikiInflight.has(node.id)) return wikiInflight.get(node.id);
 
     const task = (async () => {
@@ -732,12 +736,12 @@
           if (d.description) out.caption = d.description;
           if (d.extract && d.extract.length > out.extract.length) out.extract = d.extract;
           if (out.thumb || out.extract) break;
-        } catch {}
+        } catch { }
       }
 
       if (anyHttpReply || !attempts.length) {
         wikiCache.set(node.id, out);
-        try { sessionStorage.setItem(key, JSON.stringify(out)); } catch {}
+        try { sessionStorage.setItem(key, JSON.stringify(out)); } catch { }
       }
       return out;
     })().finally(() => wikiInflight.delete(node.id));
@@ -850,10 +854,10 @@
           <div class="section-h"><h3>${guide ? '核心原理与深度解读' : km.section}</h3><span class="state" data-abs-state></span></div>
           <div data-abs>
             ${guide
-              ? `<div class="guide-prose">${formatRichProse(guide.core || cleanSummary(node.summary))}</div>`
-              : ((isPaper || isPreview)
-                ? `<div class="skeleton"><i></i><i></i><i></i><i></i><i></i></div>`
-                : `<p class="prose">${escapeHtml(cleanSummary(node.summary) || '暂无概述。')}</p>`)}
+        ? `<div class="guide-prose">${formatRichProse(guide.core || cleanSummary(node.summary))}</div>`
+        : ((isPaper || isPreview)
+          ? `<div class="skeleton"><i></i><i></i><i></i><i></i><i></i></div>`
+          : `<p class="prose">${escapeHtml(cleanSummary(node.summary) || '暂无概述。')}</p>`)}
           </div>
           ${guide?.modern ? `<div class="guide-modern"><b>历史脉络与现代视角</b>${escapeHtml(guide.modern)}</div>` : ''}
           <div data-venue></div>
@@ -890,7 +894,7 @@
         await navigator.clipboard.writeText(ctx.devCommand);
         btn.innerHTML = `${ICON.check}已复制`;
         setTimeout(() => { btn.innerHTML = `${ICON.copy}复制`; }, 1600);
-      } catch {}
+      } catch { }
     });
 
     if (isPreview) return;
@@ -1075,9 +1079,164 @@
     close() { this.el.hidden = true; this.anchor.setAttribute('aria-pressed', 'false'); }
   }
 
+  // ---------------------------------------------------------------------------
+  // Guided Civilization Trails (Picker Modal + Floating Tour HUD)
+  // ---------------------------------------------------------------------------
+  class TrailGuide {
+    constructor(opts = {}) {
+      this.opts = opts;
+      this.trails = [];
+      this.activeTrail = null;
+      this.stepIdx = 0;
+
+      // Picker modal
+      this.wrap = document.createElement('div');
+      this.wrap.className = 'trail-wrap';
+      this.wrap.innerHTML = `
+        <div class="trail-modal" role="dialog" aria-modal="true" aria-label="文明漫游航线">
+          <div class="trail-head">
+            <div>
+              <div class="eyebrow"><span class="dot" style="background:var(--accent);color:var(--accent)"></span>GUIDED CIVILIZATION TRAILS</div>
+              <h2>人类文明漫游航线</h2>
+              <p>精选 8 条横跨十二大知识星系的主题叙事路线，每一站都是可读、可懂、彼此呼应的文明坐标。</p>
+            </div>
+            <button type="button" class="icon-btn" data-close aria-label="关闭">${ICON.close}</button>
+          </div>
+          <div class="trail-grid thin-scroll" data-grid></div>
+        </div>`;
+      document.body.appendChild(this.wrap);
+      this.$grid = this.wrap.querySelector('[data-grid]');
+      this.wrap.addEventListener('pointerdown', e => { if (e.target === this.wrap) this.closePicker(); });
+      this.wrap.querySelector('[data-close]').addEventListener('click', () => this.closePicker());
+
+      // Floating tour bar
+      this.bar = document.createElement('section');
+      this.bar.className = 'trail-bar glass';
+      this.bar.setAttribute('aria-label', '文明漫游导览条');
+      this.bar.hidden = true;
+      document.body.appendChild(this.bar);
+
+      window.addEventListener('keydown', e => {
+        if (this.isPickerOpen && e.key === 'Escape') {
+          this.closePicker(); e.preventDefault(); e.stopImmediatePropagation(); return;
+        }
+        const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+        if (!this.activeTrail || typing || this.isPickerOpen) return;
+        if (e.key === 'Escape' && !document.body.classList.contains('sheet-open')) {
+          this.stop(); e.preventDefault(); e.stopImmediatePropagation();
+        }
+      });
+    }
+    get isPickerOpen() { return this.wrap.classList.contains('is-open'); }
+    get isActive() { return !!this.activeTrail; }
+    setTrails(list) {
+      this.trails = Array.isArray(list) ? list : [];
+      this.renderGrid();
+    }
+    openPicker() {
+      this.renderGrid();
+      this.wrap.classList.add('is-open');
+    }
+    closePicker() {
+      this.wrap.classList.remove('is-open');
+    }
+    renderGrid() {
+      if (!this.trails.length) {
+        this.$grid.innerHTML = `<div class="empty">正在载入文明漫游航线…</div>`;
+        return;
+      }
+      this.$grid.innerHTML = this.trails.map(t => {
+        const isAct = this.activeTrail?.id === t.id;
+        const c = grade(t.color || '#f2b544');
+        return `
+          <button type="button" class="trail-card ${isAct ? 'is-active' : ''}" data-trail="${escapeHtml(t.id)}" style="--tc:${c}">
+            <div class="tc-meta"><span class="tc-tag">${escapeHtml(t.tag || '文明主题')}</span><span>${t.stops?.length || 0} 站 · ${escapeHtml(t.duration || '8 分钟')}</span></div>
+            <div class="tc-title">${escapeHtml(t.title)}</div>
+            <div class="tc-sub">${escapeHtml(t.subtitle || '')}</div>
+            <div class="tc-foot"><span>${escapeHtml((t.stops || []).map(s => s.label).filter(Boolean).slice(0, 3).join(' → '))}…</span><span class="tc-go">${isAct ? '继续漫游 →' : '出发 →'}</span></div>
+          </button>`;
+      }).join('');
+      this.$grid.querySelectorAll('[data-trail]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tr = this.trails.find(x => x.id === btn.dataset.trail);
+          if (tr) { this.closePicker(); this.start(tr, this.activeTrail?.id === tr.id ? this.stepIdx : 0); }
+        });
+      });
+    }
+    start(trail, idx = 0) {
+      if (!trail?.stops?.length) return;
+      this.activeTrail = trail;
+      this.go(idx);
+    }
+    go(idx) {
+      if (!this.activeTrail?.stops?.length) return;
+      const total = this.activeTrail.stops.length;
+      this.stepIdx = Math.max(0, Math.min(total - 1, idx));
+      const stop = this.activeTrail.stops[this.stepIdx];
+      this.renderBar();
+      this.bar.hidden = false;
+      document.body.classList.add('trail-active');
+      this.opts.onVisit?.(stop, this.activeTrail, this.stepIdx);
+    }
+    stop() {
+      this.activeTrail = null;
+      this.bar.hidden = true;
+      document.body.classList.remove('trail-active');
+      this.opts.onExit?.();
+    }
+    renderBar() {
+      const tr = this.activeTrail;
+      if (!tr) return;
+      const total = tr.stops.length;
+      const stop = tr.stops[this.stepIdx];
+      const c = grade(tr.color || '#f2b544');
+      const isLast = this.stepIdx >= total - 1;
+      this.bar.innerHTML = `
+        <div class="trail-bar-top">
+          <div class="trail-bar-id">
+            <span class="dot" style="background:${c};color:${c}"></span>
+            <span class="tb-title">${escapeHtml(tr.title)}</span>
+            <span class="tb-step">${this.stepIdx + 1} / ${total}</span>
+          </div>
+          <div class="trail-bar-btns">
+            <button type="button" class="mini-btn" data-all>${ICON.compass}全部航线</button>
+            <button type="button" class="icon-btn" style="width:24px;height:24px" data-exit aria-label="退出漫游">${ICON.close}</button>
+          </div>
+        </div>
+        <div class="trail-bar-note">${stop.label ? `<strong>${escapeHtml(stop.label)}</strong> · ` : ''}${escapeHtml(stop.note || '')}</div>
+        <div class="trail-bar-bot">
+          <div class="trail-dots" role="tablist" aria-label="航线站点">
+            ${tr.stops.map((s, i) => `<button type="button" class="${i === this.stepIdx ? 'is-cur' : (i < this.stepIdx ? 'is-past' : '')}" data-dot="${i}" title="${escapeHtml(s.label || `第 ${i + 1} 站`)}"></button>`).join('')}
+          </div>
+          <div class="trail-bar-btns">
+            <button type="button" class="mini-btn" data-prev ${this.stepIdx === 0 ? 'disabled' : ''}>${ICON.chevL}上一站</button>
+            <button type="button" class="mini-btn is-next" data-next>${isLast ? '换一条航线' : '下一站'}${isLast ? '' : ICON.chevR}</button>
+          </div>
+        </div>`;
+      this.bar.querySelector('[data-all]').addEventListener('click', () => this.openPicker());
+      this.bar.querySelector('[data-exit]').addEventListener('click', () => this.stop());
+      this.bar.querySelector('[data-prev]').addEventListener('click', () => this.go(this.stepIdx - 1));
+      this.bar.querySelector('[data-next]').addEventListener('click', () => {
+        if (isLast) this.openPicker();
+        else this.go(this.stepIdx + 1);
+      });
+      this.bar.querySelectorAll('[data-dot]').forEach(d => d.addEventListener('click', () => this.go(Number(d.dataset.dot))));
+    }
+  }
+
+  function pickRandomCurated(list, visitedSet) {
+    if (!Array.isArray(list) || !list.length) return null;
+    let pool = list.filter(x => !visitedSet.has(x.id));
+    if (!pool.length) { visitedSet.clear(); pool = list; }
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pick) visitedSet.add(pick.id);
+    return pick;
+  }
+
   window.Atlas = {
     ICON, BRAND_MARK, escapeHtml, highlight, fmtN, compactN, formatYear, formatYearShort, yearRange,
     hexToRgb, rgba, mix, grade, STATUS, KIND_META, inferKind, ANCHORS, sliderToYear, yearToSlider, eraOf,
-    Timeline, Palette, HoverCard, HelpPopover, renderDetail, cancelDetail, fetchPaperMeta, fetchEncyclopediaSpecimen, cleanSummary, summaryTopic
+    Timeline, Palette, HoverCard, HelpPopover, TrailGuide, pickRandomCurated,
+    renderDetail, cancelDetail, fetchPaperMeta, fetchEncyclopediaSpecimen, cleanSummary, summaryTopic
   };
 })();

@@ -1,50 +1,45 @@
-# 人类历史知识体系 · 3D 宇宙超级大地图（v3.0 百万星海全宇宙版）
+# 人类知识星图 · 3D 文明交互百科（v4.0 全十二星系漫游版）
 
-## 当前实装规模（全部 12 大知识星系完整实装 · 零编造）
-- **总唯一知识节点**：**1,169,337 条**（跨多源严格 ID + DOI 去重，剔除 159,975 条跨库重复，零孤儿节点）
-  - `L1` 顶层知识星系：`12` 个独立旋臂超级星系
-  - `L2` 一级学科：`75` 个
-  - `L3` 中文二级分支：`159` 个
-  - `L4` 专题、旗舰期刊与文明类别：`2,334` 个
-  - `L5` 历史时代星团：`15,882` 个
-  - `L6` 实证知识恒星（论文 + 非论文文明词条）：`1,150,875` 颗
-- **十二大知识星系实装分布**：
-  - 生命、医学与心智科学 (`l1-life`)：**297,188**
-  - 物理、化学与宇宙地球 (`l1-phys`)：**212,643**
-  - 工程技术与传统营造工艺 (`l1-eng`)：**140,204**
-  - 社会、历史与制度科学 (`l1-soc`)：**116,099**
-  - 计算、信息与人工智能 (`l1-comp`)：**101,431**
-  - 数学、逻辑与形式科学 (`l1-math`)：**79,284**
-  - 语言、文学与艺术美学 (`l1-art`)：**68,987**
-  - 交叉前沿与元知识体系 (`l1-meta`)：**54,409**
-  - 哲学与形而上学 (`l1-phil`)：**42,574**
-  - 原始、神话与口传知识 (`l1-origin`)：**28,994**
-  - 宗教与灵性传统 (`l1-rel`)：**21,412**
-  - 玄秘、术数与历史前科学 (`l1-eso`)：**6,112**
+> 灵感来自刘慈欣《诗云》：如果知识宇宙只是一百万条冰冷的英文论文标题，那它只是无人能读的“诗云”。**v4.0 将 258 篇零门槛精编中文交互百科、8 条跨星系文明漫游航线、随缘一星随机漫步与 117 万条底层实证星海档案合二为一**——普通人可以沉迷其中逛一下午，专业研究者也可一键展开百万学术档案。
 
-## 核心技术架构（v3.0 百万星海 60 FPS）
-- **十二星系超星系团 WebGL HDR 引擎** (`galaxy.html`)：内环 4 大超级星系 + 外环 8 大文明与前沿星系，支持 Dual-Kawase 光学泛光、ACES 电影级色调映射、赫罗图星色温度、近景 3D 自发光等离子恒星与星际微尘背景。
-- **零 OOM 二进制拾取与 200× 空间包围球剔除**：用 `8.9 MB` 的 `galaxy-pick.bin` + `347 KB` 的 `galaxy-clusters.bin`（14,797 个空间包围球）彻底替代 165 MB 单体 JSON，配合视距 LOD 锁定（远锁星群、近摘恒星、`Alt` 穿透摘星）与按需分片懒加载。
-- **多态知识原子卡片** (`assets/atlas-core.js`)：完整支持学术论文（`paper`）以及非论文人类文明节点（建筑遗存 `artifact`、工艺 `craft`、艺术文学 `work`、典籍 `canon`、定理 `theorem`、制度历史 `institution`、神话母题 `motif`、被替代假说 `hypothesis`），携带 Wikimedia Commons 开源实物缩略图与跨语言共识度。
-- **三级百万秒搜体系**：`search-core.json`（L1–L4 同步毫秒搜）+ `search-hot.json`（12 大星系均衡 Top 30,000 热门地标热层）+ `search-chunks/`（117 块全量深度检索，命中后 3D 镜头直接跃迁至精确单星）。
+## v4.0 核心体验升级
+- **全 12 大星系 258 篇精编中文交互百科**：每篇包含「一句话看懂」「核心原理与深度解读」「关键术语速查」「历史脉络与现代视角」与跨学科关联，零晦涩术语、开箱即读：
+  - 玄秘、术数与历史前科学 (`l1-eso`)：67 篇（古典占星、周易八卦、八字紫微、奇门风水、塔罗卡巴拉、东西方炼金术与被替代科学）
+  - 物理、化学与宇宙地球 (`l1-phys`)：20 篇 | 生命、医学与心智科学 (`l1-life`)：20 篇
+  - 数学逻辑 (`l1-math`) / 社会历史 (`l1-soc`) / 文学艺术 (`l1-art`) / 工程营造 (`l1-eng`) / 计算与 AI (`l1-comp`)：各 18 篇
+  - 哲学与形而上学 (`l1-phil`)：17 篇 | 原始与神话 (`l1-origin`)：16 篇 | 宗教灵性 (`l1-rel`)：14 篇 | 交叉与元科学 (`l1-meta`)：14 篇
+- **8 条跨星系「文明漫游航线」（`data/trails.json`，共 56 站）**：
+  1. 《星空之眼：从巴比伦泥板占星到黑洞与引力波》
+  2. 《炼金术的意外遗产：从丹炉火药到元素周期表与人造太阳》
+  3. 《破译人类心灵：从塔罗原型、大脑神经元到通用人工智能》
+  4. 《东方天道编码：从殷商甲骨、周易八卦到二进制与现代算法》
+  5. 《生命密码破译史：从四体液说到基因魔剪与 AlphaFold》
+  6. 《人类如何重塑大地：从钻木取火、都江堰斗拱到阿波罗登月》
+  7. 《美与意义的诞生：从拉斯科洞窟、轴心哲学到电影蒙太奇》
+  8. 《看不见的秩序：从汉谟拉比法典、丝路货币到复杂系统与〈诗云〉》
+  - 在**分层星域** (`index.html`) 与**百万星海 3D** (`galaxy.html`) 中均可一键启程；3D 星海视图会自动在 117 万颗星辰间绘出金色跨星系轨迹线并飞临发光恒星特写，每站附过渡导览解说。
+- **「随缘一星」随机漫步 & 通识/学术双模式切换**：
+  - 点击「随缘一星」随机跃迁至全宇宙未读过的精编中文百科词条。
+  - 混合分支默认呈现干净的「通识百科视图」，点击「展开学术文献海 (+N)」即可随时下钻底层 117 万篇开源论文，且支持 OpenAlex / Europe PMC 摘要实时拉取与 `/api/translate` 中文导读翻译。
+
+## 底层实证星海规模（1,169,600 唯一节点 · 零孤儿）
+- `L1` 顶层知识星系：`12` | `L2` 一级学科：`75` | `L3` 中文二级分支：`164` | `L4` 精编百科与专题类别：`2,592` | `L5` 时代星团：`15,882` | `L6` 实证知识恒星：`1,150,875`
+- 百万星海 WebGL HDR 引擎：`galaxy-points.bin` (40.2 MB) + `galaxy-pick.bin` (8.9 MB) + `galaxy-clusters.bin` (347 KB，14,797 个空间包围球) + `curated-index.json`（258 篇百科瞬时索引），Dual-Kawase 光学泛光与近景 3D 自发光等离子恒星。
 
 ## 立即打开浏览
 
-在 PowerShell 中启动本地静态服务：
+在 PowerShell 中启动本地服务（含 `/api/translate` 中文论文导读代理）：
 ```powershell
 powershell -ExecutionPolicy Bypass -File d:\human-knowledge-3d\tools\serve.ps1 -Port 8766
 ```
 浏览器访问：
-- 分层星域视图：`http://localhost:8766/index.html`
-- 百万星海全景：`http://localhost:8766/galaxy.html`
+- 分层星域百科：`http://localhost:8766/index.html`
+- 百万星海 3D 全景：`http://localhost:8766/galaxy.html`
+- 直达第一条文明航线：`http://localhost:8766/galaxy.html?trail=trail-stargazers`
 
-## 数据采集与编译工具链
-1. `tools/fetch-wikidata-humanities.mjs`：Wikidata SPARQL（CC0）抓取 28 类非论文人类文明词条（古建遗存、世界遗产、传世名画雕塑、文学名著、电影、语言、哲学家、宗教圣地、历史帝国、法典条约、数学定理、物理定律、被替代假说、百科全书）。
-2. `tools/fetch-openalex-comp100k.mjs`、`tools/fetch-openalex-universe.mjs`、`tools/fetch-openalex-wave2.mjs`：OpenAlex（CC0）全学科高引学术地标。
-3. `tools/fetch-europepmc-life.mjs`：Europe PMC / PubMed（EMBL-EBI CC0）20 大生物医学与神经科学专题文献。
-4. `tools/fetch-crossref-journals.mjs`、`tools/fetch-crossref-universe.mjs`：Crossref（CC0）61 本人类顶级旗舰期刊（*Nature / Science / PNAS / The Lancet / NEJM / Cell / Neuron / PRL / JACS / Annals of Mathematics / Econometrica / Mind / Isis* 等）与跨学科 DOI 文献。
-5. `node --max-old-space-size=6144 tools/build-indexes.mjs`：优先级跨源 ID + DOI 去重、孤儿清理，输出 `manifest.json`、15,038 个分片 JSON、时间轴与三级搜索索引。
-6. `node --max-old-space-size=6144 tools/build-galaxy.mjs`：编译 1,169,337 颗星的 12 星系超星系团 GPU 二进制缓冲（`galaxy-points.bin` / `galaxy-pick.bin` / `galaxy-clusters.bin` / `galaxy-nebula.bin` / `galaxy-edges.bin`）。
+## 构建工具链
+- `node tools/build-indexes.mjs`：汇总 `data/raw/*.json` 与 `data/raw-bulk/*.jsonl`，输出 `manifest.json`、`curated-index.json`、15,061 个分片 JSON、时间轴与三级搜索索引。
+- `node tools/build-galaxy.mjs`：编译 1,169,600 颗星的 12 星系超星系团 GPU 二进制缓冲，并为 258 篇精编百科赋予暖金高亮信标。
 
 ## 开源数据声明
-全部元数据均源自公开 CC0 / 开放获取知识图谱与学术索引：**Wikidata**、**Wikimedia Commons**、**OpenAlex**、**Europe PMC (EMBL-EBI)** 与 **Crossref**。各条目原文及多媒体再分发许可请以对应溯源链接为准。
+底层学术与实证元数据源自公开 CC0 / 开放获取来源：**Wikidata**、**Wikimedia Commons**、**OpenAlex**、**Europe PMC (EMBL-EBI)** 与 **Crossref**。

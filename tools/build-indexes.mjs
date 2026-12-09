@@ -149,7 +149,7 @@ async function loadAllRawNodes() {
         }
         byId.set(nid, normalizeNode(raw));
         added++;
-      } catch {}
+      } catch { }
     }
     console.log(`  Loaded ${f}: +${added.toLocaleString()} nodes (DOI dedup: ${skippedDoi.toLocaleString()})`);
   }
@@ -203,7 +203,7 @@ async function main() {
 
   const nodes = [...byId.values()];
 
-  // Bottom-up subtree counts
+  // Bottom-up subtree counts & curated guide counts
   const subtreeCache = new Map();
   function countSubtree(id) {
     if (subtreeCache.has(id)) return subtreeCache.get(id);
@@ -215,6 +215,19 @@ async function main() {
     let total = 1;
     for (let i = 0; i < kids.length; i++) total += countSubtree(kids[i].id);
     subtreeCache.set(id, total);
+    return total;
+  }
+
+  const curatedSubtreeCache = new Map();
+  function countCuratedSubtree(id) {
+    if (curatedSubtreeCache.has(id)) return curatedSubtreeCache.get(id);
+    const self = byId.get(id);
+    let total = (self && (self.curated || self.guide)) ? 1 : 0;
+    const kids = childrenMap.get(id);
+    if (kids && kids.length > 0) {
+      for (let i = 0; i < kids.length; i++) total += countCuratedSubtree(kids[i].id);
+    }
+    curatedSubtreeCache.set(id, total);
     return total;
   }
 
@@ -239,6 +252,8 @@ async function main() {
     n.childCount = kids ? kids.length : 0;
     n.hasChildren = n.childCount > 0;
     n.actualTotal = countSubtree(n.id);
+    const cc = countCuratedSubtree(n.id);
+    if (cc > 0 && n.level <= 3) n.curatedCount = cc;
     if (n.crossLinks.length) {
       n.crossLinks = n.crossLinks.filter(cid => byId.has(cid) && cid !== n.id);
     }
@@ -324,15 +339,38 @@ async function main() {
   //   2) data/search-hot.json  (Top 30,000 landmarks balanced across all 12 continents, instant lazy search)
   //   3) data/search-chunks/chunk-XXX.json (Full 1M L5..L6 deep chunks, 10,000 rows/chunk)
   const coreSearch = [];
+  const curatedIndex = [];
+  const curatedByContinent = {};
   const deepEntries = [];
   for (const n of nodes) {
     const p = getPathIds(n.id);
+    const isCur = !!(n.curated || n.guide);
+    if (isCur) {
+      curatedByContinent[n.rootId] = (curatedByContinent[n.rootId] || 0) + 1;
+      curatedIndex.push({
+        id: n.id,
+        n: n.name,
+        en: n.en || '',
+        r: n.rootId,
+        p,
+        y: n.startYear,
+        era: n.eraLabel || '',
+        kind: n.kind || '',
+        tldr: (n.guide?.tldr || n.summary || '').slice(0, 120),
+        w: n.weight || 0
+      });
+    }
     if (n.level <= 4) {
-      coreSearch.push({
+      const entry = {
         id: n.id, n: n.name, en: n.en, lv: n.level, r: n.rootId,
         p, y: n.startYear, ey: n.endYear, st: n.status, c: n.civ, f: n.figures,
         cb: n.citedBy || 0, wt: n.weight || 0
-      });
+      };
+      if (isCur) {
+        entry.cur = 1;
+        if (n.guide?.tldr) entry.tldr = n.guide.tldr.slice(0, 72);
+      }
+      coreSearch.push(entry);
     } else {
       // Compact tuple: [id, name, year, citedBy, figures, pathJoined, rootId, weight]
       const prom = prominenceScore(n);
@@ -367,6 +405,8 @@ async function main() {
     if (!hotPicked.has(i)) { hotPicked.add(i); hotRows.push(deepEntries[i].row); }
   }
 
+  curatedIndex.sort((a, b) => (b.w || 0) - (a.w || 0) || a.y - b.y || a.id.localeCompare(b.id));
+  fs.writeFileSync(path.join(DATA_DIR, 'curated-index.json'), JSON.stringify(curatedIndex), 'utf8');
   fs.writeFileSync(path.join(DATA_DIR, 'search-core.json'), JSON.stringify(coreSearch), 'utf8');
   fs.writeFileSync(path.join(DATA_DIR, 'search-hot.json'), JSON.stringify(hotRows), 'utf8');
 
@@ -394,9 +434,11 @@ async function main() {
 
   const targetScale = roots.reduce((s, r) => s + Math.max(r.estimatedTotal || 0, r.actualTotal || 0), 0);
   const manifest = {
-    version: '3.0.0',
+    version: '4.0.0',
     generatedAt: new Date().toISOString(),
     totalNodes: nodes.length,
+    curatedCount: curatedIndex.length,
+    curatedByContinent,
     targetScale,
     shardCount: childrenMap.size,
     searchHotCount: hotRows.length,
@@ -423,8 +465,9 @@ async function main() {
   }
 
   const secs = ((Date.now() - t0) / 1000).toFixed(2);
-  console.log(`\nBuilt v3.0 Million-Scale 3D Atlas in ${secs}s from ${rawFiles.length} raw + ${bulkFiles.length} bulk files:`);
-  console.log(`  Total unique nodes: ${nodes.length.toLocaleString()} (ID dup: ${duplicateIdCount}, DOI dup: ${duplicateDoiCount}, orphans: ${orphanCount}, pruned wrappers: ${prunedWrappers})`);
+  console.log(`\nBuilt v4.0 Interactive Civilization Atlas in ${secs}s from ${rawFiles.length} raw + ${bulkFiles.length} bulk files:`);
+  console.log(`  Total unique nodes: ${nodes.length.toLocaleString()} (Curated guides: ${curatedIndex.length.toLocaleString()} | ID dup: ${duplicateIdCount}, DOI dup: ${duplicateDoiCount}, orphans: ${orphanCount}, pruned wrappers: ${prunedWrappers})`);
+  console.log(`  Curated by continent:`, curatedByContinent);
   console.log(`  Levels:`, levelCounts);
   console.log(`  Continents:`, continentCounts);
   console.log(`  Shards: ${childrenMap.size.toLocaleString()} | Hot search: ${hotRows.length.toLocaleString()} | Deep chunks: ${searchChunkCount} (${CHUNK_SIZE}/chunk, pad=${chunkPad})`);

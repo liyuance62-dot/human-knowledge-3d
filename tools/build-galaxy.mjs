@@ -26,47 +26,47 @@ const SHARD_DIR = path.join(DATA_DIR, 'shards');
 
 // Curated signature L1 palettes (refined observatory jewel tones)
 const L1_PALETTE = {
-  'l1-comp':   '#7c7cf5', // Indigo-Violet
-  'l1-phys':   '#4ea8f5', // Cobalt-Sapphire
-  'l1-life':   '#2fd19f', // Emerald-Teal
-  'l1-soc':    '#eab34b', // Warm Ochre-Gold
-  'l1-eng':    '#e58a4b', // Copper-Amber
-  'l1-art':    '#e86e96', // Rose-Magenta
-  'l1-math':   '#76b7ff', // Ice-Cerulean
-  'l1-meta':   '#38cfe0', // Cyan-Aqua
-  'l1-phil':   '#b285f7', // Amethyst-Lavender
-  'l1-rel':    '#f2c96b', // Burnished Saffron-Gold
+  'l1-comp': '#7c7cf5', // Indigo-Violet
+  'l1-phys': '#4ea8f5', // Cobalt-Sapphire
+  'l1-life': '#2fd19f', // Emerald-Teal
+  'l1-soc': '#eab34b', // Warm Ochre-Gold
+  'l1-eng': '#e58a4b', // Copper-Amber
+  'l1-art': '#e86e96', // Rose-Magenta
+  'l1-math': '#76b7ff', // Ice-Cerulean
+  'l1-meta': '#38cfe0', // Cyan-Aqua
+  'l1-phil': '#b285f7', // Amethyst-Lavender
+  'l1-rel': '#f2c96b', // Burnished Saffron-Gold
   'l1-origin': '#d98f5c', // Sandstone-Terracotta
-  'l1-eso':    '#dc6b7a'  // Crimson-Plum
+  'l1-eso': '#dc6b7a'  // Crimson-Plum
 };
 
 const COMP_L2_COLORS = {
-  'l2-comp-ai':     '#a78bfa',
-  'l2-comp-hci':    '#22d3ee',
-  'l2-comp-net':    '#34d399',
-  'l2-comp-data':   '#fbbf24',
+  'l2-comp-ai': '#a78bfa',
+  'l2-comp-hci': '#22d3ee',
+  'l2-comp-net': '#34d399',
+  'l2-comp-data': '#fbbf24',
   'l2-comp-theory': '#60a5fa',
-  'l2-comp-hw':     '#fb7185',
-  'l2-comp-sys':    '#2dd4bf'
+  'l2-comp-hw': '#fb7185',
+  'l2-comp-sys': '#2dd4bf'
 };
 
 // Grand 12-Continent Supercluster layout (Inner 4 super-galaxies + Outer 8 civilization/frontier galaxies)
 // Staggered angles guarantee >= 1,900 unit clearance between EVERY pair of galactic cores!
 const SUPERCLUSTER_SLOTS = {
   // Inner quartet (R = 1420, 90 deg apart)
-  'l1-phys':   { ring: 'inner', deg: 0,     rad: 1420, y: 120,  tiltX: 0.24,  tiltZ: -0.18 },
-  'l1-life':   { ring: 'inner', deg: 90,    rad: 1420, y: -110, tiltX: -0.20, tiltZ: 0.22  },
-  'l1-soc':    { ring: 'inner', deg: 180,   rad: 1420, y: 135,  tiltX: 0.18,  tiltZ: 0.20  },
-  'l1-comp':   { ring: 'inner', deg: 270,   rad: 1420, y: -95,  tiltX: -0.22, tiltZ: -0.16 },
+  'l1-phys': { ring: 'inner', deg: 0, rad: 1420, y: 120, tiltX: 0.24, tiltZ: -0.18 },
+  'l1-life': { ring: 'inner', deg: 90, rad: 1420, y: -110, tiltX: -0.20, tiltZ: 0.22 },
+  'l1-soc': { ring: 'inner', deg: 180, rad: 1420, y: 135, tiltX: 0.18, tiltZ: 0.20 },
+  'l1-comp': { ring: 'inner', deg: 270, rad: 1420, y: -95, tiltX: -0.22, tiltZ: -0.16 },
   // Outer grand ring (R = 3180, 45 deg apart, offset 22.5 deg from inner)
-  'l1-eng':    { ring: 'outer', deg: 22.5,  rad: 3180, y: -210, tiltX: 0.26,  tiltZ: 0.14  },
-  'l1-meta':   { ring: 'outer', deg: 67.5,  rad: 3180, y: 240,  tiltX: -0.24, tiltZ: -0.18 },
-  'l1-origin': { ring: 'outer', deg: 112.5, rad: 3180, y: -240, tiltX: 0.22,  tiltZ: -0.22 },
-  'l1-art':    { ring: 'outer', deg: 157.5, rad: 3180, y: 220,  tiltX: -0.18, tiltZ: 0.24  },
-  'l1-phil':   { ring: 'outer', deg: 202.5, rad: 3180, y: -195, tiltX: 0.25,  tiltZ: 0.16  },
-  'l1-rel':    { ring: 'outer', deg: 247.5, rad: 3180, y: 250,  tiltX: -0.22, tiltZ: -0.20 },
-  'l1-math':   { ring: 'outer', deg: 292.5, rad: 3180, y: -220, tiltX: 0.20,  tiltZ: -0.22 },
-  'l1-eso':    { ring: 'outer', deg: 337.5, rad: 3180, y: 190,  tiltX: -0.26, tiltZ: 0.18  }
+  'l1-eng': { ring: 'outer', deg: 22.5, rad: 3180, y: -210, tiltX: 0.26, tiltZ: 0.14 },
+  'l1-meta': { ring: 'outer', deg: 67.5, rad: 3180, y: 240, tiltX: -0.24, tiltZ: -0.18 },
+  'l1-origin': { ring: 'outer', deg: 112.5, rad: 3180, y: -240, tiltX: 0.22, tiltZ: -0.22 },
+  'l1-art': { ring: 'outer', deg: 157.5, rad: 3180, y: 220, tiltX: -0.18, tiltZ: 0.24 },
+  'l1-phil': { ring: 'outer', deg: 202.5, rad: 3180, y: -195, tiltX: 0.25, tiltZ: 0.16 },
+  'l1-rel': { ring: 'outer', deg: 247.5, rad: 3180, y: 250, tiltX: -0.22, tiltZ: -0.20 },
+  'l1-math': { ring: 'outer', deg: 292.5, rad: 3180, y: -220, tiltX: 0.20, tiltZ: -0.22 },
+  'l1-eso': { ring: 'outer', deg: 337.5, rad: 3180, y: 190, tiltX: -0.26, tiltZ: 0.18 }
 };
 
 function hexToRgb01(hex) {
@@ -110,12 +110,18 @@ function shiftHexHue(hex, deltaDeg, satBoost = 1.0) {
 
 function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 
-function temperStarColor(baseRgb, year, citedBy, weight, lv, rand) {
+function temperStarColor(baseRgb, year, citedBy, weight, lv, rand, isCurated = false) {
   let [r, g, b] = baseRgb;
   const j = (rand() - 0.5) * 0.09;
   r += j; g += j * 0.7; b -= j * 0.5;
 
-  if (lv <= 2 || citedBy >= 20000 || weight >= 85) {
+  if (isCurated) {
+    // Luminous warm ivory-amber beacon for curated Chinese encyclopedia stars
+    const t = 0.50;
+    r = r + (1.00 - r) * t;
+    g = g + (0.91 - g) * t;
+    b = b + (0.72 - b) * t;
+  } else if (lv <= 2 || citedBy >= 20000 || weight >= 85) {
     const t = lv === 1 ? 0.52 : (citedBy >= 50000 || weight >= 95 ? 0.62 : 0.44);
     r = r + (1.00 - r) * t;
     g = g + (0.92 - g) * t;
@@ -236,6 +242,7 @@ function loadIndexedGraph() {
         wt: Number(c.weight) || 0,
         sub: Number(c.actualTotal) || 1,
         color: c.color || '',
+        cur: !!(c.curated || c.guide),
         crossLinks: c.level <= 3 && Array.isArray(c.crossLinks) ? c.crossLinks : [],
         shardIdx: sIdx,
         childSlot: slot
@@ -554,20 +561,20 @@ async function main() {
     const cb = n.cb;
     const wt = n.wt;
     const starRng = seededRand(hashStr(n.id));
-    const [r, g, b] = temperStarColor(baseRgb, sy, cb, wt, lv, starRng);
+    const [r, g, b] = temperStarColor(baseRgb, sy, cb, wt, lv, starRng, !!n.cur);
 
     let size;
     if (lv === 1) size = 28;
     else if (lv === 2) size = 18.5;
     else if (lv === 3) size = 11.8;
-    else if (lv === 4) size = wt > 0 ? Math.max(7.2, Math.min(11.0, 6.4 + wt * 0.045)) : 7.6;
+    else if (lv === 4) size = n.cur ? 10.6 : (wt > 0 ? Math.max(7.2, Math.min(11.0, 6.4 + wt * 0.045)) : 7.6);
     else if (lv === 5 && childrenMap.has(n.id)) size = 5.0;
     else if (cb > 0) size = Math.max(1.95, Math.min(9.6, 1.75 + Math.log10(cb + 1) * 1.38));
     else if (wt > 0) size = Math.max(2.3, Math.min(9.2, 1.9 + (wt / 100) * 6.8));
     else size = 2.05;
 
     const off = i * FLOATS_PER_PT;
-    ptBuf[off]     = x;
+    ptBuf[off] = x;
     ptBuf[off + 1] = y;
     ptBuf[off + 2] = z;
     ptBuf[off + 3] = r;
@@ -580,11 +587,11 @@ async function main() {
     const prom = prominenceScore(n);
     const prom8 = Math.min(255, Math.round(Math.log10(prom + 1) * 42));
     const isLm = i >= l4End && i < landmarkEnd ? 1 : 0;
-    pickBuf[i * 2]     = n.shardIdx >>> 0;
+    pickBuf[i * 2] = n.shardIdx >>> 0;
     pickBuf[i * 2 + 1] = ((n.childSlot & 0xFFFF) | ((prom8 & 0xFF) << 16) | (isLm << 24)) >>> 0;
 
     if (i < landmarkEnd) {
-      anchors.push({
+      const anc = {
         i,
         id: n.id,
         pid: n.parentId || '',
@@ -599,7 +606,9 @@ async function main() {
         cb,
         wt,
         sub: n.sub
-      });
+      };
+      if (n.cur) anc.cur = 1;
+      anchors.push(anc);
     }
   }
 

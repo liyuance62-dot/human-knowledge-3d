@@ -1,34 +1,49 @@
 {
-  "version": "3.0.0",
-  "generatedAt": "2026-12-09T04:58:41.996Z",
-  "totalNodes": 1169409,
-  "targetScale": 1169409,
-  "shardCount": 15048,
+  "version": "4.0.0",
+  "generatedAt": "2026-12-09T07:55:18.392Z",
+  "totalNodes": 1169600,
+  "curatedCount": 258,
+  "curatedByContinent": {
+    "l1-origin": 16,
+    "l1-phil": 17,
+    "l1-rel": 14,
+    "l1-math": 18,
+    "l1-phys": 20,
+    "l1-life": 20,
+    "l1-soc": 18,
+    "l1-art": 18,
+    "l1-meta": 14,
+    "l1-eng": 18,
+    "l1-comp": 18,
+    "l1-eso": 67
+  },
+  "targetScale": 1169600,
+  "shardCount": 15061,
   "searchHotCount": 30000,
   "searchChunkCount": 117,
   "chunkPad": 3,
   "deepSearchTotal": 1166757,
   "levelCounts": {
+    "L4": 2592,
     "L2": 75,
     "L3": 164,
-    "L4": 2401,
     "L1": 12,
     "L5": 15882,
     "L6": 1150875
   },
   "continentCounts": {
-    "l1-comp": 101431,
-    "l1-eng": 140204,
-    "l1-eso": 6184,
-    "l1-origin": 28994,
-    "l1-phil": 42574,
-    "l1-rel": 21412,
-    "l1-art": 68987,
-    "l1-phys": 212643,
-    "l1-life": 297188,
-    "l1-math": 79284,
-    "l1-soc": 116099,
-    "l1-meta": 54409
+    "l1-origin": 29010,
+    "l1-phil": 42591,
+    "l1-rel": 21426,
+    "l1-math": 79302,
+    "l1-phys": 212663,
+    "l1-life": 297208,
+    "l1-soc": 116117,
+    "l1-art": 69005,
+    "l1-meta": 54423,
+    "l1-eng": 140222,
+    "l1-comp": 101449,
+    "l1-eso": 6184
   },
   "timelineBuckets": [
     -50000,
@@ -85,7 +100,8 @@
       "icon": "🔥",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 28994
+      "actualTotal": 29010,
+      "curatedCount": 16
     },
     {
       "id": "l1-phil",
@@ -113,7 +129,8 @@
       "icon": "🦉",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 42574
+      "actualTotal": 42591,
+      "curatedCount": 17
     },
     {
       "id": "l1-rel",
@@ -141,7 +158,8 @@
       "icon": "🕯️",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 21412
+      "actualTotal": 21426,
+      "curatedCount": 14
     },
     {
       "id": "l1-math",
@@ -169,7 +187,8 @@
       "icon": "∑",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 79284
+      "actualTotal": 79302,
+      "curatedCount": 18
     },
     {
       "id": "l1-phys",
@@ -198,7 +217,8 @@
       "icon": "⚛️",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 212643
+      "actualTotal": 212663,
+      "curatedCount": 20
     },
     {
       "id": "l1-life",
@@ -226,7 +246,8 @@
       "icon": "🧬",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 297188
+      "actualTotal": 297208,
+      "curatedCount": 20
     },
     {
       "id": "l1-soc",
@@ -254,7 +275,8 @@
       "icon": "⚖️",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 116099
+      "actualTotal": 116117,
+      "curatedCount": 18
     },
     {
       "id": "l1-art",
@@ -282,7 +304,8 @@
       "icon": "🎭",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 68987
+      "actualTotal": 69005,
+      "curatedCount": 18
     },
     {
       "id": "l1-eng",
@@ -310,7 +333,8 @@
       "icon": "🏛️",
       "childCount": 8,
       "hasChildren": true,
-      "actualTotal": 140204
+      "actualTotal": 140222,
+      "curatedCount": 18
     },
     {
       "id": "l1-comp",
@@ -338,7 +362,8 @@
       "icon": "💻",
       "childCount": 7,
       "hasChildren": true,
-      "actualTotal": 101431
+      "actualTotal": 101449,
+      "curatedCount": 18
     },
     {
       "id": "l1-eso",
@@ -366,7 +391,8 @@
       "icon": "🔮",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 6184
+      "actualTotal": 6184,
+      "curatedCount": 67
     },
     {
       "id": "l1-meta",
@@ -394,7 +420,8 @@
       "icon": "🌌",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 54409
+      "actualTotal": 54423,
+      "curatedCount": 14
     }
   ]
 }

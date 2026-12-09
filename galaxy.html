@@ -58,6 +58,8 @@
     <h1 class="hero-title">百万星海全景</h1>
     <div class="hero-meta" id="hero-meta"><span>加载星云数据中…</span></div>
     <div class="hero-actions">
+      <button id="btn-trails" type="button" class="chip-btn is-primary"></button>
+      <button id="btn-surprise" type="button" class="chip-btn is-accent-outline"></button>
       <button id="btn-overview" type="button" class="chip-btn"></button>
       <button id="btn-toggle-clusters" type="button" class="chip-btn opt-desktop"></button>
       <button id="btn-open-index" type="button" class="chip-btn"></button>
@@ -114,6 +116,8 @@
     document.getElementById('btn-reset').innerHTML = ICON.target;
     document.getElementById('btn-help').innerHTML = ICON.help;
     document.getElementById('sheet-close').innerHTML = ICON.close;
+    document.getElementById('btn-trails').innerHTML = `${ICON.compass}文明漫游`;
+    document.getElementById('btn-surprise').innerHTML = `${ICON.spark}随缘一星`;
     document.getElementById('btn-overview').innerHTML = `${ICON.target}全景`;
     document.getElementById('btn-toggle-clusters').innerHTML = `${ICON.list}收起星区`;
     document.getElementById('btn-open-index').innerHTML = `${ICON.list}星区目录`;
@@ -849,6 +853,7 @@
 
     // Cached HUD exclusion boxes + measured label widths (eliminates 60 FPS forced layout reflows)
     let cachedExcl = [];
+    let trailGuide = null;
     const labelWidthCache = new Map();
     function refreshHudExclusions() {
       const excl = [];
@@ -858,6 +863,10 @@
       if (!clusterListEl.hidden && clusterListEl.offsetWidth > 0) {
         const cr = clusterListEl.getBoundingClientRect();
         excl.push({ x: cr.left - 8, y: cr.top - 8, w: cr.width + 18, h: cr.height + 16 });
+      }
+      if (trailGuide && !trailGuide.bar.hidden) {
+        const tr = trailGuide.bar.getBoundingClientRect();
+        if (tr.width > 0) excl.push({ x: tr.left - 8, y: tr.top - 8, w: tr.width + 16, h: tr.height + 16 });
       }
       cachedExcl = excl;
     }
@@ -892,6 +901,9 @@
       timeline: null,
       manifest: null,
       manifestRoots: null,
+      curatedIndex: [],
+      trails: [],
+      visitedCurated: new Set(),
       searchHot: null,
       chunkCache: new Map(),
       shardCache: new Map(),
@@ -1443,7 +1455,8 @@
     function syncCrossLinks() {
       const id = state.selectedMeta?.id || '';
       const params = new URLSearchParams();
-      if (id) params.set('focus', id);
+      if (trailGuide?.isActive && trailGuide.activeTrail?.id) params.set('trail', trailGuide.activeTrail.id);
+      else if (id) params.set('focus', id);
       if (state.year < 2026) params.set('year', String(state.year));
       const qs = params.toString();
       modeLayersLink.href = qs ? `index.html?${qs}` : 'index.html';
@@ -1459,8 +1472,9 @@
       const lvHint = Math.round(state.ptArray[off + 8]);
 
       if (shouldFly) {
-        const dist = lvHint === 1 ? 1080 : (lvHint === 2 ? 480 : (lvHint === 3 ? 230 : (lvHint === 4 ? 125 : 74)));
-        flyTo(sx, sy, sz, dist, state.cam.yaw + 0.16, 0.34);
+        const anc = state.anchorByIdx.get(idx);
+        const dist = lvHint === 1 ? 1080 : (lvHint === 2 ? 480 : (lvHint === 3 ? 230 : (anc?.cur ? 94 : (lvHint === 4 ? 125 : 74))));
+        flyTo(sx, sy, sz, dist, state.cam.yaw + 0.18, 0.32);
       }
 
       const seq = ++inspSeq;
@@ -1639,14 +1653,48 @@
       } catch { return []; }
     }
 
+    // -------------------------------------------------------------------------
+    // Guided Civilization Trails (Inter-Galactic 3D Camera Flight) & Surprise-Me
+    // -------------------------------------------------------------------------
+    trailGuide = new A.TrailGuide({
+      onVisit: async stop => {
+        if (!stop?.id) return;
+        state.pendingFocusId = null;
+        const anc = state.anchorById.get(stop.id);
+        if (anc) {
+          await selectStarByIndex(anc.i, true, true, true);
+        } else {
+          const curHit = state.curatedIndex.find(x => x.id === stop.id);
+          if (curHit?.p) {
+            const idx = await findStarIdxByPath(curHit.id, curHit.p);
+            if (idx >= 0) await selectStarByIndex(idx, true, true, true);
+          }
+        }
+        requestAnimationFrame(refreshHudExclusions);
+      },
+      onExit: () => requestAnimationFrame(refreshHudExclusions)
+    });
+
+    function wanderRandomStar() {
+      const pool = state.anchors.filter(a => a.cur);
+      const pick = A.pickRandomCurated(pool.length ? pool : state.curatedIndex, state.visitedCurated);
+      if (!pick) return;
+      if (trailGuide.isActive) trailGuide.stop();
+      const idx = pick.i != null ? pick.i : state.anchorById.get(pick.id)?.i;
+      if (idx != null) selectStarByIndex(idx, true, true, true);
+    }
+
+    document.getElementById('btn-trails').addEventListener('click', () => trailGuide.openPicker());
+    document.getElementById('btn-surprise').addEventListener('click', wanderRandomStar);
+
     const palette = new A.Palette({
-      placeholder: '在百万星海中秒搜十二大星系学科、文明遗存或论文并飞跃…',
-      suggestions: ['黄道十二宫', '本命星盘', '塔罗牌', '周易', '紫微斗数', '牛顿炼金手稿', 'CRISPR', 'Transformer'],
-      status: () => `全宇宙 ${fmtN(state.count)} 颗星 · 三级热搜 + 全量深度检索`,
+      placeholder: '在百万星海中秒搜精编中文百科、学科或论文并飞跃…',
+      suggestions: ['黄道十二宫', '相对论', '塔罗牌', '周易', '基因编辑', '斗拱', '诗云', 'Transformer'],
+      status: () => `全宇宙 ${fmtN(state.count)} 颗星 · ${fmtN(state.curatedIndex.length)} 篇精编中文百科`,
       providers: [
         {
           id: 'anchors',
-          title: '星区、核心学科与一等星地标 (L1–L6)',
+          title: '精编中文百科、星区与一等星地标 (L1–L6)',
           sync: q => {
             const ql = q.toLowerCase();
             const hits = [];
@@ -1654,15 +1702,16 @@
               const nl = a.n.toLowerCase();
               if (!nl.includes(ql)) continue;
               let s = nl === ql ? 100 : (nl.startsWith(ql) ? 60 : 25);
-              s += (6 - a.lv) * 7 + Math.log10((a.sub || 1) + 1) * 3 + Math.log10((a.cb || 0) + 1) * 4;
+              if (a.cur) s += 52;
+              s += (6 - a.lv) * 6 + Math.log10((a.sub || 1) + 1) * 3 + Math.log10((a.cb || 0) + 1) * 4;
               hits.push({ a, s });
             }
             hits.sort((x, y) => y.s - x.s);
-            return hits.slice(0, 10).map(({ a }) => ({
+            return hits.slice(0, 12).map(({ a }) => ({
               key: 'a:' + a.id,
               title: a.n,
-              sub: a.lv <= 4 ? `下级 ${fmtN(Math.max(0, (a.sub || 1) - 1))} 节点` : `L${a.lv} · ${formatYear(a.y0)}`,
-              meta: a.cb ? `★${compactN(a.cb)}` : `L${a.lv} · ${formatYearShort(a.y0)}`,
+              sub: a.cur ? '精编中文百科 · 点击飞近阅读' : (a.lv <= 4 ? `下级 ${fmtN(Math.max(0, (a.sub || 1) - 1))} 节点` : `L${a.lv} · ${formatYear(a.y0)}`),
+              meta: a.cur ? `精编百科 · ${formatYearShort(a.y0)}` : (a.cb ? `★${compactN(a.cb)}` : `L${a.lv} · ${formatYearShort(a.y0)}`),
               color: grade(a.c),
               starIdx: a.i
             }));
@@ -1840,6 +1889,45 @@
       if (hudCanvas.width !== pw || hudCanvas.height !== ph) { hudCanvas.width = pw; hudCanvas.height = ph; }
       hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       hudCtx.clearRect(0, 0, cw, ch);
+
+      // Active Civilization Trail Golden Inter-Galactic Trajectory Arc
+      if (trailGuide?.isActive && trailGuide.activeTrail?.stops?.length && state.ptArray) {
+        const stops = trailGuide.activeTrail.stops;
+        const pts = stops.map((s, si) => {
+          const anc = state.anchorById.get(s.id);
+          if (!anc) return null;
+          const o = anc.i * 9;
+          const p = projectPoint(mvp, state.ptArray[o], state.ptArray[o + 1], state.ptArray[o + 2], cw, ch);
+          return p ? { ...p, si, label: s.label || anc.n } : null;
+        });
+        hudCtx.save();
+        for (let k = 0; k < pts.length - 1; k++) {
+          const a = pts[k], b = pts[k + 1];
+          if (!a || !b) continue;
+          const isCurLeg = k === trailGuide.stepIdx - 1 || k === trailGuide.stepIdx;
+          hudCtx.beginPath();
+          hudCtx.moveTo(a.sx, a.sy);
+          hudCtx.lineTo(b.sx, b.sy);
+          hudCtx.setLineDash(isCurLeg ? [7, 5] : [3, 6]);
+          hudCtx.lineDashOffset = isCurLeg ? -(now * 0.025) : 0;
+          hudCtx.strokeStyle = isCurLeg ? 'rgba(242, 181, 68, 0.78)' : 'rgba(242, 181, 68, 0.28)';
+          hudCtx.lineWidth = isCurLeg ? 1.6 : 1.0;
+          hudCtx.stroke();
+        }
+        hudCtx.setLineDash([]);
+        for (const p of pts) {
+          if (!p) continue;
+          const isCur = p.si === trailGuide.stepIdx;
+          hudCtx.beginPath();
+          hudCtx.arc(p.sx, p.sy, isCur ? 8 : 5, 0, TWO_PI);
+          hudCtx.fillStyle = isCur ? 'rgba(242, 181, 68, 0.25)' : 'rgba(242, 181, 68, 0.10)';
+          hudCtx.fill();
+          hudCtx.strokeStyle = isCur ? '#f2b544' : 'rgba(242, 181, 68, 0.55)';
+          hudCtx.lineWidth = isCur ? 1.5 : 1.0;
+          hudCtx.stroke();
+        }
+        hudCtx.restore();
+      }
 
       if (state.selectedIdx >= 0 && state.ptArray) {
         const off = state.selectedIdx * 9;
@@ -2402,7 +2490,7 @@
 
     async function boot() {
       try {
-        const [ptBuf, edgeBuf, nebBuf, pickRaw, clRaw, shardIds, anchorData, tlData] = await Promise.all([
+        const [ptBuf, edgeBuf, nebBuf, pickRaw, clRaw, shardIds, anchorData, tlData, curatedList, trailsData] = await Promise.all([
           fetch('data/galaxy-points.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }),
           fetch('data/galaxy-edges.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }),
           fetch('data/galaxy-nebula.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
@@ -2410,8 +2498,14 @@
           fetch('data/galaxy-clusters.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
           fetch('data/galaxy-shards.json').then(r => r.ok ? r.json() : []).catch(() => []),
           fetch('data/galaxy-anchors.json').then(r => r.json()),
-          fetch('data/timeline-index.json').then(r => r.json())
+          fetch('data/timeline-index.json').then(r => r.json()),
+          fetch('data/curated-index.json').then(r => r.ok ? r.json() : []).catch(() => []),
+          fetch('data/trails.json').then(r => r.ok ? r.json() : { trails: [] }).catch(() => ({ trails: [] }))
         ]);
+
+        state.curatedIndex = Array.isArray(curatedList) ? curatedList : [];
+        state.trails = Array.isArray(trailsData?.trails) ? trailsData.trails : (Array.isArray(trailsData) ? trailsData : []);
+        trailGuide.setTrails(state.trails);
 
         state.ptArray = new Float32Array(ptBuf);
         state.count = Math.floor(state.ptArray.length / 9);
@@ -2455,8 +2549,9 @@
         uploadNebulaQuads(nebBuf);
 
         state.cam.dist = defaultOverviewDist();
-        heroMeta.innerHTML = `<span><b>${fmtN(state.count)}</b> 颗星同屏</span><span><b>12</b> 完整星系</span>`;
-        document.getElementById('search-placeholder').textContent = `在 ${fmtN(state.count)} 颗知识星辰中秒搜并飞跃…`;
+        const curCnt = state.curatedIndex.length;
+        heroMeta.innerHTML = `<span><b>${fmtN(state.count)}</b> 颗星同屏</span>${curCnt ? `<span><b>${fmtN(curCnt)}</b> 篇精编百科</span>` : ''}<span><b>12</b> 完整星系</span>`;
+        document.getElementById('search-placeholder').textContent = `在 ${fmtN(state.count)} 颗星辰与 ${fmtN(curCnt)} 篇精编百科中秒搜飞跃…`;
 
         const qs = new URLSearchParams(location.search);
         const yrParam = Number(qs.get('year'));
@@ -2474,7 +2569,11 @@
         setTimeout(() => { bootEl.hidden = true; }, 260);
         requestAnimationFrame(render);
 
-        if (state.pendingFocusId) {
+        const trailParam = qs.get('trail');
+        if (trailParam) {
+          const tr = state.trails.find(t => t.id === trailParam);
+          if (tr) trailGuide.start(tr, 0);
+        } else if (state.pendingFocusId) {
           const a = state.anchorById.get(state.pendingFocusId);
           if (a) {
             selectStarByIndex(a.i, true, true);
