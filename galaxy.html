@@ -3,1184 +3,1312 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>人类历史知识体系 · WebGL 十万星海全景大地图</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    html, body {
-      height: 100%; width: 100%; margin: 0; padding: 0; overflow: hidden;
-      background: #040712; color: #f1f5f9;
-      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-    }
-    :root {
-      --background: #040712;
-      --card: #0c1224;
-      --foreground: #f1f5f9;
-      --muted-foreground: #94a3b8;
-      --border: #1e293b;
-      --primary: #3b82f6;
-      --primary-foreground: #ffffff;
-      --secondary: #1e293b;
-      --secondary-foreground: #e2e8f0;
-      --placeholder: #64748b;
-    }
-    canvas { touch-action: none; display: block; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 9999px; }
-    input[type="range"].tl-slider {
-      -webkit-appearance: none; appearance: none; height: 6px; border-radius: 9999px;
-      background: linear-gradient(90deg, #f59e0b 0%, #10b981 35%, #06b6d4 65%, #a78bfa 100%);
-      outline: none;
-    }
-    input[type="range"].tl-slider::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
-      border-radius: 50%; background: #ffffff; border: 3px solid #38bdf8;
-      cursor: pointer; box-shadow: 0 0 12px rgba(56,189,248,0.85);
-    }
-  </style>
+  <title>知识星图 · WebGL 十万星海全景</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307080b'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ece8e1' stroke-opacity='.25'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.2' fill='none' stroke='%23ece8e1' stroke-opacity='.45' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23f2b544'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/atlas.css" />
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full w-full select-none">
+<body>
+  <div id="loadbar" class="loadbar"></div>
 
-  <!-- TOP HUD HEADER -->
-  <header class="shrink-0 bg-[var(--card)]/90 backdrop-blur border-b border-[var(--border)] px-3 sm:px-4 py-2 z-30">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow">
-          10W
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-sm sm:text-base truncate">人类历史知识体系 · 3D 十万星海全景图</h1>
-            <span id="hud-stats" class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap font-mono">
-              WebGL 加载中…
-            </span>
-          </div>
-          <p class="text-xs text-[var(--muted-foreground)] truncate hidden sm:block">
-            左键360°转动 · 右键/Shift平移 · 滚轮穿透星云无级缩放 · 点击任意一颗星查看完整论文摘要
-          </p>
-        </div>
-      </div>
+  <!-- Full-bleed dual-layer WebGL + 2D HUD stage -->
+  <main class="stage">
+    <canvas id="gl-canvas" aria-label="十万星海 WebGL 三维星云"></canvas>
+    <canvas id="hud-canvas" class="hit" aria-label="十万星海交互标注层"></canvas>
+  </main>
+  <div class="hero-scrim" aria-hidden="true"></div>
 
-      <!-- Mode Switcher -->
-      <div class="flex items-center gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)] text-xs">
-        <span class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-white font-semibold whitespace-nowrap">🌌 十万星海全景</span>
-        <a href="index.html" class="px-2.5 py-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] whitespace-nowrap">🪐 分层下钻模式</a>
-      </div>
+  <!-- Floating 3-zone top bar -->
+  <header class="topbar">
+    <div class="zone-l">
+      <a href="#overview" id="brand-home" class="brand" title="回到全宇宙全景视角">
+        <span id="brand-mark-slot"></span>
+        <span>
+          <span class="brand-name">知识星图</span>
+          <span class="brand-sub">GALAXY OVERVIEW</span>
+        </span>
+      </a>
+    </div>
 
-      <!-- Global 101k Instant Search + Toggles -->
-      <div class="flex items-center gap-1.5 w-full sm:w-auto">
-        <div class="relative flex-1 sm:w-64 md:w-72">
-          <input id="search-input" type="text" placeholder="全宇宙 101,769 节点实时秒搜并飞跃…"
-            class="w-full h-8 pl-3 pr-7 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-cyan-400" />
-          <button id="search-clear" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)]">✕</button>
-          <div id="search-dropdown" class="hidden absolute left-0 right-0 top-9 max-h-96 overflow-y-auto thin-scroll bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl z-50 divide-y divide-[var(--border)]"></div>
-        </div>
-        <button id="btn-edges" class="h-8 px-2.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0">星网: 开</button>
-        <button id="btn-labels" class="h-8 px-2.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0">标签: 开</button>
-        <button id="btn-orbit" class="hidden sm:inline-flex items-center h-8 px-2.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0">自转: 开</button>
+    <div class="zone-c">
+      <button id="search-btn" type="button" class="search-trigger glass">
+        <span id="search-icon-slot"></span>
+        <span class="label" id="search-placeholder">在 101,769 颗知识星点中秒搜并飞跃…</span>
+        <span class="kbd">/</span>
+      </button>
+    </div>
+
+    <div class="zone-r">
+      <nav class="seg glass" aria-label="视图模式">
+        <a href="index.html" id="mode-layers"></a>
+        <a href="galaxy.html" aria-current="page" id="mode-galaxy"></a>
+      </nav>
+      <div class="toolbar glass" role="toolbar" aria-label="视图选项">
+        <button id="btn-edges" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="星系骨架连线"></button>
+        <button id="btn-labels" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="星区标注"></button>
+        <button id="btn-orbit" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="缓慢自转"></button>
+        <button id="btn-reset" type="button" class="icon-btn opt-desktop" data-tip="回到全景 (R)"></button>
+        <button id="btn-help" type="button" class="icon-btn" aria-pressed="false" data-tip="交互与快捷键 (?)"></button>
       </div>
     </div>
   </header>
 
-  <!-- MAIN DUAL-LAYER 3D WEBGL + 2D HUD STAGE -->
-  <main class="flex-1 relative overflow-hidden flex min-h-0">
-    <div id="viewport-wrap" class="relative flex-1 w-full h-full overflow-hidden">
-      <canvas id="gl-canvas" class="absolute inset-0 w-full h-full"></canvas>
-      <canvas id="hud-canvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
-
-      <!-- Top-Left Quick Nebula Jump Strip -->
-      <div class="absolute top-3 left-3 right-3 z-10 pointer-events-none flex items-center justify-between gap-2">
-        <div id="nebula-bar" class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-1 px-1.5 rounded-xl bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] shadow-lg text-xs"></div>
-      </div>
-
-      <!-- Loading Overlay -->
-      <div id="boot-overlay" class="absolute inset-0 z-30 bg-[#040712]/90 flex flex-col items-center justify-center gap-3 text-sm">
-        <div class="w-10 h-10 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin"></div>
-        <div id="boot-msg" class="text-cyan-300 font-medium">正在将 101,769 颗知识星点载入 GPU 显存…</div>
-      </div>
-
-      <!-- Hover Floating Tooltip -->
-      <div id="hover-tip" class="hidden fixed z-40 pointer-events-none px-2.5 py-1.5 rounded-lg bg-[#0c1224]/95 border border-cyan-400/60 shadow-xl text-xs max-w-xs"></div>
-
-      <!-- Bottom-Right Live Telemetry -->
-      <div class="hidden md:flex absolute bottom-28 right-3 z-10 flex-col items-end gap-1 text-xs font-mono text-slate-400 pointer-events-none">
-        <div id="fps-readout" class="px-2 py-0.5 rounded bg-[#0c1224]/80 border border-slate-800">60 FPS · GPU</div>
-        <div id="cam-readout" class="px-2 py-0.5 rounded bg-[#0c1224]/80 border border-slate-800">距焦点: 2900</div>
-      </div>
-
-      <!-- BOTTOM GPU-ACCELERATED HISTORICAL TIMELINE -->
-      <div class="absolute bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
-        <div class="pointer-events-auto w-full max-w-4xl bg-[var(--card)]/90 backdrop-blur-md border border-[var(--border)] rounded-2xl shadow-2xl px-3.5 py-2.5 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-              <button id="tl-play" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-semibold hover:opacity-90 whitespace-nowrap">
-                ▶ 百年星海演化
-              </button>
-              <span class="text-[var(--muted-foreground)]">历史年代:</span>
-              <span id="tl-year-readout" class="font-mono font-bold text-sm text-white">2026 年（全景）</span>
-            </div>
-            <div class="flex items-center gap-2">
-              <span id="tl-born-stats" class="font-mono text-cyan-300"></span>
-              <button id="btn-unborn" class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)]">未诞生: 暗尘</button>
-              <button id="tl-all-btn" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] hover:opacity-85">回到2026</button>
-            </div>
-          </div>
-          <input id="tl-slider" type="range" min="0" max="1000" value="1000" class="tl-slider w-full" />
-          <div id="tl-stops" class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)] overflow-x-auto no-scrollbar"></div>
-        </div>
-      </div>
+  <!-- Left contextual hero + data-driven cluster navigator -->
+  <section class="hero" aria-live="polite">
+    <div class="eyebrow"><span class="dot" style="background:var(--accent);color:var(--accent)"></span>WEBGL · GPU 实景渲染</div>
+    <h1 class="hero-title">十万星海全景</h1>
+    <div class="hero-meta" id="hero-meta"><span>加载星云数据中…</span></div>
+    <div class="hero-actions">
+      <button id="btn-overview" type="button" class="chip-btn"></button>
+      <button id="btn-toggle-clusters" type="button" class="chip-btn opt-desktop"></button>
+      <button id="btn-open-index" type="button" class="chip-btn"></button>
     </div>
+    <nav id="cluster-list" class="cluster-list thin-scroll" aria-label="主要星区跳转"></nav>
+  </section>
 
-    <!-- RIGHT INSPECTOR DRAWER (Full Paper Abstract + Venue + PDF) -->
-    <aside id="inspector" class="hidden absolute sm:static inset-0 sm:inset-auto sm:w-[430px] lg:w-[460px] shrink-0 bg-[var(--card)] border-l border-[var(--border)] z-40 flex flex-col h-full shadow-2xl sm:shadow-none select-text">
-      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)] shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="insp-dot" class="w-3 h-3 rounded-full shrink-0"></span>
-          <span id="insp-level" class="text-xs font-mono font-semibold text-[var(--muted-foreground)] truncate"></span>
-        </div>
-        <button id="insp-close" class="px-2.5 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)]">关闭 ✕</button>
+  <!-- Quiet bottom-right telemetry -->
+  <div class="telemetry" aria-hidden="true">
+    <div id="fps-readout">60 FPS</div>
+    <div id="cam-readout">DIST 3900</div>
+  </div>
+
+  <!-- Right inspection & cluster directory sheet -->
+  <aside id="sheet" class="sheet" aria-label="星点详情与星区导航">
+    <div class="sheet-head">
+      <div class="sheet-tabs" role="tablist">
+        <button id="tab-detail" type="button" role="tab" aria-selected="true">详情</button>
+        <button id="tab-dir" type="button" role="tab" aria-selected="false">星区导航 <span class="count" id="tab-dir-count"></span></button>
       </div>
-      <div id="insp-body" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-4 text-sm"></div>
-      <div id="insp-footer" class="p-3 border-t border-[var(--border)] shrink-0 flex gap-2"></div>
-    </aside>
-  </main>
+      <button id="sheet-close" type="button" class="icon-btn" aria-label="关闭面板"></button>
+    </div>
+    <div id="sheet-body" class="sheet-body thin-scroll"></div>
+    <div id="sheet-foot" class="sheet-foot"></div>
+  </aside>
 
-<script>
-(() => {
-  // =========================================================================
-  // 1. TIMELINE & MATH HELPERS
-  // =========================================================================
-  const TIMELINE_ANCHORS = [
-    { pos: 0,    year: -50000, label: '前5万年' },
-    { pos: 100,  year: -3000,  label: '前3000' },
-    { pos: 210,  year: -600,   label: '轴心时代' },
-    { pos: 330,  year: 0,      label: '公元元年' },
-    { pos: 450,  year: 1100,   label: '宋代营造' },
-    { pos: 570,  year: 1687,   label: '科学革命' },
-    { pos: 680,  year: 1936,   label: '图灵机' },
-    { pos: 770,  year: 1985,   label: '1985' },
-    { pos: 850,  year: 2005,   label: '2005' },
-    { pos: 925,  year: 2017,   label: 'Transformer' },
-    { pos: 1000, year: 2026,   label: '2026' }
-  ];
+  <!-- Bottom scientific timeline instrument -->
+  <section id="timeline" class="timeline glass" aria-label="百年星海演化时间轴"></section>
 
-  function sliderToYear(val) {
-    const v = Math.max(0, Math.min(1000, Number(val)));
-    for (let i = 0; i < TIMELINE_ANCHORS.length - 1; i++) {
-      const a = TIMELINE_ANCHORS[i], b = TIMELINE_ANCHORS[i + 1];
-      if (v >= a.pos && v <= b.pos) return Math.round(a.year + (b.year - a.year) * ((v - a.pos) / (b.pos - a.pos)));
+  <!-- Boot splash -->
+  <div id="boot" class="boot">
+    <div id="boot-mark"></div>
+    <div id="boot-msg" class="msg">正在将 101,769 颗知识星点载入 GPU 显存…</div>
+  </div>
+
+  <script src="assets/atlas-core.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    const A = window.Atlas;
+    const { ICON, escapeHtml, fmtN, compactN, formatYear, formatYearShort, grade, rgba } = A;
+
+    // -------------------------------------------------------------------------
+    // Mount static icons
+    // -------------------------------------------------------------------------
+    document.getElementById('brand-mark-slot').innerHTML = A.BRAND_MARK;
+    document.getElementById('boot-mark').innerHTML = A.BRAND_MARK;
+    document.getElementById('search-icon-slot').innerHTML = ICON.search;
+    document.getElementById('mode-layers').innerHTML = `${ICON.layers}<span class="seg-label">分层</span>`;
+    document.getElementById('mode-galaxy').innerHTML = `${ICON.galaxy}<span class="seg-label">星海</span>`;
+    document.getElementById('btn-edges').innerHTML = ICON.links;
+    document.getElementById('btn-labels').innerHTML = ICON.labels;
+    document.getElementById('btn-orbit').innerHTML = ICON.rotate;
+    document.getElementById('btn-reset').innerHTML = ICON.target;
+    document.getElementById('btn-help').innerHTML = ICON.help;
+    document.getElementById('sheet-close').innerHTML = ICON.close;
+    document.getElementById('btn-overview').innerHTML = `${ICON.target}全景`;
+    document.getElementById('btn-toggle-clusters').innerHTML = `${ICON.list}收起星区`;
+    document.getElementById('btn-open-index').innerHTML = `${ICON.list}星区目录`;
+
+    const loadbar = document.getElementById('loadbar');
+    const glCanvas = document.getElementById('gl-canvas');
+    const hudCanvas = document.getElementById('hud-canvas');
+    const hudCtx = hudCanvas.getContext('2d');
+    const heroEl = document.querySelector('.hero');
+    const heroMeta = document.getElementById('hero-meta');
+    const clusterListEl = document.getElementById('cluster-list');
+    const btnToggleClusters = document.getElementById('btn-toggle-clusters');
+    const fpsReadout = document.getElementById('fps-readout');
+    const camReadout = document.getElementById('cam-readout');
+    const sheetEl = document.getElementById('sheet');
+    const sheetBody = document.getElementById('sheet-body');
+    const sheetFoot = document.getElementById('sheet-foot');
+    const tabDetail = document.getElementById('tab-detail');
+    const tabDir = document.getElementById('tab-dir');
+    const tabDirCount = document.getElementById('tab-dir-count');
+    const modeLayersLink = document.getElementById('mode-layers');
+    const bootEl = document.getElementById('boot');
+    const bootMsg = document.getElementById('boot-msg');
+
+    // -------------------------------------------------------------------------
+    // Math helpers (column-major WebGL matrices)
+    // -------------------------------------------------------------------------
+    const FOV = Math.PI / 3.45;
+    function mat4Perspective(fovRad, aspect, near, far, shiftNdcX = 0) {
+      const f = 1 / Math.tan(fovRad / 2);
+      const nf = 1 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        shiftNdcX, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0
+      ]);
     }
-    return 2026;
-  }
-
-  function formatYear(y) {
-    if (y <= -10000) return `约公元前 ${Math.abs(Math.round(y / 1000) * 1000).toLocaleString()} 年`;
-    if (y < 0) return `公元前 ${Math.abs(y)} 年`;
-    if (y === 0) return `公元元年`;
-    return `公元 ${y} 年`;
-  }
-
-  function escapeHtml(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  // Minimal 4x4 Column-Major Matrix helpers for WebGL
-  function mat4Perspective(fovRad, aspect, near, far) {
-    const f = 1 / Math.tan(fovRad / 2);
-    const nf = 1 / (near - far);
-    return new Float32Array([
-      f / aspect, 0, 0, 0,
-      0, f, 0, 0,
-      0, 0, (far + near) * nf, -1,
-      0, 0, 2 * far * near * nf, 0
-    ]);
-  }
-
-  function mat4LookAt(eye, center, up) {
-    let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
-    let len = Math.hypot(zx, zy, zz) || 1;
-    zx /= len; zy /= len; zz /= len;
-
-    let xx = up[1] * zz - up[2] * zy;
-    let xy = up[2] * zx - up[0] * zz;
-    let xz = up[0] * zy - up[1] * zx;
-    len = Math.hypot(xx, xy, xz) || 1;
-    xx /= len; xy /= len; xz /= len;
-
-    const yx = zy * xz - zz * xy;
-    const yy = zz * xx - zx * xz;
-    const yz = zx * xy - zy * xx;
-
-    return new Float32Array([
-      xx, yx, zx, 0,
-      xy, yy, zy, 0,
-      xz, yz, zz, 0,
-      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
-      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
-      -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
-      1
-    ]);
-  }
-
-  function mat4Mul(a, b) {
-    const out = new Float32Array(16);
-    for (let c = 0; c < 4; c++) {
-      for (let r = 0; r < 4; r++) {
-        out[c * 4 + r] =
-          a[r] * b[c * 4] +
-          a[4 + r] * b[c * 4 + 1] +
-          a[8 + r] * b[c * 4 + 2] +
-          a[12 + r] * b[c * 4 + 3];
-      }
+    function mat4LookAt(eye, center, up) {
+      let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len; zy /= len; zz /= len;
+      let xx = up[1] * zz - up[2] * zy;
+      let xy = up[2] * zx - up[0] * zz;
+      let xz = up[0] * zy - up[1] * zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len; xy /= len; xz /= len;
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+      return new Float32Array([
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+        -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+        -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+        1
+      ]);
     }
-    return out;
-  }
-
-  function projectPoint(mvp, x, y, z, w, h) {
-    const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
-    const cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
-    const cz = mvp[2] * x + mvp[6] * y + mvp[10] * z + mvp[14];
-    const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
-    if (cw <= 0.1) return null;
-    const ndcX = cx / cw, ndcY = cy / cw, ndcZ = cz / cw;
-    if (ndcZ < -1 || ndcZ > 1) return null;
-    return {
-      sx: (ndcX * 0.5 + 0.5) * w,
-      sy: (0.5 - ndcY * 0.5) * h,
-      depth: cw
-    };
-  }
-
-  // =========================================================================
-  // 2. WEBGL SHADERS (60 FPS GPU 101,769-Star Point Cloud + Cosmic Lines)
-  // =========================================================================
-  const PT_VS = `
-    precision highp float;
-    attribute vec3 aPos;
-    attribute vec3 aColor;
-    attribute float aSize;
-    attribute float aYear;
-    attribute float aLevel;
-
-    uniform mat4 uMVP;
-    uniform float uScale;
-    uniform float uYear;
-    uniform float uHideUnborn;
-    uniform float uSelectedIdx;
-    uniform float uTime;
-
-    varying vec3 vColor;
-    varying float vAlpha;
-    varying float vPulse;
-
-    void main() {
-      vec4 clip = uMVP * vec4(aPos, 1.0);
-      gl_Position = clip;
-      float dist = max(clip.w, 12.0);
-
-      bool unborn = aYear > uYear;
-      if (unborn && uHideUnborn > 0.5) {
-        gl_PointSize = 0.0;
-        vAlpha = 0.0;
-        vColor = aColor;
-        vPulse = 0.0;
-        return;
-      }
-
-      // Birth flash when timeline sweeps right over a star's birth year!
-      float age = uYear - aYear;
-      float flash = (!unborn && age >= 0.0 && age < 6.0 && uYear < 2025.5) ? (1.0 - age / 6.0) : 0.0;
-      vPulse = flash;
-
-      float sizeBoost = 1.0 + flash * 1.4;
-      float pSize = (aSize * sizeBoost * uScale) / dist;
-      // Keep distant stars delicately visible, close-up stars rich glowing orbs
-      float minSz = aLevel <= 2.0 ? 4.5 : (aLevel <= 4.0 ? 2.6 : 1.75);
-      gl_PointSize = clamp(pSize, unborn ? 1.2 : minSz, 42.0);
-
-      vColor = mix(aColor, vec3(1.0, 0.96, 0.78), flash * 0.75);
-      vAlpha = unborn ? 0.07 : (aLevel <= 4.0 ? 0.96 : clamp(0.42 + (aSize * 0.08), 0.45, 0.95));
-    }
-  `;
-
-  const PT_FS = `
-    precision mediump float;
-    varying vec3 vColor;
-    varying float vAlpha;
-    varying float vPulse;
-
-    void main() {
-      if (vAlpha <= 0.01) discard;
-      vec2 p = gl_PointCoord * 2.0 - 1.0;
-      float r2 = dot(p, p);
-      if (r2 > 1.0) discard;
-
-      float r = sqrt(r2);
-      // 3D lit sphere core + luminous nebula halo
-      float core = smoothstep(0.55, 0.0, r);
-      float halo = pow(1.0 - r, 2.2);
-      vec3 col = mix(vColor * 0.85, vec3(1.0), core * (0.58 + vPulse * 0.35));
-      float alpha = clamp((halo * 0.75 + core * 0.85) * vAlpha, 0.0, 1.0);
-      gl_FragColor = vec4(col, alpha);
-    }
-  `;
-
-  const LINE_VS = `
-    precision mediump float;
-    attribute vec3 aPos;
-    attribute vec3 aColor;
-    uniform mat4 uMVP;
-    varying vec3 vColor;
-    void main() {
-      gl_Position = uMVP * vec4(aPos, 1.0);
-      vColor = aColor;
-    }
-  `;
-
-  const LINE_FS = `
-    precision mediump float;
-    varying vec3 vColor;
-    void main() {
-      gl_FragColor = vec4(vColor, 0.32);
-    }
-  `;
-
-  function compileShader(gl, type, src) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    return s;
-  }
-
-  function createProgram(gl, vsSrc, fsSrc) {
-    const p = gl.createProgram();
-    gl.attachShader(p, compileShader(gl, gl.VERTEX_SHADER, vsSrc));
-    gl.attachShader(p, compileShader(gl, gl.FRAGMENT_SHADER, fsSrc));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    return p;
-  }
-
-  // =========================================================================
-  // 3. STATE & DATA CONTAINERS
-  // =========================================================================
-  const state = {
-    count: 0,
-    ptArray: null,       // Float32Array (N * 9) kept for instant picking
-    anchors: [],         // 2,100 LOD label anchors
-    lookup: null,        // 101,769 compact tuples [id, parentId, name, year, citedBy, level, hex]
-    timelineIndex: null,
-    shardCache: new Map(),
-    paperMetaCache: new Map(),
-    selectedIdx: -1,
-    hoverIdx: -1,
-    showEdges: true,
-    showLabels: true,
-    autoOrbit: true,
-    hideUnborn: false,
-    year: 2026,
-    playing: false,
-    playPos: 1000,
-    // 3D Free-Target Orbit Camera
-    cam: { tx: 0, ty: 0, tz: 0, yaw: 0.52, pitch: 0.44, dist: 2850 },
-    targetCam: null,
-    vel: { yaw: 0, pitch: 0 },
-    lastMVP: null
-  };
-
-  // DOM
-  const glCanvas = document.getElementById('gl-canvas');
-  const hudCanvas = document.getElementById('hud-canvas');
-  const hudCtx = hudCanvas.getContext('2d');
-  const bootOverlay = document.getElementById('boot-overlay');
-  const bootMsg = document.getElementById('boot-msg');
-  const hudStats = document.getElementById('hud-stats');
-  const nebulaBar = document.getElementById('nebula-bar');
-  const hoverTip = document.getElementById('hover-tip');
-  const fpsReadout = document.getElementById('fps-readout');
-  const camReadout = document.getElementById('cam-readout');
-  const tlSlider = document.getElementById('tl-slider');
-  const tlYearReadout = document.getElementById('tl-year-readout');
-  const tlBornStats = document.getElementById('tl-born-stats');
-  const tlPlayBtn = document.getElementById('tl-play');
-  const searchInput = document.getElementById('search-input');
-  const searchClear = document.getElementById('search-clear');
-  const searchDropdown = document.getElementById('search-dropdown');
-  const inspector = document.getElementById('inspector');
-  const inspDot = document.getElementById('insp-dot');
-  const inspLevel = document.getElementById('insp-level');
-  const inspBody = document.getElementById('insp-body');
-  const inspFooter = document.getElementById('insp-footer');
-
-  // Init WebGL
-  const gl = glCanvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' });
-  if (!gl) {
-    bootMsg.textContent = '当前浏览器不支持 WebGL，请点击右上角切换至「分层下钻模式」。';
-    return;
-  }
-
-  const ptProg = createProgram(gl, PT_VS, PT_FS);
-  const lineProg = createProgram(gl, LINE_VS, LINE_FS);
-
-  const ptLoc = {
-    aPos: gl.getAttribLocation(ptProg, 'aPos'),
-    aColor: gl.getAttribLocation(ptProg, 'aColor'),
-    aSize: gl.getAttribLocation(ptProg, 'aSize'),
-    aYear: gl.getAttribLocation(ptProg, 'aYear'),
-    aLevel: gl.getAttribLocation(ptProg, 'aLevel'),
-    uMVP: gl.getUniformLocation(ptProg, 'uMVP'),
-    uScale: gl.getUniformLocation(ptProg, 'uScale'),
-    uYear: gl.getUniformLocation(ptProg, 'uYear'),
-    uHideUnborn: gl.getUniformLocation(ptProg, 'uHideUnborn'),
-    uTime: gl.getUniformLocation(ptProg, 'uTime')
-  };
-  const lineLoc = {
-    aPos: gl.getAttribLocation(lineProg, 'aPos'),
-    aColor: gl.getAttribLocation(lineProg, 'aColor'),
-    uMVP: gl.getUniformLocation(lineProg, 'uMVP')
-  };
-
-  let ptVBO = null, lineVBO = null, lineVertCount = 0;
-
-  // =========================================================================
-  // 4. CAMERA FLIGHT, NEBULA QUICK-JUMPS & TIMELINE STATS
-  // =========================================================================
-  function flyTo(tx, ty, tz, dist, yaw = state.cam.yaw + 0.25, pitch = 0.35) {
-    state.targetCam = { tx, ty, tz, dist: Math.max(30, Math.min(5400, dist)), yaw, pitch };
-  }
-
-  function buildNebulaJumpBar() {
-    const byId = new Map(state.anchors.map(a => [a.id, a]));
-    const chips = [
-      { label: '🌌 全宇宙全景', color: '#38bdf8', fn: () => flyTo(0, 0, 0, 2900, 0.52, 0.44) },
-      { id: 'l2-comp-ai',     label: '🤖 AI/大模型(4.1万)', dist: 460 },
-      { id: 'l2-comp-hci',    label: '👁️ 视觉/具身(2.5万)', dist: 460 },
-      { id: 'l2-comp-net',    label: '🔐 网络/密码(1.8万)', dist: 440 },
-      { id: 'l2-comp-data',   label: '🗄️ 数据/分布式', dist: 380 },
-      { id: 'l2-comp-theory', label: '📐 计算理论/量子', dist: 360 },
-      { id: 'l2-comp-hw',     label: '⚙️ 芯片/GPU', dist: 340 },
-      { id: 'l2-comp-sys',    label: '🐧 OS/编译器', dist: 340 },
-      { id: 'l1-eng',         label: '🏛️ 古建营造与工程', dist: 520 },
-      { id: 'l1-phys',        label: '⚛️ 物理宇宙', dist: 420 },
-      { id: 'l1-life',        label: '🧬 生命医学', dist: 420 },
-      { id: 'l1-phil',        label: '🦉 哲学思想', dist: 420 }
-    ];
-
-    nebulaBar.innerHTML = '';
-    chips.forEach(ch => {
-      const a = ch.id ? byId.get(ch.id) : null;
-      if (ch.id && !a) return;
-      const btn = document.createElement('button');
-      btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-[var(--secondary)] whitespace-nowrap transition-colors shrink-0';
-      const dotColor = a ? a.c : ch.color;
-      btn.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${dotColor}"></span><span>${ch.label}</span>`;
-      btn.addEventListener('click', () => {
-        if (ch.fn) ch.fn();
-        else flyTo(a.x, a.y, a.z, ch.dist, state.cam.yaw + 0.3, 0.32);
-      });
-      nebulaBar.appendChild(btn);
-    });
-  }
-
-  function updateTimelineStats() {
-    tlYearReadout.textContent = state.year >= 2026 ? '2026 年（现代全景）' : formatYear(state.year);
-    const ti = state.timelineIndex;
-    if (ti && ti.buckets && ti.global) {
-      let bi = 0;
-      for (let i = 0; i < ti.buckets.length; i++) {
-        if (ti.buckets[i] <= state.year) bi = i; else break;
-      }
-      tlBornStats.textContent = `已点亮 ${ti.global[bi].toLocaleString()} / ${state.count.toLocaleString()} 颗星`;
-    }
-  }
-
-  // =========================================================================
-  // 5. INSPECTOR + REAL LIVE FULL PAPER ABSTRACT (OpenAlex + S2 + Crossref)
-  // =========================================================================
-  let inspSeq = 0;
-
-  function reconstructOpenAlexAbstract(inv) {
-    if (!inv || typeof inv !== 'object') return '';
-    const words = [];
-    for (const [w, ps] of Object.entries(inv)) {
-      if (!Array.isArray(ps)) continue;
-      for (const p of ps) words[p] = w;
-    }
-    return words.filter(Boolean).join(' ')
-      .replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  async function loadFullNodeFromShard(id, parentId) {
-    if (!parentId) {
-      const m = await fetch('data/manifest.json').then(r => r.json());
-      return m.roots.find(r => r.id === id) || null;
-    }
-    if (!state.shardCache.has(parentId)) {
-      try {
-        const res = await fetch(`data/shards/${parentId}.json`);
-        if (res.ok) state.shardCache.set(parentId, await res.json());
-      } catch {}
-    }
-    const sh = state.shardCache.get(parentId);
-    return sh?.children?.find(c => c.id === id) || null;
-  }
-
-  async function fetchPaperAbstractMeta(id, sourceUrl) {
-    if (state.paperMetaCache.has(id)) return state.paperMetaCache.get(id);
-    const cacheKey = `hk3d_abs2_${id}`;
-    try {
-      const saved = sessionStorage.getItem(cacheKey);
-      if (saved) { const p = JSON.parse(saved); state.paperMetaCache.set(id, p); return p; }
-    } catch {}
-
-    const oaId = id.startsWith('oa-W') ? id.slice(3) : null;
-    const result = { abstract: '', tldr: '', venue: '', keywords: [], oaUrl: '' };
-
-    if (oaId) {
-      try {
-        const res = await fetch(`https://api.openalex.org/works/${oaId}?select=abstract_inverted_index,primary_location,keywords,open_access`);
-        if (res.ok) {
-          const d = await res.json();
-          const abs = reconstructOpenAlexAbstract(d.abstract_inverted_index);
-          if (abs) result.abstract = abs;
-          result.venue = d.primary_location?.source?.display_name || '';
-          result.keywords = (d.keywords || []).slice(0, 8).map(k => typeof k === 'string' ? k : (k?.display_name || '')).filter(Boolean);
-          result.oaUrl = d.open_access?.oa_url || d.primary_location?.pdf_url || '';
+    function mat4Mul(a, b) {
+      const out = new Float32Array(16);
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
         }
-      } catch {}
-    }
-
-    const looksShort = !result.abstract || result.abstract.length < 220 || /(\.\.\.|…)$/.test(result.abstract);
-    if (looksShort && sourceUrl && sourceUrl.includes('doi.org/')) {
-      const doi = sourceUrl.split('doi.org/')[1].trim();
-      try {
-        const res = await fetch(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=abstract,tldr,venue,openAccessPdf`);
-        if (res.ok) {
-          const d = await res.json();
-          if (d.abstract && d.abstract.trim().length > result.abstract.length) result.abstract = d.abstract.trim();
-          if (d.tldr?.text) result.tldr = d.tldr.text.trim();
-          if (!result.venue && d.venue) result.venue = d.venue;
-          if (!result.oaUrl && d.openAccessPdf?.url) result.oaUrl = d.openAccessPdf.url;
-        }
-      } catch {}
-      if (!result.abstract || result.abstract.length < 220) {
-        try {
-          const crRes = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
-          if (crRes.ok) {
-            const cr = await crRes.json();
-            const rawAbs = (cr.message?.abstract || '')
-              .replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ')
-              .replace(/\s+/g, ' ').trim();
-            if (rawAbs.length > result.abstract.length) result.abstract = rawAbs;
-          }
-        } catch {}
       }
+      return out;
     }
-
-    state.paperMetaCache.set(id, result);
-    try { sessionStorage.setItem(cacheKey, JSON.stringify(result)); } catch {}
-    return result;
-  }
-
-  async function selectStarByIndex(idx, shouldFly = false) {
-    if (idx < 0 || idx >= state.count) return;
-    state.selectedIdx = idx;
-    const seq = ++inspSeq;
-
-    const off = idx * 9;
-    const sx = state.ptArray[off], sy = state.ptArray[off + 1], sz = state.ptArray[off + 2];
-    const row = state.lookup ? state.lookup[idx] : null;
-    if (!row) return;
-
-    const [id, parentId, name, year, citedBy, lv, hex] = row;
-    if (shouldFly) {
-      const targetDist = lv === 1 ? 700 : (lv === 2 ? 420 : (lv === 3 ? 210 : (lv === 4 ? 110 : 75)));
-      flyTo(sx, sy, sz, targetDist);
-    }
-
-    inspDot.style.background = hex;
-    inspLevel.textContent = `Level ${lv} · ${formatYear(year)}` + (citedBy ? ` · ★${citedBy.toLocaleString()}引` : '');
-    inspector.classList.remove('hidden');
-
-    const isPaper = id.startsWith('oa-W');
-    inspBody.innerHTML = `
-      <div>
-        <h2 class="text-base sm:text-lg font-bold leading-snug break-words">${escapeHtml(name)}</h2>
-        <div class="flex flex-wrap items-center gap-1.5 mt-2">
-          <span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)]">${formatYear(year)}</span>
-          ${citedBy ? `<span class="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/35">★ 被引 ${citedBy.toLocaleString()} 次</span>` : ''}
-        </div>
-        <div id="insp-links-row" class="mt-2 flex flex-wrap items-center gap-3 text-xs"></div>
-      </div>
-      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-[var(--muted-foreground)]">${isPaper ? '📄 文章完整摘要与简介' : '核心简介'}</span>
-          <span id="insp-abs-status" class="text-xs text-cyan-400">加载中…</span>
-        </div>
-        <div id="insp-abstract-box" class="text-xs sm:text-sm leading-relaxed break-words text-[var(--muted-foreground)]">正在获取完整节点信息…</div>
-        <div id="insp-venue-kw" class="hidden pt-2 border-t border-[var(--border)]/60 space-y-1.5 text-xs"></div>
-      </div>
-      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
-        <div class="text-xs font-semibold text-[var(--muted-foreground)]">作者 / 代表人物 / 关键词</div>
-        <p id="insp-figures" class="text-xs leading-relaxed break-words">—</p>
-      </div>
-    `;
-
-    inspFooter.innerHTML = `
-      <button id="btn-fly-star" class="flex-1 py-2 px-3 rounded-xl bg-[var(--primary)] text-white text-xs font-semibold hover:opacity-90">
-        🚀 镜头聚焦此星
-      </button>
-      <a href="index.html" class="py-2 px-3 rounded-xl bg-[var(--secondary)] text-xs font-medium hover:opacity-85">
-        🪐 下钻模式
-      </a>
-    `;
-    inspFooter.querySelector('#btn-fly-star').addEventListener('click', () => {
-      const targetDist = lv === 1 ? 650 : (lv === 2 ? 380 : (lv === 3 ? 180 : (lv === 4 ? 95 : 65)));
-      flyTo(sx, sy, sz, targetDist);
-    });
-
-    // Load full local shard metadata
-    const full = await loadFullNodeFromShard(id, parentId);
-    if (seq !== inspSeq) return;
-
-    const absBox = document.getElementById('insp-abstract-box');
-    const absStatus = document.getElementById('insp-abs-status');
-    const figEl = document.getElementById('insp-figures');
-    const linksRow = document.getElementById('insp-links-row');
-
-    if (full) {
-      if (figEl) figEl.textContent = full.figures || '—';
-      if (absBox) absBox.innerHTML = `<p class="text-xs sm:text-sm leading-relaxed break-words text-[var(--foreground)]">${escapeHtml(full.summary || '')}</p>`;
-      if (linksRow && full.sourceUrl) {
-        linksRow.innerHTML = `<a href="${full.sourceUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:underline">🔗 原始文献 / DOI ↗</a>`;
-      }
-      if (!isPaper && absStatus) absStatus.textContent = `下级 ${((full.actualTotal || 1) - 1).toLocaleString()} 节点`;
-    }
-
-    // If OpenAlex Paper -> fetch live full abstract!
-    if (isPaper) {
-      const meta = await fetchPaperAbstractMeta(id, full?.sourceUrl || '');
-      if (seq !== inspSeq) return;
-      const venueKw = document.getElementById('insp-venue-kw');
-      if (meta.abstract) {
-        if (absStatus) absStatus.textContent = '已同步完整摘要 ✓';
-        if (absBox) {
-          absBox.innerHTML = `
-            ${meta.tldr ? `<div class="p-2 mb-2 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-xs leading-relaxed"><span class="font-semibold text-cyan-400">TL;DR: </span>${escapeHtml(meta.tldr)}</div>` : ''}
-            <p class="text-xs sm:text-sm leading-relaxed break-words text-[var(--foreground)]">${escapeHtml(meta.abstract)}</p>
-            ${full?.summary ? `<p class="text-xs text-[var(--muted-foreground)] mt-2 pt-2 border-t border-[var(--border)]/50">${escapeHtml(full.summary)}</p>` : ''}
-          `;
-        }
-      } else if (absStatus) {
-        absStatus.textContent = '开放源未收录正文摘要';
-      }
-      if (venueKw && (meta.venue || meta.keywords?.length)) {
-        venueKw.classList.remove('hidden');
-        venueKw.innerHTML = `
-          ${meta.venue ? `<div class="text-[var(--muted-foreground)]"><span class="font-semibold">期刊/会议：</span>${escapeHtml(meta.venue)}</div>` : ''}
-          ${meta.keywords?.length ? `<div class="flex flex-wrap gap-1">${meta.keywords.map(k => `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">${escapeHtml(k)}</span>`).join('')}</div>` : ''}
-        `;
-      }
-      if (linksRow && meta.oaUrl) {
-        linksRow.insertAdjacentHTML('beforeend', `<a href="${meta.oaUrl}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline">📑 开放获取 PDF ↗</a>`);
-      }
-    }
-  }
-
-  document.getElementById('insp-close').addEventListener('click', () => {
-    state.selectedIdx = -1;
-    inspector.classList.add('hidden');
-  });
-
-  // =========================================================================
-  // 6. SCREEN-SPACE 101,769-STAR PICKING (< 5ms on Float32Array!)
-  // =========================================================================
-  function pickStarAt(mx, my, maxRadiusPx = 14) {
-    if (!state.ptArray || !state.lastMVP || !state.lookup) return -1;
-    const mvp = state.lastMVP;
-    const w = hudCanvas.clientWidth, h = hudCanvas.clientHeight;
-    const arr = state.ptArray;
-    const N = state.count;
-    const yr = state.year;
-    const hideUnborn = state.hideUnborn;
-    const r2Max = maxRadiusPx * maxRadiusPx;
-
-    let bestIdx = -1;
-    let bestScore = Infinity;
-
-    for (let i = 0; i < N; i++) {
-      const off = i * 9;
-      if (hideUnborn && arr[off + 7] > yr) continue;
-      const x = arr[off], y = arr[off + 1], z = arr[off + 2];
-      const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
-      if (cw <= 12) continue;
+    function projectPoint(mvp, x, y, z, w, h) {
       const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
       const cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
-      const sx = ((cx / cw) * 0.5 + 0.5) * w;
-      const dx = sx - mx;
-      if (dx > maxRadiusPx || dx < -maxRadiusPx) continue;
-      const sy = (0.5 - (cy / cw) * 0.5) * h;
-      const dy = sy - my;
-      const d2 = dx * dx + dy * dy;
-      if (d2 <= r2Max) {
-        const lv = arr[off + 8];
-        // Favor closer to cursor, front-most, and higher-level anchor stars
-        const score = d2 + cw * 0.002 + lv * 1.4;
-        if (score < bestScore) { bestScore = score; bestIdx = i; }
+      const cz = mvp[2] * x + mvp[6] * y + mvp[10] * z + mvp[14];
+      const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+      if (cw <= 0.1) return null;
+      const ndcX = cx / cw, ndcY = cy / cw, ndcZ = cz / cw;
+      if (ndcZ < -1 || ndcZ > 1) return null;
+      return { sx: (ndcX * 0.5 + 0.5) * w, sy: (0.5 - ndcY * 0.5) * h, depth: cw };
+    }
+
+    // -------------------------------------------------------------------------
+    // WebGL Shaders — physically-inspired Airy-disc starfield + observatory rings
+    // -------------------------------------------------------------------------
+    const PT_VS = `
+      precision highp float;
+      attribute vec3 aPos;
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aYear;
+      attribute float aLevel;
+
+      uniform mat4 uMVP;
+      uniform float uScale;
+      uniform float uCamDist;
+      uniform float uYear;
+      uniform float uHideUnborn;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vPulse;
+
+      void main() {
+        vec4 clip = uMVP * vec4(aPos, 1.0);
+        gl_Position = clip;
+        float dist = max(clip.w, 12.0);
+
+        bool unborn = aYear > uYear;
+        if (unborn && uHideUnborn > 0.5) {
+          gl_PointSize = 0.0;
+          vAlpha = 0.0;
+          vColor = aColor;
+          vPulse = 0.0;
+          return;
+        }
+
+        // Birth supernova flare when scrubbing the historical timeline
+        float age = uYear - aYear;
+        float flash = (!unborn && age >= 0.0 && age < 6.0 && uYear < 2025.5) ? (1.0 - age / 6.0) : 0.0;
+        vPulse = flash;
+
+        // Tame raw Tailwind saturation toward cohesive warm observatory palette
+        float lum = dot(aColor, vec3(0.299, 0.587, 0.114));
+        vec3 graded = mix(vec3(lum), aColor, 0.78);
+        graded = mix(graded, vec3(0.95, 0.92, 0.86), 0.16);
+        vColor = mix(graded, vec3(0.95, 0.73, 0.30), flash * 0.82);
+
+        float sizeBoost = 1.0 + flash * 1.55;
+        float pSize = (aSize * sizeBoost * uScale) / dist;
+        float minSz = aLevel <= 1.5 ? 5.2 : (aLevel <= 3.5 ? 2.8 : 1.55);
+        gl_PointSize = clamp(pSize, unborn ? 1.0 : minSz, 34.0);
+
+        // Distance-adaptive attenuation prevents dense 41k clusters from blowing out to flat white at overview OR mid-zoom
+        float densityGain = mix(0.46, 0.22, smoothstep(130.0, 2600.0, uCamDist));
+        float baseAlpha = aLevel <= 2.5 ? 0.90 : (aLevel <= 4.5 ? 0.64 : clamp(0.28 + aSize * 0.055, 0.30, 0.76) * densityGain);
+        vAlpha = unborn ? 0.038 : min(1.0, baseAlpha + flash * 0.6);
+      }
+    `;
+
+    const PT_FS = `
+      precision mediump float;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vPulse;
+
+      void main() {
+        if (vAlpha <= 0.008) discard;
+        vec2 p = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(p, p);
+        if (r2 > 1.0) discard;
+
+        // Crisp Airy-disc star core + soft volumetric nebula falloff
+        float core = exp(-r2 * 6.2);
+        float halo = exp(-r2 * 2.1) * (1.0 - r2);
+        vec3 col = mix(vColor, vec3(0.99, 0.96, 0.90), core * (0.50 + vPulse * 0.40));
+        float alpha = clamp((halo * 0.58 + core * 0.90) * vAlpha, 0.0, 1.0);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `;
+
+    const BG_VS = `
+      precision mediump float;
+      attribute vec3 aPos;
+      attribute float aSize;
+      attribute float aAlpha;
+      uniform mat4 uMVP;
+      varying float vAlpha;
+      void main() {
+        gl_Position = uMVP * vec4(aPos, 1.0);
+        gl_PointSize = aSize;
+        vAlpha = aAlpha;
+      }
+    `;
+    const BG_FS = `
+      precision mediump float;
+      varying float vAlpha;
+      void main() {
+        vec2 p = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(p, p);
+        if (r2 > 1.0) discard;
+        float a = (1.0 - r2) * vAlpha;
+        gl_FragColor = vec4(0.92, 0.90, 0.86, a);
+      }
+    `;
+
+    const LINE_VS = `
+      precision mediump float;
+      attribute vec3 aPos;
+      attribute vec3 aColor;
+      uniform mat4 uMVP;
+      varying vec3 vColor;
+      void main() {
+        gl_Position = uMVP * vec4(aPos, 1.0);
+        vColor = aColor;
+      }
+    `;
+    const LINE_FS = `
+      precision mediump float;
+      uniform float uAlpha;
+      varying vec3 vColor;
+      void main() {
+        gl_FragColor = vec4(vColor, uAlpha);
+      }
+    `;
+
+    function compileShader(gl, type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+    function createProgram(gl, vs, fs) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compileShader(gl, gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compileShader(gl, gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return p;
+    }
+
+    const gl = glCanvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) {
+      bootMsg.classList.add('err');
+      bootMsg.innerHTML = '当前浏览器不支持 WebGL，请切换至 <a href="index.html" style="color:var(--accent);text-decoration:underline">分层星域模式</a>。';
+      return;
+    }
+
+    const ptProg = createProgram(gl, PT_VS, PT_FS);
+    const bgProg = createProgram(gl, BG_VS, BG_FS);
+    const lineProg = createProgram(gl, LINE_VS, LINE_FS);
+
+    const ptLoc = {
+      aPos: gl.getAttribLocation(ptProg, 'aPos'),
+      aColor: gl.getAttribLocation(ptProg, 'aColor'),
+      aSize: gl.getAttribLocation(ptProg, 'aSize'),
+      aYear: gl.getAttribLocation(ptProg, 'aYear'),
+      aLevel: gl.getAttribLocation(ptProg, 'aLevel'),
+      uMVP: gl.getUniformLocation(ptProg, 'uMVP'),
+      uScale: gl.getUniformLocation(ptProg, 'uScale'),
+      uCamDist: gl.getUniformLocation(ptProg, 'uCamDist'),
+      uYear: gl.getUniformLocation(ptProg, 'uYear'),
+      uHideUnborn: gl.getUniformLocation(ptProg, 'uHideUnborn')
+    };
+    const bgLoc = {
+      aPos: gl.getAttribLocation(bgProg, 'aPos'),
+      aSize: gl.getAttribLocation(bgProg, 'aSize'),
+      aAlpha: gl.getAttribLocation(bgProg, 'aAlpha'),
+      uMVP: gl.getUniformLocation(bgProg, 'uMVP')
+    };
+    const lineLoc = {
+      aPos: gl.getAttribLocation(lineProg, 'aPos'),
+      aColor: gl.getAttribLocation(lineProg, 'aColor'),
+      uMVP: gl.getUniformLocation(lineProg, 'uMVP'),
+      uAlpha: gl.getUniformLocation(lineProg, 'uAlpha')
+    };
+
+    // Build distant ambient starfield VBO & galactic reference rings VBO
+    function createAmbientBuffers() {
+      const N = 900;
+      const bgData = new Float32Array(N * 5);
+      for (let i = 0; i < N; i++) {
+        const phi = Math.acos(1 - 2 * ((i + 0.5) / N));
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+        const r = 7200 + (i % 13) * 320;
+        bgData[i * 5] = r * Math.sin(phi) * Math.cos(theta);
+        bgData[i * 5 + 1] = r * Math.cos(phi);
+        bgData[i * 5 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        bgData[i * 5 + 3] = 1.0 + (i % 3) * 0.55;
+        bgData[i * 5 + 4] = 0.08 + (i % 5) * 0.05;
+      }
+      const bgVBO = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bgVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, bgData, gl.STATIC_DRAW);
+
+      // Galactic plane coordinate rings at r = 1380 (CS/AI core) and r = 2100 (11 sibling domains) + cardinal spokes
+      const segs = 128;
+      const verts = [];
+      const pushSeg = (x0, y0, z0, x1, y1, z1, c = 0.9) => {
+        verts.push(x0, y0, z0, c, c * 0.98, c * 0.93, x1, y1, z1, c, c * 0.98, c * 0.93);
+      };
+      [1380, 2100].forEach(rad => {
+        for (let i = 0; i < segs; i++) {
+          const a0 = (i / segs) * Math.PI * 2;
+          const a1 = ((i + 1) / segs) * Math.PI * 2;
+          pushSeg(Math.cos(a0) * rad, 0, Math.sin(a0) * rad, Math.cos(a1) * rad, 0, Math.sin(a1) * rad, 0.92);
+        }
+        // Degree ticks every 15 deg
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          const len = i % 6 === 0 ? 55 : 26;
+          pushSeg(Math.cos(a) * (rad - len), 0, Math.sin(a) * (rad - len), Math.cos(a) * (rad + len), 0, Math.sin(a) * (rad + len), 0.92);
+        }
+      });
+      const ringVBO = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, ringVBO);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+      return { bgVBO, bgCount: N, ringVBO, ringCount: verts.length / 6 };
+    }
+    const ambient = createAmbientBuffers();
+
+    let ptVBO = null, lineVBO = null, lineVertCount = 0;
+
+    // -------------------------------------------------------------------------
+    // State
+    // -------------------------------------------------------------------------
+    function defaultOverviewDist() {
+      const cw = glCanvas.clientWidth || window.innerWidth;
+      return cw < 640 ? 5800 : (cw < 1050 ? 4850 : 4400);
+    }
+
+    const state = {
+      count: 0,
+      ptArray: null,
+      anchors: [],
+      anchorById: new Map(),
+      lookup: null,           // 101,769 tuples [id, parentId, name, year, citedBy, level, hex]
+      idToIdx: new Map(),
+      timeline: null,
+      manifestRoots: null,
+      shardCache: new Map(),
+      selectedIdx: -1,
+      hoverIdx: -1,
+      activeClusterId: 'overview',
+      clustersExpanded: true,
+      sheetOpen: false,
+      sheetTab: 'detail',
+      dirQuery: '',
+      showEdges: true,
+      showLabels: true,
+      autoOrbit: true,
+      hideUnborn: false,
+      year: 2026,
+      cam: { tx: 0, ty: 0, tz: 0, yaw: 0.42, pitch: 0.68, dist: 4400 },
+      targetCam: null,
+      vel: { yaw: 0, pitch: 0 },
+      viewShiftPx: 0,
+      lastMVP: null,
+      pendingFocusId: null
+    };
+
+    function flyTo(tx, ty, tz, dist, yaw = state.cam.yaw + 0.18, pitch = 0.42) {
+      state.targetCam = { tx, ty, tz, dist: Math.max(30, Math.min(6200, dist)), yaw, pitch };
+    }
+    function flyOverview() {
+      state.activeClusterId = 'overview';
+      highlightActiveCluster();
+      flyTo(0, 0, 0, defaultOverviewDist(), 0.42, 0.68);
+    }
+
+    // -------------------------------------------------------------------------
+    // Data-Driven Cluster Navigator (Zero hardcoded counts or emojis)
+    // -------------------------------------------------------------------------
+    function buildClusterNav() {
+      const l1 = state.anchors.filter(a => a.lv === 1);
+      const l2Comp = state.anchors
+        .filter(a => a.lv === 2 && a.id.startsWith('l2-comp-'))
+        .sort((a, b) => (b.sub || 0) - (a.sub || 0));
+      const outerL1 = l1.filter(a => a.id !== 'l1-comp').sort((a, b) => (b.sub || 0) - (a.sub || 0));
+
+      let html = `
+        <button type="button" data-cid="overview" class="is-active">
+          <span class="dot" style="background:var(--accent)"></span>
+          <span class="name">全宇宙全景</span>
+          <span class="n">${compactN(state.count)}</span>
+        </button>
+        <div class="group">核心 · 计算与人工智能星群</div>
+        ${l2Comp.map(a => `
+          <button type="button" data-cid="${escapeHtml(a.id)}" class="indent">
+            <span class="dot" style="background:${grade(a.c)}"></span>
+            <span class="name">${escapeHtml(a.n)}</span>
+            <span class="n">${compactN(a.sub)}</span>
+          </button>`).join('')}
+        <div class="group">外环 · 其他十一大知识大陆</div>
+        ${outerL1.map(a => `
+          <button type="button" data-cid="${escapeHtml(a.id)}">
+            <span class="dot" style="background:${grade(a.c)}"></span>
+            <span class="name">${escapeHtml(a.n)}</span>
+            <span class="n">${compactN(a.sub)}</span>
+          </button>`).join('')}`;
+
+      clusterListEl.innerHTML = html;
+      clusterListEl.querySelectorAll('button[data-cid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cid = btn.dataset.cid;
+          if (cid === 'overview') { flyOverview(); return; }
+          const a = state.anchorById.get(cid);
+          if (!a) return;
+          state.activeClusterId = cid;
+          highlightActiveCluster();
+          const dist = a.lv === 1 ? (a.sub > 100 ? 640 : 480) : (a.sub > 10000 ? 520 : 380);
+          flyTo(a.x, a.y, a.z, dist, state.cam.yaw + 0.24, 0.36);
+          if (state.idToIdx.has(a.id)) selectStarByIndex(state.idToIdx.get(a.id), false, false);
+        });
+      });
+
+      tabDirCount.textContent = fmtN(state.anchors.filter(a => a.lv <= 3).length);
+    }
+
+    function highlightActiveCluster() {
+      clusterListEl.querySelectorAll('button[data-cid]').forEach(b => {
+        b.classList.toggle('is-active', b.dataset.cid === state.activeClusterId);
+      });
+    }
+
+    btnToggleClusters.addEventListener('click', () => {
+      state.clustersExpanded = !state.clustersExpanded;
+      clusterListEl.hidden = !state.clustersExpanded;
+      btnToggleClusters.innerHTML = `${ICON.list}${state.clustersExpanded ? '收起星区' : '展开星区'}`;
+    });
+    document.getElementById('btn-overview').addEventListener('click', flyOverview);
+    document.getElementById('btn-open-index').addEventListener('click', () => openSheet('dir'));
+
+    // -------------------------------------------------------------------------
+    // Side Sheet (Star Detail + Searchable Cluster Directory)
+    // -------------------------------------------------------------------------
+    let inspSeq = 0;
+
+    async function loadFullNode(id, parentId) {
+      if (!parentId) {
+        if (!state.manifestRoots) {
+          const m = await fetch('data/manifest.json').then(r => r.json());
+          state.manifestRoots = m.roots || [];
+        }
+        return state.manifestRoots.find(r => r.id === id) || null;
+      }
+      if (!state.shardCache.has(parentId)) {
+        try {
+          const res = await fetch(`data/shards/${parentId}.json`);
+          if (res.ok) state.shardCache.set(parentId, await res.json());
+        } catch {}
+      }
+      return state.shardCache.get(parentId)?.children?.find(c => c.id === id) || null;
+    }
+
+    function openSheet(tab = 'detail') {
+      state.sheetOpen = true;
+      state.sheetTab = tab;
+      sheetEl.classList.add('is-open');
+      document.body.classList.add('sheet-open');
+      tabDetail.setAttribute('aria-selected', String(tab === 'detail'));
+      tabDir.setAttribute('aria-selected', String(tab === 'dir'));
+      if (tab === 'dir') {
+        renderClusterDirectory();
+      } else if (state.selectedIdx >= 0) {
+        selectStarByIndex(state.selectedIdx, false, true);
+      } else {
+        sheetBody.innerHTML = `<div class="empty">点击星海中任意一颗知识星点，即可查看完整节点概述、学术摘要与原文链接。</div>`;
+        sheetFoot.innerHTML = '';
       }
     }
-    return bestIdx;
-  }
 
-  // =========================================================================
-  // 7. 2D HUD LAYER: COLLISION-AVOIDED LOD LABELS + TARGET RETICLE
-  // =========================================================================
-  function drawHudOverlay(mvp, cw, ch) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (hudCanvas.width !== Math.round(cw * dpr) || hudCanvas.height !== Math.round(ch * dpr)) {
-      hudCanvas.width = Math.round(cw * dpr);
-      hudCanvas.height = Math.round(ch * dpr);
+    function closeSheet() {
+      state.sheetOpen = false;
+      state.selectedIdx = -1;
+      sheetEl.classList.remove('is-open');
+      document.body.classList.remove('sheet-open');
+      syncCrossLinks();
     }
-    hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    hudCtx.clearRect(0, 0, cw, ch);
 
-    // Draw selected star targeting reticle
-    if (state.selectedIdx >= 0 && state.ptArray) {
-      const off = state.selectedIdx * 9;
-      const p = projectPoint(mvp, state.ptArray[off], state.ptArray[off + 1], state.ptArray[off + 2], cw, ch);
-      if (p) {
+    function syncCrossLinks() {
+      const row = state.selectedIdx >= 0 && state.lookup ? state.lookup[state.selectedIdx] : null;
+      const params = new URLSearchParams();
+      if (row) params.set('focus', row[0]);
+      if (state.year < 2026) params.set('year', String(state.year));
+      const qs = params.toString();
+      modeLayersLink.href = qs ? `index.html?${qs}` : 'index.html';
+    }
+
+    async function selectStarByIndex(idx, shouldFly = false, openPanel = true) {
+      if (idx < 0 || idx >= state.count) return;
+      state.selectedIdx = idx;
+      const seq = ++inspSeq;
+      const off = idx * 9;
+      const sx = state.ptArray[off], sy = state.ptArray[off + 1], sz = state.ptArray[off + 2];
+      const row = state.lookup ? state.lookup[idx] : null;
+      if (!row) return;
+      const [id, parentId, name, year, citedBy, lv, hex] = row;
+
+      if (shouldFly) {
+        const dist = lv === 1 ? 660 : (lv === 2 ? 420 : (lv === 3 ? 210 : (lv === 4 ? 110 : 72)));
+        flyTo(sx, sy, sz, dist, state.cam.yaw + 0.16, 0.34);
+      }
+      syncCrossLinks();
+      if (!openPanel) return;
+
+      state.sheetOpen = true;
+      state.sheetTab = 'detail';
+      sheetEl.classList.add('is-open');
+      document.body.classList.add('sheet-open');
+      tabDetail.setAttribute('aria-selected', 'true');
+      tabDir.setAttribute('aria-selected', 'false');
+
+      // Render immediate skeleton with compact lookup info
+      const baseNode = { id, parentId, name, startYear: year, endYear: null, citedBy, level: lv, color: hex, hasChildren: lv <= 5 };
+      A.renderDetail(sheetBody, baseNode, { eyebrow: `L${lv} · ${formatYearShort(year)}` });
+
+      const layersHref = `index.html?focus=${encodeURIComponent(id)}${state.year < 2026 ? '&year=' + state.year : ''}`;
+      sheetFoot.innerHTML = `
+        <button type="button" id="foot-fly" class="btn is-primary">${ICON.focus}聚焦此星</button>
+        <a href="${layersHref}" class="btn">${ICON.layers}分层探索</a>`;
+      sheetFoot.querySelector('#foot-fly').addEventListener('click', () => {
+        const dist = lv === 1 ? 620 : (lv === 2 ? 380 : (lv === 3 ? 180 : (lv === 4 ? 95 : 62)));
+        flyTo(sx, sy, sz, dist, state.cam.yaw + 0.2, 0.32);
+      });
+
+      // Hydrate with full local shard metadata
+      const full = await loadFullNode(id, parentId);
+      if (seq !== inspSeq || state.selectedIdx !== idx || state.sheetTab !== 'detail') return;
+      if (full) {
+        const levelNames = ['', 'L1 · 顶层知识大陆', 'L2 · 一级学科', 'L3 · 二级分支', 'L4 · 专题与研究主题', 'L5 · 时代星团', 'L6 · 学术里程碑'];
+        A.renderDetail(sheetBody, full, {
+          eyebrow: `${levelNames[full.level] || 'L' + full.level}${full.civ ? ' · ' + full.civ : ''}`,
+          resolve: cid => {
+            const cIdx = state.idToIdx.get(cid);
+            if (cIdx != null && state.lookup) return { name: state.lookup[cIdx][2], color: state.lookup[cIdx][6] };
+            const a = state.anchorById.get(cid);
+            return a ? { name: a.n, color: a.c } : null;
+          },
+          onCross: cid => {
+            const cIdx = state.idToIdx.get(cid);
+            if (cIdx != null) selectStarByIndex(cIdx, true, true);
+          }
+        });
+      }
+    }
+
+    function renderClusterDirectory() {
+      const list = state.anchors.filter(a => a.lv <= 3);
+      sheetFoot.innerHTML = '';
+      sheetBody.innerHTML = `
+        <div class="dir-tools">
+          <div class="field">${ICON.search}<input id="dir-filter" type="text" placeholder="筛选 ${fmtN(list.length)} 个主要星区与分支…" value="${escapeHtml(state.dirQuery)}" /></div>
+        </div>
+        <div class="dir-list" id="dir-rows"></div>`;
+
+      const input = sheetBody.querySelector('#dir-filter');
+      const rowsEl = sheetBody.querySelector('#dir-rows');
+
+      function draw() {
+        const kw = state.dirQuery.trim().toLowerCase();
+        const items = kw ? list.filter(a => a.n.toLowerCase().includes(kw)) : list;
+        if (!items.length) {
+          rowsEl.innerHTML = `<div class="empty">未找到匹配「${escapeHtml(state.dirQuery)}」的星区</div>`;
+          return;
+        }
+        rowsEl.innerHTML = items.map((a, idx) => `
+          <button type="button" class="dir-row" data-id="${escapeHtml(a.id)}">
+            <span class="rank">L${a.lv}</span>
+            <span class="nm"><div>${escapeHtml(a.n)}</div><small>${formatYearShort(a.y0)} · ${compactN(a.sub)} 节点</small></span>
+            <span class="go"><span class="dot" style="width:7px;height:7px;border-radius:50%;background:${grade(a.c)};display:inline-block"></span></span>
+          </button>`).join('');
+        rowsEl.querySelectorAll('.dir-row').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const a = state.anchorById.get(btn.dataset.id);
+            if (!a) return;
+            const dist = a.lv === 1 ? 620 : (a.lv === 2 ? 420 : 210);
+            flyTo(a.x, a.y, a.z, dist);
+            const i = state.idToIdx.get(a.id);
+            if (i != null) selectStarByIndex(i, false, true);
+          });
+        });
+      }
+      draw();
+      input.addEventListener('input', e => { state.dirQuery = e.target.value; draw(); });
+    }
+
+    tabDetail.addEventListener('click', () => openSheet('detail'));
+    tabDir.addEventListener('click', () => openSheet('dir'));
+    document.getElementById('sheet-close').addEventListener('click', closeSheet);
+
+    // -------------------------------------------------------------------------
+    // HoverCard, Timeline, Palette, HelpPopover
+    // -------------------------------------------------------------------------
+    const hoverCard = new A.HoverCard();
+
+    function globalBornCount(y) {
+      const ti = state.timeline;
+      if (!ti?.buckets || !ti.global) return null;
+      let bi = 0;
+      for (let i = 0; i < ti.buckets.length; i++) { if (ti.buckets[i] <= y) bi = i; else break; }
+      return ti.global[bi];
+    }
+
+    const timeline = new A.Timeline(document.getElementById('timeline'), {
+      onChange: y => { state.year = y; resetYearBtn.hidden = y >= 2026; syncCrossLinks(); },
+      series: () => state.timeline,
+      bornCount: y => globalBornCount(y),
+      total: () => state.count
+    });
+
+    const ghostBtn = document.createElement('button');
+    ghostBtn.type = 'button';
+    ghostBtn.className = 'mini-btn';
+    ghostBtn.setAttribute('aria-pressed', 'false');
+    ghostBtn.innerHTML = `${ICON.ghost}<span>隐藏未诞生</span>`;
+    ghostBtn.addEventListener('click', () => {
+      state.hideUnborn = !state.hideUnborn;
+      ghostBtn.setAttribute('aria-pressed', String(state.hideUnborn));
+    });
+    timeline.addOption(ghostBtn);
+
+    const resetYearBtn = document.createElement('button');
+    resetYearBtn.type = 'button';
+    resetYearBtn.className = 'mini-btn';
+    resetYearBtn.hidden = true;
+    resetYearBtn.textContent = '回到 2026';
+    resetYearBtn.addEventListener('click', () => { timeline.stop(); timeline.setPos(1000); });
+    timeline.addOption(resetYearBtn);
+
+    // Ranked 101,769-Star Command Palette
+    const palette = new A.Palette({
+      placeholder: '在 101,769 颗星中秒搜学科、论文或概念并飞跃…',
+      suggestions: ['Attention Is All You Need', 'ResNet', 'Transformer', '斗拱', '图灵机', 'Adam', 'Bitcoin', 'Quantum'],
+      status: () => state.lookup ? `已就绪 · 全宇宙 ${fmtN(state.count)} 颗星秒级检索` : `核心星区就绪 · 正在载入全量星表…`,
+      providers: [
+        {
+          id: 'anchors',
+          title: '星区与核心学科 (L1–L4)',
+          sync: q => {
+            const ql = q.toLowerCase();
+            const hits = [];
+            for (const a of state.anchors) {
+              const nl = a.n.toLowerCase();
+              if (!nl.includes(ql)) continue;
+              let s = nl === ql ? 100 : (nl.startsWith(ql) ? 60 : 25);
+              s += (5 - a.lv) * 8 + Math.log10((a.sub || 1) + 1) * 3;
+              hits.push({ a, s });
+            }
+            hits.sort((x, y) => y.s - x.s);
+            return hits.slice(0, 8).map(({ a }) => ({
+              key: 'a:' + a.id,
+              title: a.n,
+              sub: `下级 ${fmtN(Math.max(0, (a.sub || 1) - 1))} 节点`,
+              meta: `L${a.lv} · ${formatYearShort(a.y0)}`,
+              color: grade(a.c),
+              starIdx: a.i
+            }));
+          }
+        },
+        {
+          id: 'stars',
+          title: '全宇宙星点 · 按相关性与被引排序',
+          debounce: 90,
+          async: async (q, { alive, emit }) => {
+            if (!state.lookup || !alive()) return;
+            const ql = q.toLowerCase();
+            const hits = [];
+            const L = state.lookup;
+            for (let i = 0; i < L.length; i++) {
+              const r = L[i]; // [id, parentId, name, year, citedBy, level, hex]
+              if (r[5] <= 3) continue; // already covered in anchors
+              const nl = r[2].toLowerCase();
+              const pos = nl.indexOf(ql);
+              if (pos < 0) continue;
+              const score = (pos === 0 ? 40 : 0) + Math.log10((r[4] || 0) + 1) * 14 + (r[5] === 4 ? 12 : 0);
+              hits.push({ i, r, score });
+            }
+            if (!alive()) return;
+            hits.sort((a, b) => b.score - a.score);
+            emit(hits.slice(0, 22).map(({ i, r }) => ({
+              key: 's:' + r[0],
+              title: r[2],
+              sub: `L${r[5]} · ${formatYear(r[3])}`,
+              meta: r[4] ? `★${compactN(r[4])}` : formatYearShort(r[3]),
+              color: grade(r[6]),
+              starIdx: i
+            })));
+          }
+        }
+      ],
+      onPick: it => { if (it.starIdx != null) selectStarByIndex(it.starIdx, true, true); }
+    });
+
+    document.getElementById('search-btn').addEventListener('click', () => palette.open());
+    document.getElementById('brand-home').addEventListener('click', e => { e.preventDefault(); flyOverview(); });
+
+    const btnEdges = document.getElementById('btn-edges');
+    const btnLabels = document.getElementById('btn-labels');
+    const btnOrbit = document.getElementById('btn-orbit');
+    btnEdges.addEventListener('click', () => { state.showEdges = !state.showEdges; btnEdges.setAttribute('aria-pressed', String(state.showEdges)); });
+    btnLabels.addEventListener('click', () => { state.showLabels = !state.showLabels; btnLabels.setAttribute('aria-pressed', String(state.showLabels)); });
+    btnOrbit.addEventListener('click', () => { state.autoOrbit = !state.autoOrbit; btnOrbit.setAttribute('aria-pressed', String(state.autoOrbit)); });
+    document.getElementById('btn-reset').addEventListener('click', flyOverview);
+
+    new A.HelpPopover(document.getElementById('btn-help'), [
+      ['左键拖拽', '360° 轨道旋转星海'],
+      ['右键 / Shift+拖拽', '镜头平面 1:1 平移'],
+      ['滚轮 / 双指', '无级缩放穿透星云'],
+      ['单击星点', '选中并查看完整论文摘要'],
+      ['双击星点', '镜头平滑飞近此星'],
+      ['<span class="kbd">/</span> <span class="kbd">Ctrl+K</span>', '秒搜 101,769 颗知识星'],
+      ['<span class="kbd">Space</span>', '播放 / 暂停百年星海演化'],
+      ['<span class="kbd">R</span>', '回到全宇宙全景'],
+      ['<span class="kbd">Esc</span>', '关闭详情面板']
+    ]);
+
+    // -------------------------------------------------------------------------
+    // Screen-Space Picking (< 5ms over 101,769 stars)
+    // -------------------------------------------------------------------------
+    function pickStarAt(mx, my, maxR = 14) {
+      if (!state.ptArray || !state.lastMVP || !state.lookup) return -1;
+      const mvp = state.lastMVP;
+      const w = hudCanvas.clientWidth, h = hudCanvas.clientHeight;
+      const arr = state.ptArray, N = state.count, yr = state.year, hide = state.hideUnborn;
+      const r2Max = maxR * maxR;
+      let bestIdx = -1, bestScore = Infinity;
+
+      for (let i = 0; i < N; i++) {
+        const off = i * 9;
+        if (hide && arr[off + 7] > yr) continue;
+        const x = arr[off], y = arr[off + 1], z = arr[off + 2];
+        const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+        if (cw <= 12) continue;
+        const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
+        const sx = ((cx / cw) * 0.5 + 0.5) * w;
+        const dx = sx - mx;
+        if (dx > maxR || dx < -maxR) continue;
+        const cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
+        const sy = (0.5 - (cy / cw) * 0.5) * h;
+        const dy = sy - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= r2Max) {
+          const lv = arr[off + 8];
+          const score = d2 + cw * 0.0018 + lv * 1.3;
+          if (score < bestScore) { bestScore = score; bestIdx = i; }
+        }
+      }
+      return bestIdx;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2D Editorial HUD Layer: Typographic LOD Labels + Precision Reticles
+    // -------------------------------------------------------------------------
+    function drawReticle(p, radius, color, rot, isHoverOnly) {
+      hudCtx.save();
+      hudCtx.translate(p.sx, p.sy);
+      if (isHoverOnly) {
+        hudCtx.strokeStyle = 'rgba(236, 232, 225, 0.72)';
+        hudCtx.lineWidth = 1.1;
+        hudCtx.beginPath(); hudCtx.arc(0, 0, radius, 0, Math.PI * 2); hudCtx.stroke();
+      } else {
+        hudCtx.rotate(rot);
+        hudCtx.strokeStyle = color;
+        hudCtx.lineWidth = 1.35;
+        for (let q = 0; q < 4; q++) {
+          const a0 = q * Math.PI / 2 + 0.28;
+          hudCtx.beginPath(); hudCtx.arc(0, 0, radius, a0, a0 + 0.58); hudCtx.stroke();
+        }
+        hudCtx.rotate(-rot);
+        hudCtx.strokeStyle = 'rgba(242, 181, 68, 0.45)';
+        hudCtx.lineWidth = 1;
+        hudCtx.beginPath();
+        hudCtx.moveTo(-radius - 7, 0); hudCtx.lineTo(-radius - 2, 0);
+        hudCtx.moveTo(radius + 2, 0); hudCtx.lineTo(radius + 7, 0);
+        hudCtx.moveTo(0, -radius - 7); hudCtx.lineTo(0, -radius - 2);
+        hudCtx.moveTo(0, radius + 2); hudCtx.lineTo(0, radius + 7);
+        hudCtx.stroke();
+      }
+      hudCtx.restore();
+    }
+
+    function drawHudOverlay(mvp, cw, ch, now) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+      if (hudCanvas.width !== pw || hudCanvas.height !== ph) { hudCanvas.width = pw; hudCanvas.height = ph; }
+      hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      hudCtx.clearRect(0, 0, cw, ch);
+
+      // Selected star precision reticle + parent lineage filament
+      if (state.selectedIdx >= 0 && state.ptArray) {
+        const off = state.selectedIdx * 9;
+        const p = projectPoint(mvp, state.ptArray[off], state.ptArray[off + 1], state.ptArray[off + 2], cw, ch);
+        if (p) {
+          // Subtle lineage filament to parent star
+          const row = state.lookup?.[state.selectedIdx];
+          if (row && row[1]) {
+            const pIdx = state.idToIdx.get(row[1]);
+            if (pIdx != null) {
+              const po = pIdx * 9;
+              const pp = projectPoint(mvp, state.ptArray[po], state.ptArray[po + 1], state.ptArray[po + 2], cw, ch);
+              if (pp) {
+                hudCtx.save();
+                hudCtx.beginPath(); hudCtx.moveTo(pp.sx, pp.sy); hudCtx.lineTo(p.sx, p.sy);
+                hudCtx.strokeStyle = 'rgba(242, 181, 68, 0.42)';
+                hudCtx.setLineDash([3, 3]); hudCtx.lineWidth = 1; hudCtx.stroke();
+                hudCtx.restore();
+              }
+            }
+          }
+          drawReticle(p, 15, '#f2b544', now * 0.0005, false);
+        }
+      }
+
+      // Hovered star reticle
+      if (state.hoverIdx >= 0 && state.hoverIdx !== state.selectedIdx && state.ptArray) {
+        const off = state.hoverIdx * 9;
+        const p = projectPoint(mvp, state.ptArray[off], state.ptArray[off + 1], state.ptArray[off + 2], cw, ch);
+        if (p) drawReticle(p, 11, '#ece8e1', 0, true);
+      }
+
+      if (!state.showLabels) return;
+
+      const isMobile = cw < 640;
+      const dist = state.cam.dist;
+      // Show L1 + major L2 CS clusters even from far overview so the dense core is readable immediately
+      const maxLv = dist > 2600 ? 2 : (dist > 1050 ? 3 : (dist > 400 ? 4 : 6));
+      const marginL = isMobile ? 12 : 20;
+      const marginR = (state.sheetOpen && cw >= 860) ? cw - 430 : cw - (isMobile ? 12 : 20);
+      const marginT = isMobile ? 132 : 70;
+      const marginB = ch - (isMobile ? 148 : 104);
+      const excl = [];
+      const hTop = heroEl.querySelector('.hero-actions')?.getBoundingClientRect();
+      if (hTop) excl.push({ x: 0, y: 0, w: Math.max(hTop.right, heroMeta.getBoundingClientRect().right) + 14, h: hTop.bottom + 12 });
+      if (!clusterListEl.hidden && clusterListEl.offsetWidth > 0) {
+        const cr = clusterListEl.getBoundingClientRect();
+        excl.push({ x: cr.left - 8, y: cr.top - 8, w: cr.width + 18, h: cr.height + 16 });
+      }
+
+      const placed = [];
+      hudCtx.textAlign = 'left';
+      hudCtx.textBaseline = 'middle';
+
+      for (let k = 0; k < state.anchors.length; k++) {
+        const a = state.anchors[k];
+        if (a.lv > maxLv) continue;
+        if (dist > 2600 && a.lv === 2 && (a.sub || 0) < 2500) continue;
+        if (a.y0 > state.year && state.hideUnborn) continue;
+        if (a.lv >= 4) {
+          const dFocus = Math.hypot(a.x - state.cam.tx, a.y - state.cam.ty, a.z - state.cam.tz);
+          if (dFocus > dist * 1.12) continue;
+        }
+
+        const p = projectPoint(mvp, a.x, a.y, a.z, cw, ch);
+        if (!p || p.sx < marginL || p.sx > marginR || p.sy < marginT || p.sy > marginB) continue;
+
+        const maxLen = isMobile ? 10 : (a.lv <= 2 ? 16 : 22);
+        const label = a.n.length > maxLen ? a.n.slice(0, maxLen - 1) + '…' : a.n;
+        const fs = a.lv === 1 ? (isMobile ? 11 : 12.5) : (a.lv === 2 ? 11.5 : 11);
+        hudCtx.font = `${a.lv === 1 ? 600 : 500} ${fs}px "Segoe UI Variable Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
+        const tw = hudCtx.measureText(label).width;
+        const bw = tw + 18, bh = 20;
+        const bx = p.sx + 9, by = p.sy - bh / 2;
+
+        if (bx + bw > marginR) continue;
+        const box = { x: bx, y: by, w: bw, h: bh };
+        if (excl.some(hb => box.x < hb.x + hb.w && box.x + box.w > hb.x && box.y < hb.y + hb.h && box.y + box.h > hb.y)) continue;
+        let hit = false;
+        for (let j = 0; j < placed.length; j++) {
+          const b = placed[j];
+          if (box.x < b.x + b.w + 8 && box.x + box.w + 8 > b.x && box.y < b.y + b.h + 5 && box.y + box.h + 5 > b.y) { hit = true; break; }
+        }
+        if (hit) continue;
+        placed.push(box);
+        if (placed.length >= (isMobile ? 10 : 34)) break;
+
+        const isUnborn = a.y0 > state.year;
         hudCtx.save();
-        hudCtx.strokeStyle = '#38bdf8';
-        hudCtx.lineWidth = 1.8;
-        hudCtx.beginPath();
-        hudCtx.arc(p.sx, p.sy, 14, 0, Math.PI * 2);
-        hudCtx.stroke();
-        hudCtx.beginPath();
-        hudCtx.moveTo(p.sx - 22, p.sy); hudCtx.lineTo(p.sx - 16, p.sy);
-        hudCtx.moveTo(p.sx + 16, p.sy); hudCtx.lineTo(p.sx + 22, p.sy);
-        hudCtx.moveTo(p.sx, p.sy - 22); hudCtx.lineTo(p.sx, p.sy - 16);
-        hudCtx.moveTo(p.sx, p.sy + 16); hudCtx.lineTo(p.sx, p.sy + 22);
-        hudCtx.stroke();
+        hudCtx.globalAlpha = isUnborn ? 0.24 : (a.lv === 1 ? 0.94 : (a.lv === 2 ? 0.84 : 0.72));
+
+        // Delicate colored anchor dot (editorial, no neon sticky-note box!)
+        const dotCol = grade(a.c);
+        hudCtx.fillStyle = dotCol;
+        hudCtx.beginPath(); hudCtx.arc(p.sx + 2, p.sy, a.lv === 1 ? 2.6 : 2.0, 0, Math.PI * 2); hudCtx.fill();
+
+        // Crisp dark halo stroke behind text for zero-box legibility over stars
+        hudCtx.lineWidth = 3.2;
+        hudCtx.lineJoin = 'round';
+        hudCtx.strokeStyle = 'rgba(7, 8, 11, 0.88)';
+        hudCtx.strokeText(label, bx, p.sy);
+        hudCtx.fillStyle = a.lv === 1 ? '#ece8e1' : '#cfc9bf';
+        hudCtx.fillText(label, bx, p.sy);
         hudCtx.restore();
       }
     }
 
-    if (!state.showLabels) return;
+    // -------------------------------------------------------------------------
+    // Main 60 FPS WebGL Loop
+    // -------------------------------------------------------------------------
+    let lastT = performance.now(), fpsFrames = 0, fpsTimer = 0;
 
-    // Adaptive LOD max level based on camera distance!
-    const dist = state.cam.dist;
-    const maxLv = dist > 2300 ? 1 : (dist > 1050 ? 2 : (dist > 440 ? 3 : (dist > 175 ? 4 : 6)));
-    const placed = []; // Simple AABB collision boxes so zero labels overlap!
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
 
-    hudCtx.textAlign = 'center';
-    hudCtx.textBaseline = 'middle';
-
-    for (let k = 0; k < state.anchors.length; k++) {
-      const a = state.anchors[k];
-      if (a.lv > maxLv) continue;
-      if (a.y0 > state.year && state.hideUnborn) continue;
-      // When zoomed deep into a nebula, only label nodes relatively near camera focus
-      if (a.lv >= 4) {
-        const dFocus = Math.hypot(a.x - state.cam.tx, a.y - state.cam.ty, a.z - state.cam.tz);
-        if (dFocus > dist * 1.15) continue;
+      fpsFrames++; fpsTimer += dt;
+      const distInt = Math.round(state.cam.dist);
+      if (render._lastDist !== distInt) {
+        render._lastDist = distInt;
+        camReadout.textContent = `DIST ${distInt}`;
+      }
+      if (fpsTimer >= 0.5) {
+        fpsReadout.textContent = `${Math.round(fpsFrames / fpsTimer)} FPS · ${fmtN(state.count)} 星`;
+        fpsFrames = 0; fpsTimer = 0;
       }
 
-      const p = projectPoint(mvp, a.x, a.y, a.z, cw, ch);
-      if (!p || p.sx < 40 || p.sx > cw - 40 || p.sy < 55 || p.sy > ch - 115) continue;
+      const cw = glCanvas.clientWidth, ch = glCanvas.clientHeight;
+      // Smoothly shift NDC center left when right sheet opens, or slightly right at wide overview for left cluster index
+      const targetShiftPx = (state.sheetOpen && cw >= 860) ? -196 : (cw >= 1150 && state.clustersExpanded ? 110 : 0);
+      state.viewShiftPx += (targetShiftPx - state.viewShiftPx) * (1 - Math.pow(0.001, dt));
 
-      const label = a.n.length > 26 ? (a.n.slice(0, 24) + '…') : a.n;
-      const fs = a.lv === 1 ? 13 : 12;
-      hudCtx.font = `${a.lv <= 2 ? 700 : 500} ${fs}px system-ui, -apple-system, sans-serif`;
-      const tw = hudCtx.measureText(label).width;
-      const bw = tw + 14;
-      const bh = 22;
-      const bx = p.sx - bw / 2;
-      const by = p.sy + (a.lv === 1 ? 16 : 11);
-
-      // Collision check against higher-priority labels
-      let overlap = false;
-      for (let j = 0; j < placed.length; j++) {
-        const b = placed[j];
-        if (bx < b.x + b.w + 4 && bx + bw + 4 > b.x && by < b.y + b.h + 3 && by + bh + 3 > b.y) {
-          overlap = true; break;
+      // Smooth camera flight / inertia
+      if (state.targetCam) {
+        const k = 1 - Math.pow(0.0008, dt);
+        const t = state.targetCam;
+        state.cam.tx += (t.tx - state.cam.tx) * k;
+        state.cam.ty += (t.ty - state.cam.ty) * k;
+        state.cam.tz += (t.tz - state.cam.tz) * k;
+        state.cam.yaw += (t.yaw - state.cam.yaw) * k;
+        state.cam.pitch += (t.pitch - state.cam.pitch) * k;
+        state.cam.dist += (t.dist - state.cam.dist) * k;
+        if (Math.abs(t.tx - state.cam.tx) < 0.8 && Math.abs(t.ty - state.cam.ty) < 0.8 &&
+            Math.abs(t.tz - state.cam.tz) < 0.8 && Math.abs(t.dist - state.cam.dist) < 1.5) {
+          state.targetCam = null;
+        }
+      } else if (!ptr.dragging) {
+        state.cam.yaw += state.vel.yaw;
+        state.cam.pitch = Math.max(-1.44, Math.min(1.44, state.cam.pitch + state.vel.pitch));
+        state.vel.yaw *= 0.91; state.vel.pitch *= 0.91;
+        if (state.autoOrbit && state.hoverIdx < 0 && Math.abs(state.vel.yaw) < 0.0003) {
+          state.cam.yaw += dt * 0.045;
         }
       }
-      if (overlap) continue;
-      placed.push({ x: bx, y: by, w: bw, h: bh });
-      if (placed.length > 52) break;
 
-      const isUnborn = a.y0 > state.year;
-      hudCtx.save();
-      hudCtx.globalAlpha = isUnborn ? 0.28 : (a.lv <= 2 ? 0.94 : 0.84);
-      hudCtx.fillStyle = 'rgba(8, 13, 28, 0.78)';
-      hudCtx.beginPath();
-      hudCtx.roundRect ? hudCtx.roundRect(bx, by, bw, bh, 6) : hudCtx.rect(bx, by, bw, bh);
-      hudCtx.fill();
-      hudCtx.strokeStyle = a.c;
-      hudCtx.lineWidth = a.lv === 1 ? 1.3 : 0.85;
-      hudCtx.stroke();
+      if (cw && ch && state.count > 0) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+        if (glCanvas.width !== pw || glCanvas.height !== ph) { glCanvas.width = pw; glCanvas.height = ph; }
+        gl.viewport(0, 0, pw, ph);
+        gl.clearColor(0.027, 0.031, 0.043, 1.0); // #07080b warm obsidian
+        gl.clear(gl.COLOR_BUFFER_BIT);
 
-      hudCtx.fillStyle = '#f8fafc';
-      hudCtx.fillText(label, p.sx, by + bh / 2);
-      hudCtx.restore();
-    }
-  }
+        const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+        const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+        const eye = [
+          state.cam.tx + state.cam.dist * cp * sy,
+          state.cam.ty + state.cam.dist * sp,
+          state.cam.tz + state.cam.dist * cp * cy
+        ];
+        const shiftNdcX = -(state.viewShiftPx * 2) / cw;
+        const proj = mat4Perspective(FOV, cw / ch, 5, 24000, shiftNdcX);
+        const view = mat4LookAt(eye, [state.cam.tx, state.cam.ty, state.cam.tz], [0, 1, 0]);
+        const mvp = mat4Mul(proj, view);
+        state.lastMVP = mvp;
 
-  // =========================================================================
-  // 8. MAIN 60 FPS WEBGL RENDER LOOP
-  // =========================================================================
-  let lastT = performance.now(), fpsFrames = 0, fpsTimer = 0;
+        gl.enable(gl.BLEND);
+        gl.disable(gl.DEPTH_TEST);
 
-  function render(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
-    lastT = now;
+        // Pass 0: Distant parallax micro-stars
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(bgProg);
+        gl.uniformMatrix4fv(bgLoc.uMVP, false, mvp);
+        gl.bindBuffer(gl.ARRAY_BUFFER, ambient.bgVBO);
+        gl.enableVertexAttribArray(bgLoc.aPos); gl.vertexAttribPointer(bgLoc.aPos, 3, gl.FLOAT, false, 20, 0);
+        gl.enableVertexAttribArray(bgLoc.aSize); gl.vertexAttribPointer(bgLoc.aSize, 1, gl.FLOAT, false, 20, 12);
+        gl.enableVertexAttribArray(bgLoc.aAlpha); gl.vertexAttribPointer(bgLoc.aAlpha, 1, gl.FLOAT, false, 20, 16);
+        gl.drawArrays(gl.POINTS, 0, ambient.bgCount);
 
-    // FPS counter
-    fpsFrames++; fpsTimer += dt;
-    if (fpsTimer >= 0.5) {
-      fpsReadout.textContent = `${Math.round(fpsFrames / fpsTimer)} FPS · ${state.count.toLocaleString()} 星`;
-      camReadout.textContent = `距焦点: ${Math.round(state.cam.dist)}`;
-      fpsFrames = 0; fpsTimer = 0;
-    }
-
-    // Timeline playback
-    if (state.playing) {
-      state.playPos += dt * 42;
-      if (state.playPos >= 1000) { state.playPos = 1000; state.playing = false; tlPlayBtn.textContent = '▶ 百年星海演化'; }
-      tlSlider.value = String(Math.round(state.playPos));
-      state.year = sliderToYear(state.playPos);
-      updateTimelineStats();
-    }
-
-    // Smooth cinematic camera flight / inertia
-    if (state.targetCam) {
-      const k = 1 - Math.pow(0.0008, dt);
-      const t = state.targetCam;
-      state.cam.tx += (t.tx - state.cam.tx) * k;
-      state.cam.ty += (t.ty - state.cam.ty) * k;
-      state.cam.tz += (t.tz - state.cam.tz) * k;
-      state.cam.yaw += (t.yaw - state.cam.yaw) * k;
-      state.cam.pitch += (t.pitch - state.cam.pitch) * k;
-      state.cam.dist += (t.dist - state.cam.dist) * k;
-      if (
-        Math.abs(t.tx - state.cam.tx) < 0.8 && Math.abs(t.ty - state.cam.ty) < 0.8 &&
-        Math.abs(t.tz - state.cam.tz) < 0.8 && Math.abs(t.dist - state.cam.dist) < 1.5
-      ) {
-        state.targetCam = null;
-      }
-    } else if (!ptr.dragging) {
-      state.cam.yaw += state.vel.yaw;
-      state.cam.pitch = Math.max(-1.46, Math.min(1.46, state.cam.pitch + state.vel.pitch));
-      state.vel.yaw *= 0.92; state.vel.pitch *= 0.92;
-      if (state.autoOrbit && Math.abs(state.vel.yaw) < 0.0003) {
-        state.cam.yaw += dt * 0.065;
-      }
-    }
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = glCanvas.clientWidth, ch = glCanvas.clientHeight;
-    if (cw && ch && state.count > 0) {
-      const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
-      if (glCanvas.width !== pw || glCanvas.height !== ph) {
-        glCanvas.width = pw; glCanvas.height = ph;
-      }
-      gl.viewport(0, 0, pw, ph);
-      gl.clearColor(0.016, 0.027, 0.070, 1.0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-      // Compute Camera View-Projection Matrix
-      const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
-      const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
-      const eye = [
-        state.cam.tx + state.cam.dist * cp * sy,
-        state.cam.ty + state.cam.dist * sp,
-        state.cam.tz + state.cam.dist * cp * cy
-      ];
-      const proj = mat4Perspective(Math.PI / 3.4, cw / ch, 5, 18000);
-      const view = mat4LookAt(eye, [state.cam.tx, state.cam.ty, state.cam.tz], [0, 1, 0]);
-      const mvp = mat4Mul(proj, view);
-      state.lastMVP = mvp;
-
-      gl.enable(gl.BLEND);
-      gl.disable(gl.DEPTH_TEST);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // Luminous cosmic additive blending!
-
-      // 1. Draw Galactic Skeleton Filaments (L1->L2->L3->L4)
-      if (state.showEdges && lineVBO && lineVertCount > 0) {
+        // Pass 1: Subtle galactic astrolabe reference rings
         gl.useProgram(lineProg);
         gl.uniformMatrix4fv(lineLoc.uMVP, false, mvp);
-        gl.bindBuffer(gl.ARRAY_BUFFER, lineVBO);
-        gl.enableVertexAttribArray(lineLoc.aPos);
-        gl.vertexAttribPointer(lineLoc.aPos, 3, gl.FLOAT, false, 24, 0);
-        gl.enableVertexAttribArray(lineLoc.aColor);
-        gl.vertexAttribPointer(lineLoc.aColor, 3, gl.FLOAT, false, 24, 12);
-        gl.drawArrays(gl.LINES, 0, lineVertCount);
+        gl.uniform1f(lineLoc.uAlpha, 0.065);
+        gl.bindBuffer(gl.ARRAY_BUFFER, ambient.ringVBO);
+        gl.enableVertexAttribArray(lineLoc.aPos); gl.vertexAttribPointer(lineLoc.aPos, 3, gl.FLOAT, false, 24, 0);
+        gl.enableVertexAttribArray(lineLoc.aColor); gl.vertexAttribPointer(lineLoc.aColor, 3, gl.FLOAT, false, 24, 12);
+        gl.drawArrays(gl.LINES, 0, ambient.ringCount);
+
+        // Pass 2: Galactic skeleton filaments
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        if (state.showEdges && lineVBO && lineVertCount > 0) {
+          gl.uniform1f(lineLoc.uAlpha, 0.16);
+          gl.bindBuffer(gl.ARRAY_BUFFER, lineVBO);
+          gl.enableVertexAttribArray(lineLoc.aPos); gl.vertexAttribPointer(lineLoc.aPos, 3, gl.FLOAT, false, 24, 0);
+          gl.enableVertexAttribArray(lineLoc.aColor); gl.vertexAttribPointer(lineLoc.aColor, 3, gl.FLOAT, false, 24, 12);
+          gl.drawArrays(gl.LINES, 0, lineVertCount);
+        }
+
+        // Pass 3: All 101,769 Knowledge Stars in a single GPU draw call
+        gl.useProgram(ptProg);
+        gl.uniformMatrix4fv(ptLoc.uMVP, false, mvp);
+        gl.uniform1f(ptLoc.uScale, Math.min(pw, ph) * 0.80);
+        gl.uniform1f(ptLoc.uCamDist, state.cam.dist);
+        gl.uniform1f(ptLoc.uYear, state.year);
+        gl.uniform1f(ptLoc.uHideUnborn, state.hideUnborn ? 1.0 : 0.0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, ptVBO);
+        const STRIDE = 9 * 4;
+        gl.enableVertexAttribArray(ptLoc.aPos); gl.vertexAttribPointer(ptLoc.aPos, 3, gl.FLOAT, false, STRIDE, 0);
+        gl.enableVertexAttribArray(ptLoc.aColor); gl.vertexAttribPointer(ptLoc.aColor, 3, gl.FLOAT, false, STRIDE, 12);
+        gl.enableVertexAttribArray(ptLoc.aSize); gl.vertexAttribPointer(ptLoc.aSize, 1, gl.FLOAT, false, STRIDE, 24);
+        gl.enableVertexAttribArray(ptLoc.aYear); gl.vertexAttribPointer(ptLoc.aYear, 1, gl.FLOAT, false, STRIDE, 28);
+        gl.enableVertexAttribArray(ptLoc.aLevel); gl.vertexAttribPointer(ptLoc.aLevel, 1, gl.FLOAT, false, STRIDE, 32);
+        gl.drawArrays(gl.POINTS, 0, state.count);
+
+        // Pass 4: 2D Editorial HUD overlay
+        drawHudOverlay(mvp, cw, ch, now);
       }
 
-      // 2. Draw ALL 101,769 Knowledge Stars in ONE Single GPU Draw Call!
-      gl.useProgram(ptProg);
-      gl.uniformMatrix4fv(ptLoc.uMVP, false, mvp);
-      gl.uniform1f(ptLoc.uScale, Math.min(pw, ph) * 0.82);
-      gl.uniform1f(ptLoc.uYear, state.year);
-      gl.uniform1f(ptLoc.uHideUnborn, state.hideUnborn ? 1.0 : 0.0);
-      gl.uniform1f(ptLoc.uTime, now * 0.001);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, ptVBO);
-      const STRIDE = 9 * 4;
-      gl.enableVertexAttribArray(ptLoc.aPos);
-      gl.vertexAttribPointer(ptLoc.aPos, 3, gl.FLOAT, false, STRIDE, 0);
-      gl.enableVertexAttribArray(ptLoc.aColor);
-      gl.vertexAttribPointer(ptLoc.aColor, 3, gl.FLOAT, false, STRIDE, 12);
-      gl.enableVertexAttribArray(ptLoc.aSize);
-      gl.vertexAttribPointer(ptLoc.aSize, 1, gl.FLOAT, false, STRIDE, 24);
-      gl.enableVertexAttribArray(ptLoc.aYear);
-      gl.vertexAttribPointer(ptLoc.aYear, 1, gl.FLOAT, false, STRIDE, 28);
-      gl.enableVertexAttribArray(ptLoc.aLevel);
-      gl.vertexAttribPointer(ptLoc.aLevel, 1, gl.FLOAT, false, STRIDE, 32);
-
-      gl.drawArrays(gl.POINTS, 0, state.count);
-
-      // 3. Draw 2D LOD Labels & Selection Reticle Overlay
-      drawHudOverlay(mvp, cw, ch);
-    }
-
-    requestAnimationFrame(render);
-  }
-
-  // =========================================================================
-  // 9. POINTER CONTROLS (ORBIT, 3D PAN, ZOOM, CLICK PICK, DOUBLE-CLICK FLY)
-  // =========================================================================
-  const ptr = { dragging: false, mode: 'orbit', sx: 0, sy: 0, lx: 0, ly: 0, pointers: new Map(), pinch: null, lastHoverCheck: 0 };
-
-  hudCanvas.addEventListener('contextmenu', e => e.preventDefault());
-  hudCanvas.addEventListener('pointerdown', e => {
-    hudCanvas.setPointerCapture(e.pointerId);
-    ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    state.targetCam = null;
-    if (ptr.pointers.size === 1) {
-      ptr.dragging = true;
-      ptr.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
-      ptr.sx = ptr.lx = e.clientX; ptr.sy = ptr.ly = e.clientY;
-      state.vel.yaw = 0; state.vel.pitch = 0;
-    } else if (ptr.pointers.size === 2) {
-      ptr.dragging = false;
-      const pts = [...ptr.pointers.values()];
-      ptr.pinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    }
-  });
-
-  hudCanvas.addEventListener('pointermove', e => {
-    if (ptr.pointers.has(e.pointerId)) ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (ptr.pointers.size === 2 && ptr.pinch) {
-      const pts = [...ptr.pointers.values()];
-      const nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      state.cam.dist = Math.max(30, Math.min(5400, state.cam.dist * (ptr.pinch / (nd || 1))));
-      ptr.pinch = nd;
-      return;
-    }
-
-    if (ptr.dragging) {
-      hoverTip.classList.add('hidden');
-      const dx = e.clientX - ptr.lx, dy = e.clientY - ptr.ly;
-      ptr.lx = e.clientX; ptr.ly = e.clientY;
-      if (ptr.mode === 'pan') {
-        // Pan in camera right/up plane!
-        const panSpeed = state.cam.dist * 0.0014;
-        const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
-        state.cam.tx -= dx * cy * panSpeed;
-        state.cam.tz += dx * sy * panSpeed;
-        state.cam.ty += dy * panSpeed;
-      } else {
-        const dyaw = -dx * 0.0055;
-        const dpitch = dy * 0.0048;
-        state.cam.yaw += dyaw;
-        state.cam.pitch = Math.max(-1.46, Math.min(1.46, state.cam.pitch + dpitch));
-        state.vel.yaw = dyaw * 0.4;
-        state.vel.pitch = dpitch * 0.4;
-      }
-      return;
-    }
-
-    // Throttled live hover tooltip across all 101,769 stars
-    const now = performance.now();
-    if (now - ptr.lastHoverCheck > 70 && state.lookup) {
-      ptr.lastHoverCheck = now;
-      const rect = hudCanvas.getBoundingClientRect();
-      const idx = pickStarAt(e.clientX - rect.left, e.clientY - rect.top, 12);
-      state.hoverIdx = idx;
-      if (idx >= 0) {
-        const r = state.lookup[idx];
-        hudCanvas.style.cursor = 'pointer';
-        hoverTip.innerHTML = `<div class="font-semibold text-white">${escapeHtml(r[2])}</div><div class="text-slate-400 mt-0.5">L${r[5]} · ${formatYear(r[3])}${r[4] ? ` · ★${r[4].toLocaleString()}引` : ''}（点击看详情/摘要，双击飞近）</div>`;
-        hoverTip.style.left = Math.min(window.innerWidth - 280, e.clientX + 14) + 'px';
-        hoverTip.style.top = Math.min(window.innerHeight - 80, e.clientY + 14) + 'px';
-        hoverTip.classList.remove('hidden');
-      } else {
-        hudCanvas.style.cursor = 'grab';
-        hoverTip.classList.add('hidden');
-      }
-    }
-  });
-
-  hudCanvas.addEventListener('pointerup', e => {
-    ptr.pointers.delete(e.pointerId);
-    if (ptr.pointers.size < 2) ptr.pinch = null;
-    if (ptr.dragging) {
-      ptr.dragging = false;
-      if (Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) < 6) {
-        const rect = hudCanvas.getBoundingClientRect();
-        const idx = pickStarAt(e.clientX - rect.left, e.clientY - rect.top, 15);
-        if (idx >= 0) selectStarByIndex(idx, false);
-      }
-    }
-  });
-
-  hudCanvas.addEventListener('dblclick', e => {
-    const rect = hudCanvas.getBoundingClientRect();
-    const idx = pickStarAt(e.clientX - rect.left, e.clientY - rect.top, 18);
-    if (idx >= 0) selectStarByIndex(idx, true);
-  });
-
-  hudCanvas.addEventListener('wheel', e => {
-    e.preventDefault();
-    state.targetCam = null;
-    const factor = e.deltaY > 0 ? 1.13 : 1 / 1.13;
-    state.cam.dist = Math.max(28, Math.min(5400, state.cam.dist * factor));
-  }, { passive: false });
-
-  // =========================================================================
-  // 10. TIMELINE, TOOLBAR & INSTANT 101,769 SEARCH
-  // =========================================================================
-  const tlStopsEl = document.getElementById('tl-stops');
-  TIMELINE_ANCHORS.forEach(a => {
-    const btn = document.createElement('button');
-    btn.className = 'px-1.5 py-0.5 rounded hover:bg-[var(--secondary)] hover:text-white whitespace-nowrap';
-    btn.textContent = a.label;
-    btn.addEventListener('click', () => {
-      state.playing = false; tlPlayBtn.textContent = '▶ 百年星海演化';
-      state.playPos = a.pos; tlSlider.value = String(a.pos); state.year = a.year; updateTimelineStats();
-    });
-    tlStopsEl.appendChild(btn);
-  });
-
-  tlSlider.addEventListener('input', e => {
-    state.playing = false; tlPlayBtn.textContent = '▶ 百年星海演化';
-    state.playPos = Number(e.target.value); state.year = sliderToYear(state.playPos); updateTimelineStats();
-  });
-
-  tlPlayBtn.addEventListener('click', () => {
-    state.playing = !state.playing;
-    if (state.playing && state.playPos >= 995) { state.playPos = 0; tlSlider.value = '0'; state.year = sliderToYear(0); }
-    tlPlayBtn.textContent = state.playing ? '⏸ 暂停演化' : '▶ 百年星海演化';
-  });
-
-  document.getElementById('tl-all-btn').addEventListener('click', () => {
-    state.playing = false; tlPlayBtn.textContent = '▶ 百年星海演化';
-    state.playPos = 1000; tlSlider.value = '1000'; state.year = 2026; updateTimelineStats();
-  });
-
-  document.getElementById('btn-edges').addEventListener('click', e => { state.showEdges = !state.showEdges; e.target.textContent = state.showEdges ? '星网: 开' : '星网: 关'; });
-  document.getElementById('btn-labels').addEventListener('click', e => { state.showLabels = !state.showLabels; e.target.textContent = state.showLabels ? '标签: 开' : '标签: 关'; });
-  document.getElementById('btn-orbit').addEventListener('click', e => { state.autoOrbit = !state.autoOrbit; e.target.textContent = state.autoOrbit ? '自转: 开' : '自转: 关'; });
-  document.getElementById('btn-unborn').addEventListener('click', e => { state.hideUnborn = !state.hideUnborn; e.target.textContent = state.hideUnborn ? '未诞生: 隐藏' : '未诞生: 暗尘'; });
-
-  // Instant search across ALL 101,769 stars in memory (< 15ms!)
-  searchInput.addEventListener('input', e => {
-    const q = e.target.value.trim().toLowerCase();
-    if (!q) { searchDropdown.classList.add('hidden'); searchClear.classList.add('hidden'); return; }
-    searchClear.classList.remove('hidden');
-    if (!state.lookup) {
-      searchDropdown.innerHTML = `<div class="p-3 text-xs text-slate-400">正在加载十万级检索索引…</div>`;
-      searchDropdown.classList.remove('hidden');
-      return;
-    }
-
-    const hits = [];
-    for (let i = 0; i < state.lookup.length; i++) {
-      const r = state.lookup[i];
-      if (r[2].toLowerCase().includes(q)) {
-        hits.push({ i, r });
-        if (hits.length >= 24) break;
-      }
-    }
-
-    if (!hits.length) {
-      searchDropdown.innerHTML = `<div class="p-3 text-xs text-slate-400">101,769 颗星中未找到「${escapeHtml(q)}」</div>`;
-    } else {
-      searchDropdown.innerHTML = hits.map(({ i, r }) => `
-        <button data-idx="${i}" class="sr-star w-full text-left px-3 py-2 hover:bg-[var(--secondary)] flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="text-xs font-semibold truncate"><span class="font-mono text-cyan-400 mr-1">L${r[5]}</span>${escapeHtml(r[2])}</div>
-            <div class="text-xs text-slate-400 truncate">${formatYear(r[3])}${r[4] ? ` · ★${r[4].toLocaleString()}引` : ''}</div>
-          </div>
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r[6]}"></span>
-        </button>
-      `).join('');
-      searchDropdown.querySelectorAll('.sr-star').forEach(btn => {
-        btn.addEventListener('click', () => {
-          searchDropdown.classList.add('hidden');
-          selectStarByIndex(Number(btn.dataset.idx), true);
-        });
-      });
-    }
-    searchDropdown.classList.remove('hidden');
-  });
-
-  searchClear.addEventListener('click', () => { searchInput.value = ''; searchClear.classList.add('hidden'); searchDropdown.classList.add('hidden'); });
-  document.addEventListener('click', e => { if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) searchDropdown.classList.add('hidden'); });
-
-  // =========================================================================
-  // 11. BOOTSTRAP BINARY GPU LOAD
-  // =========================================================================
-  async function boot() {
-    try {
-      const [ptBuf, edgeBuf, anchorData, tlData] = await Promise.all([
-        fetch('data/galaxy-points.bin').then(r => r.arrayBuffer()),
-        fetch('data/galaxy-edges.bin').then(r => r.arrayBuffer()),
-        fetch('data/galaxy-anchors.json').then(r => r.json()),
-        fetch('data/timeline-index.json').then(r => r.json())
-      ]);
-
-      state.ptArray = new Float32Array(ptBuf);
-      state.count = state.ptArray.length / 9;
-      state.anchors = anchorData.anchors || [];
-      state.timelineIndex = tlData;
-
-      // Upload 101,769 stars straight to GPU VBO
-      ptVBO = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, ptVBO);
-      gl.bufferData(gl.ARRAY_BUFFER, state.ptArray, gl.STATIC_DRAW);
-
-      const edgeArr = new Float32Array(edgeBuf);
-      lineVertCount = edgeArr.length / 6;
-      lineVBO = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, lineVBO);
-      gl.bufferData(gl.ARRAY_BUFFER, edgeArr, gl.STATIC_DRAW);
-
-      hudStats.textContent = `同屏渲染 ${state.count.toLocaleString()} 颗星 · WebGL GPU`;
-      buildNebulaJumpBar();
-      updateTimelineStats();
-      bootOverlay.classList.add('hidden');
       requestAnimationFrame(render);
-
-      // Load full 101,769 lookup table asynchronously right after first GPU frame!
-      fetch('data/galaxy-lookup.json').then(r => r.json()).then(tbl => {
-        state.lookup = tbl;
-      });
-    } catch (err) {
-      bootMsg.textContent = `加载失败：${err.message}（请确认通过 tools/serve.ps1 打开）`;
-      console.error(err);
     }
-  }
 
-  boot();
-})();
-</script>
+    // -------------------------------------------------------------------------
+    // Pointer Controls (Orbit, True Camera-Plane Pan, Zoom, Pick, DblClick Fly)
+    // -------------------------------------------------------------------------
+    const ptr = { dragging: false, mode: 'orbit', sx: 0, sy: 0, lx: 0, ly: 0, moved: false, pointers: new Map(), pinch: null, lastHover: 0 };
+
+    hudCanvas.addEventListener('contextmenu', e => e.preventDefault());
+    hudCanvas.addEventListener('pointerdown', e => {
+      hudCanvas.setPointerCapture(e.pointerId);
+      ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      state.targetCam = null;
+      hoverCard.hide();
+      if (ptr.pointers.size === 1) {
+        ptr.dragging = true; ptr.moved = false;
+        ptr.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+        ptr.sx = ptr.lx = e.clientX; ptr.sy = ptr.ly = e.clientY;
+        state.vel.yaw = 0; state.vel.pitch = 0;
+        hudCanvas.classList.add('is-dragging');
+      } else if (ptr.pointers.size === 2) {
+        ptr.dragging = false;
+        const pts = [...ptr.pointers.values()];
+        ptr.pinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
+
+    hudCanvas.addEventListener('pointermove', e => {
+      if (ptr.pointers.has(e.pointerId)) ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptr.pointers.size === 2 && ptr.pinch) {
+        const pts = [...ptr.pointers.values()];
+        const nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        state.cam.dist = Math.max(28, Math.min(6200, state.cam.dist * (ptr.pinch / (nd || 1))));
+        ptr.pinch = nd; return;
+      }
+      if (ptr.dragging) {
+        const dx = e.clientX - ptr.lx, dy = e.clientY - ptr.ly;
+        ptr.lx = e.clientX; ptr.ly = e.clientY;
+        if (Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) > 5) ptr.moved = true;
+        if (ptr.mode === 'pan') {
+          // Exact 1:1 camera-plane panning along true camera right & up basis vectors
+          const ch = hudCanvas.clientHeight || 800;
+          const panSpeed = (2 * state.cam.dist * Math.tan(FOV / 2)) / ch;
+          const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+          const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+          const rx = cy, rz = -sy;
+          const ux = -sp * sy, uy = cp, uz = -sp * cy;
+          state.cam.tx += (-dx * rx + dy * ux) * panSpeed;
+          state.cam.ty += (dy * uy) * panSpeed;
+          state.cam.tz += (-dx * rz + dy * uz) * panSpeed;
+        } else {
+          const dyaw = -dx * 0.0052, dpitch = dy * 0.0046;
+          state.cam.yaw += dyaw;
+          state.cam.pitch = Math.max(-1.44, Math.min(1.44, state.cam.pitch + dpitch));
+          state.vel.yaw = dyaw * 0.38; state.vel.pitch = dpitch * 0.38;
+        }
+        return;
+      }
+
+      const now = performance.now();
+      if (now - ptr.lastHover > 55 && state.lookup) {
+        ptr.lastHover = now;
+        const rect = hudCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const idx = pickStarAt(mx, my, 13);
+        state.hoverIdx = idx;
+        hudCanvas.classList.toggle('is-pointing', idx >= 0);
+        if (idx >= 0) {
+          const r = state.lookup[idx]; // [id, parentId, name, year, citedBy, level, hex]
+          const facts = [formatYear(r[3])];
+          if (r[4]) facts.push(`被引 ${fmtN(r[4])}`);
+          hoverCard.show(r[0], {
+            color: r[6],
+            eyebrow: `L${r[5]} · 知识星点`,
+            title: r[2],
+            facts,
+            hintLeft: '单击查看摘要',
+            hint: '双击飞近 →'
+          }, { x: e.clientX, y: e.clientY, r: 10 });
+        } else {
+          hoverCard.hide();
+        }
+      }
+    });
+
+    hudCanvas.addEventListener('pointerleave', () => { state.hoverIdx = -1; hoverCard.hide(); });
+
+    hudCanvas.addEventListener('pointerup', e => {
+      ptr.pointers.delete(e.pointerId);
+      if (ptr.pointers.size < 2) ptr.pinch = null;
+      if (ptr.dragging) {
+        ptr.dragging = false;
+        hudCanvas.classList.remove('is-dragging');
+        if (!ptr.moved && e.button === 0) {
+          const rect = hudCanvas.getBoundingClientRect();
+          const idx = pickStarAt(e.clientX - rect.left, e.clientY - rect.top, 16);
+          if (idx >= 0) selectStarByIndex(idx, false, true);
+          else if (state.sheetOpen && state.sheetTab === 'detail') closeSheet();
+        }
+      }
+    });
+
+    hudCanvas.addEventListener('dblclick', e => {
+      const rect = hudCanvas.getBoundingClientRect();
+      const idx = pickStarAt(e.clientX - rect.left, e.clientY - rect.top, 18);
+      if (idx >= 0) selectStarByIndex(idx, true, true);
+    });
+
+    hudCanvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      state.targetCam = null;
+      const factor = e.deltaY > 0 ? 1.12 : 1 / 1.12;
+      state.cam.dist = Math.max(28, Math.min(6200, state.cam.dist * factor));
+    }, { passive: false });
+
+    window.addEventListener('keydown', e => {
+      if (palette.isOpen) return;
+      const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+      if (typing) return;
+      if (e.key === 'Escape' && state.sheetOpen) closeSheet();
+      else if (e.key === ' ') { e.preventDefault(); timeline.toggle(); }
+      else if (e.key === 'r' || e.key === 'R') flyOverview();
+    });
+
+    // -------------------------------------------------------------------------
+    // Bootstrap Binary GPU Assets + Deep-Link Support (?focus=<id>&year=<y>)
+    // -------------------------------------------------------------------------
+    async function boot() {
+      try {
+        const [ptBuf, edgeBuf, anchorData, tlData] = await Promise.all([
+          fetch('data/galaxy-points.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }),
+          fetch('data/galaxy-edges.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }),
+          fetch('data/galaxy-anchors.json').then(r => r.json()),
+          fetch('data/timeline-index.json').then(r => r.json())
+        ]);
+
+        state.ptArray = new Float32Array(ptBuf);
+        state.count = state.ptArray.length / 9;
+        state.anchors = anchorData.anchors || [];
+        state.anchors.forEach(a => state.anchorById.set(a.id, a));
+        state.timeline = tlData;
+
+        ptVBO = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, ptVBO);
+        gl.bufferData(gl.ARRAY_BUFFER, state.ptArray, gl.STATIC_DRAW);
+
+        const edgeArr = new Float32Array(edgeBuf);
+        lineVertCount = edgeArr.length / 6;
+        lineVBO = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, lineVBO);
+        gl.bufferData(gl.ARRAY_BUFFER, edgeArr, gl.STATIC_DRAW);
+
+        state.cam.dist = defaultOverviewDist();
+        heroMeta.innerHTML = `<span><b>${fmtN(state.count)}</b> 颗星同屏</span><span><b>12</b> 知识大陆</span>`;
+        document.getElementById('search-placeholder').textContent = `在 ${fmtN(state.count)} 颗知识星点中秒搜并飞跃…`;
+
+        // URL query deep-links (?focus=<id>&year=<y>)
+        const qs = new URLSearchParams(location.search);
+        const yrParam = Number(qs.get('year'));
+        if (!isNaN(yrParam) && qs.get('year')) {
+          state.year = Math.max(-50000, Math.min(2026, yrParam));
+          timeline.setPos(A.yearToSlider(state.year), true);
+          resetYearBtn.hidden = state.year >= 2026;
+        }
+        state.pendingFocusId = qs.get('focus') || null;
+
+        buildClusterNav();
+        timeline.render();
+        bootEl.classList.add('is-done');
+        setTimeout(() => { bootEl.hidden = true; }, 260);
+        requestAnimationFrame(render);
+
+        // Immediately fly if focus ID is already in anchors
+        if (state.pendingFocusId && state.anchorById.has(state.pendingFocusId)) {
+          const a = state.anchorById.get(state.pendingFocusId);
+          const dist = a.lv === 1 ? 640 : (a.lv === 2 ? 420 : (a.lv === 3 ? 210 : 110));
+          flyTo(a.x, a.y, a.z, dist);
+        }
+
+        // Load full 101,769 lookup asynchronously after first GPU frame
+        loadbar.classList.add('is-on');
+        fetch('data/galaxy-lookup.json').then(r => r.json()).then(tbl => {
+          state.lookup = tbl;
+          for (let i = 0; i < tbl.length; i++) state.idToIdx.set(tbl[i][0], i);
+          loadbar.classList.remove('is-on');
+          if (state.pendingFocusId && state.idToIdx.has(state.pendingFocusId)) {
+            selectStarByIndex(state.idToIdx.get(state.pendingFocusId), true, true);
+            state.pendingFocusId = null;
+          }
+        }).catch(() => loadbar.classList.remove('is-on'));
+      } catch (err) {
+        bootMsg.classList.add('err');
+        bootMsg.innerHTML = `加载星海数据失败（${escapeHtml(err.message)}）<br>请运行 <code>powershell -ExecutionPolicy Bypass -File tools/serve.ps1</code> 并打开 <code>http://localhost:8765/galaxy.html</code>`;
+        console.error(err);
+      }
+    }
+
+    boot();
+  })();
+  </script>
 </body>
 </html>

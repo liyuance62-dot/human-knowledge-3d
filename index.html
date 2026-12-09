@@ -1,1361 +1,1567 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>人类历史知识体系 · 3D 宇宙超级大地图（十万级架构）</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <title>知识星图 · 人类历史知识体系 3D 分层星域</title>
+  <link rel="stylesheet" href="assets/atlas.css" />
   <script src="data/bundle-fallback.js" onerror="void 0"></script>
-  <style>
-    * { box-sizing: border-box; }
-    html, body {
-      height: 100%; width: 100%; margin: 0; padding: 0; overflow: hidden;
-      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-    }
-    body.standalone-dark {
-      --background: #060914;
-      --card: #0e1426;
-      --foreground: #f1f5f9;
-      --muted-foreground: #94a3b8;
-      --border: #1e293b;
-      --primary: #3b82f6;
-      --primary-foreground: #ffffff;
-      --secondary: #1e293b;
-      --secondary-foreground: #e2e8f0;
-      --placeholder: #64748b;
-    }
-    body.standalone-light {
-      --background: #f1f5f9;
-      --card: #ffffff;
-      --foreground: #0f172a;
-      --muted-foreground: #475569;
-      --border: #cbd5e1;
-      --primary: #2563eb;
-      --primary-foreground: #ffffff;
-      --secondary: #e2e8f0;
-      --secondary-foreground: #1e293b;
-      --placeholder: #64748b;
-    }
-    canvas { touch-action: none; display: block; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-    .thin-scroll::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.35); border-radius: 9999px;
-    }
-    input[type="range"].tl-slider {
-      -webkit-appearance: none; appearance: none; height: 6px; border-radius: 9999px;
-      background: linear-gradient(90deg, #f59e0b 0%, #10b981 35%, #06b6d4 65%, #6366f1 100%);
-      outline: none;
-    }
-    input[type="range"].tl-slider::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
-      border-radius: 50%; background: #ffffff; border: 3px solid #3b82f6;
-      cursor: pointer; box-shadow: 0 0 10px rgba(59,130,246,0.7);
-    }
-  </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-full w-full select-none">
 
-  <!-- TOP HUD BAR -->
-  <header class="shrink-0 bg-[var(--card)]/90 backdrop-blur border-b border-[var(--border)] px-3 sm:px-4 py-2 z-30">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <!-- Title + Breadcrumb -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <button id="btn-home" title="返回 L1 宇宙全景" class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm shrink-0 hover:opacity-90">
-          3D
-        </button>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-sm sm:text-base truncate">人类历史知识体系 · 3D 宇宙大地图</h1>
-            <span id="hud-stats" class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] whitespace-nowrap">
-              加载中…
-            </span>
-          </div>
-          <div id="breadcrumb" class="flex items-center gap-1 text-xs text-[var(--muted-foreground)] overflow-x-auto no-scrollbar whitespace-nowrap mt-0.5"></div>
-        </div>
-      </div>
+<body>
+  <div id="loadbar" class="loadbar"></div>
 
-      <!-- Right Controls: Mode Switcher + Two-Tier Search + Toggles -->
-      <div class="flex items-center gap-1.5 w-full sm:w-auto">
-        <a href="galaxy.html" title="将全部 101,769 个节点一次性铺在同一张 WebGL 3D 星海地图中"
-          class="h-8 px-2.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-500 to-cyan-500 text-white hover:opacity-90 inline-flex items-center gap-1 shrink-0 whitespace-nowrap shadow">
-          🌌 十万星海全景
-        </a>
-        <div class="relative flex-1 sm:w-56 md:w-64">
-          <input id="search-input" type="text" placeholder="搜索学科/算法/论文 (回车深搜10万+库)…"
-            class="w-full h-8 pl-3 pr-7 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
-          <button id="search-clear" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">✕</button>
-          <div id="search-dropdown" class="hidden absolute left-0 right-0 top-9 max-h-96 overflow-y-auto thin-scroll bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl z-50 divide-y divide-[var(--border)]"></div>
-        </div>
-        <button id="btn-back" class="hidden h-8 px-2.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 shrink-0">
-          ⬅ 上一层
-        </button>
-        <button id="btn-links" class="h-8 px-2.5 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0">
-          连线: 开
-        </button>
-        <button id="btn-orbit" class="h-8 px-2.5 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0 hidden sm:inline-flex items-center">
-          自转: 开
-        </button>
-        <button id="btn-theme" title="切换亮/暗主题" class="hidden h-8 w-8 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)] shrink-0 items-center justify-center">
-          🌗
-        </button>
+  <!-- Full-bleed 3D celestial orrery stage -->
+  <main class="stage">
+    <canvas id="stage3d" class="hit" aria-label="人类知识体系 3D 星域画布"></canvas>
+  </main>
+  <div class="hero-scrim" aria-hidden="true"></div>
+
+  <!-- Floating 3-zone top bar -->
+  <header class="topbar">
+    <div class="zone-l">
+      <a href="#root" id="brand-home" class="brand" title="返回顶层知识星图">
+        <span id="brand-mark-slot"></span>
+        <span>
+          <span class="brand-name">知识星图</span>
+          <span class="brand-sub" style="display:block;margin-top:1px">KNOWLEDGE ATLAS</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="zone-c">
+      <button id="search-btn" type="button" class="search-trigger glass">
+        <span id="search-icon-slot"></span>
+        <span class="label" id="search-placeholder">搜索 101,769 个知识节点与论文…</span>
+        <span class="kbd">/</span>
+      </button>
+    </div>
+
+    <div class="zone-r">
+      <nav class="seg glass" aria-label="视图模式">
+        <a href="index.html" aria-current="page" id="mode-layers"></a>
+        <a href="galaxy.html" id="mode-galaxy"></a>
+      </nav>
+      <div class="toolbar glass" role="toolbar" aria-label="视图选项">
+        <button id="btn-links" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="关联星线"></button>
+        <button id="btn-orbit" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="缓慢自转"></button>
+        <button id="btn-reset" type="button" class="icon-btn opt-desktop" data-tip="重置视角 (R)"></button>
+        <button id="btn-help" type="button" class="icon-btn" aria-pressed="false" data-tip="交互与快捷键 (?)"></button>
       </div>
     </div>
   </header>
 
-  <!-- MAIN 3D STAGE + INSPECTOR -->
-  <main class="flex-1 relative overflow-hidden flex min-h-0">
-    <div class="relative flex-1 w-full h-full overflow-hidden">
-      <canvas id="stage3d" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+  <!-- Left contextual hero -->
+  <section class="hero" aria-live="polite">
+    <nav id="crumbs" class="crumbs" aria-label="层级路径" hidden></nav>
+    <div class="eyebrow" id="hero-eyebrow"></div>
+    <h1 class="hero-title" id="hero-title">人类知识星图</h1>
+    <div class="hero-meta" id="hero-meta"></div>
+    <p class="hero-summary" id="hero-summary"></p>
+    <div class="hero-note" id="hero-note" hidden></div>
+    <div class="hero-actions" id="hero-actions"></div>
+  </section>
 
-      <!-- Top-Left Current Level Floating Pill + 3D Orbital Pagination -->
-      <div class="absolute top-3 left-3 z-10 pointer-events-none flex flex-col gap-1.5 max-w-[82%] sm:max-w-lg">
-        <div class="pointer-events-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--card)]/88 backdrop-blur border border-[var(--border)] shadow-md text-xs">
-          <span id="level-badge" class="px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">L1</span>
-          <span id="level-title" class="font-semibold truncate">人类知识宇宙全景</span>
-          <span id="level-count" class="text-[var(--muted-foreground)] font-mono shrink-0"></span>
-        </div>
-
-        <!-- 3D Orbital Ring Pager (Auto-appears when current shard > 24 spheres) -->
-        <div id="orbital-pager" class="hidden pointer-events-auto inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--card)]/92 backdrop-blur border border-[var(--primary)]/50 shadow-lg text-xs">
-          <button id="page-prev" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] hover:opacity-85 disabled:opacity-35">◀ 上一星环</button>
-          <span id="page-info" class="font-mono font-semibold px-1">1 / 1</span>
-          <button id="page-next" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] hover:opacity-85 disabled:opacity-35">下一星环 ▶</button>
-          <div class="w-px h-4 bg-[var(--border)] mx-0.5"></div>
-          <button id="page-sort" class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)]">排序: 引用影响力</button>
-        </div>
+  <!-- Right inspection & directory sheet -->
+  <aside id="sheet" class="sheet" aria-label="节点详情与目录">
+    <div class="sheet-head">
+      <div class="sheet-tabs" role="tablist">
+        <button id="tab-detail" type="button" role="tab" aria-selected="true">详情</button>
+        <button id="tab-dir" type="button" role="tab" aria-selected="false">本层目录 <span class="count"
+            id="tab-dir-count"></span></button>
       </div>
+      <button id="sheet-close" type="button" class="icon-btn" aria-label="关闭面板"></button>
+    </div>
+    <div id="sheet-body" class="sheet-body thin-scroll"></div>
+    <div id="sheet-foot" class="sheet-foot"></div>
+  </aside>
 
-      <!-- Loading Toast -->
-      <div id="loading-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 px-4 py-2.5 rounded-xl bg-[var(--card)]/95 border border-[var(--primary)] shadow-2xl text-xs font-medium flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-[var(--primary)] animate-ping"></span>
-        <span id="loading-text">正在按需加载分片星系…</span>
-      </div>
+  <!-- Bottom scientific timeline instrument -->
+  <section id="timeline" class="timeline glass" aria-label="历史演化时间轴"></section>
 
-      <!-- Top-Right Quick Controls -->
-      <div class="hidden md:flex absolute top-3 right-3 z-10 items-center gap-1.5">
-        <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--card)]/88 backdrop-blur border border-[var(--border)] hover:bg-[var(--secondary)]">
-          重置视角
-        </button>
-        <button id="btn-hide-unborn" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--card)]/88 backdrop-blur border border-[var(--border)] hover:bg-[var(--secondary)]">
-          未诞生: 幽灵态
-        </button>
-      </div>
+  <!-- Boot splash -->
+  <div id="boot" class="boot">
+    <div id="boot-mark"></div>
+    <div id="boot-msg" class="msg">正在载入人类知识星图索引…</div>
+  </div>
 
-      <!-- BOTTOM NON-LINEAR HISTORICAL TIMELINE -->
-      <div class="absolute bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
-        <div class="pointer-events-auto w-full max-w-4xl bg-[var(--card)]/92 backdrop-blur-md border border-[var(--border)] rounded-2xl shadow-2xl px-3.5 py-2.5 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-              <button id="tl-play" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 whitespace-nowrap">
-                ▶ 演化播放
-              </button>
-              <div class="flex items-baseline gap-1.5">
-                <span class="text-[var(--muted-foreground)]">历史年代:</span>
-                <span id="tl-year-readout" class="font-mono font-bold text-sm text-[var(--foreground)]">2026 年（全景）</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-              <span id="tl-born-stats" class="font-mono text-[var(--muted-foreground)]"></span>
-              <button id="tl-all-btn" class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">
-                回到2026
-              </button>
+  <script src="assets/atlas-core.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const A = window.Atlas;
+      const { ICON, escapeHtml, fmtN, compactN, formatYear, formatYearShort, yearRange, rgba, mix, grade } = A;
+      const PAGE_SIZE = 24;
+
+      // -------------------------------------------------------------------------
+      // Mount static icons
+      // -------------------------------------------------------------------------
+      document.getElementById('brand-mark-slot').innerHTML = A.BRAND_MARK;
+      document.getElementById('boot-mark').innerHTML = A.BRAND_MARK;
+      document.getElementById('search-icon-slot').innerHTML = ICON.search;
+      document.getElementById('mode-layers').innerHTML = `${ICON.layers}<span class="seg-label">分层</span>`;
+      document.getElementById('mode-galaxy').innerHTML = `${ICON.galaxy}<span class="seg-label">星海</span>`;
+      document.getElementById('btn-links').innerHTML = ICON.links;
+      document.getElementById('btn-orbit').innerHTML = ICON.rotate;
+      document.getElementById('btn-reset').innerHTML = ICON.target;
+      document.getElementById('btn-help').innerHTML = ICON.help;
+      document.getElementById('sheet-close').innerHTML = ICON.close;
+
+      const loadbar = document.getElementById('loadbar');
+      const canvas = document.getElementById('stage3d');
+      const ctx = canvas.getContext('2d');
+      const crumbsEl = document.getElementById('crumbs');
+      const heroEyebrow = document.getElementById('hero-eyebrow');
+      const heroTitle = document.getElementById('hero-title');
+      const heroMeta = document.getElementById('hero-meta');
+      const heroSummary = document.getElementById('hero-summary');
+      const heroNote = document.getElementById('hero-note');
+      const heroActions = document.getElementById('hero-actions');
+      const sheetEl = document.getElementById('sheet');
+      const sheetBody = document.getElementById('sheet-body');
+      const sheetFoot = document.getElementById('sheet-foot');
+      const tabDetail = document.getElementById('tab-detail');
+      const tabDir = document.getElementById('tab-dir');
+      const tabDirCount = document.getElementById('tab-dir-count');
+      const modeGalaxyLink = document.getElementById('mode-galaxy');
+      const bootEl = document.getElementById('boot');
+      const bootMsg = document.getElementById('boot-msg');
+
+      // -------------------------------------------------------------------------
+      // Data Store (lazy shards + 2-tier search)
+      // -------------------------------------------------------------------------
+      const store = {
+        manifest: null,
+        timeline: null,
+        searchCore: null,
+        coreById: new Map(),
+        shardCache: new Map(),
+        chunkCache: new Map(),
+        nodes: new Map()
+      };
+
+      function setLoading(on) { loadbar.classList.toggle('is-on', on); }
+
+      async function fetchJson(relPath, fallbackKey) {
+        if (window.__ATLAS_FALLBACK__ && location.protocol === 'file:' && window.__ATLAS_FALLBACK__[fallbackKey]) {
+          return window.__ATLAS_FALLBACK__[fallbackKey];
+        }
+        const res = await fetch(relPath);
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${relPath}`);
+        return res.json();
+      }
+
+      async function loadShard(parentId) {
+        if (store.shardCache.has(parentId)) return store.shardCache.get(parentId);
+        setLoading(true);
+        try {
+          let shard = null;
+          if (window.__ATLAS_FALLBACK__?.shards && location.protocol === 'file:') {
+            shard = window.__ATLAS_FALLBACK__.shards[parentId] || null;
+          } else {
+            const res = await fetch(`data/shards/${parentId}.json`);
+            if (res.ok) shard = await res.json();
+          }
+          if (shard?.children) {
+            shard.children.forEach(c => store.nodes.set(c.id, c));
+            store.shardCache.set(parentId, shard);
+          }
+          return shard;
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function ensureSearchCore() {
+        if (store.searchCore) return store.searchCore;
+        try { store.searchCore = await fetchJson('data/search-core.json', 'searchIndex'); }
+        catch { store.searchCore = []; }
+        store.searchCore.forEach(it => store.coreById.set(it.id, it));
+        return store.searchCore;
+      }
+
+      async function loadChunk(ci) {
+        if (store.chunkCache.has(ci)) return store.chunkCache.get(ci);
+        const res = await fetch(`data/search-chunks/chunk-${String(ci).padStart(2, '0')}.json`);
+        if (!res.ok) return [];
+        const arr = await res.json();
+        store.chunkCache.set(ci, arr);
+        return arr;
+      }
+
+      function bucketIdx(year) {
+        const b = store.timeline?.buckets;
+        if (!b) return 0;
+        let idx = 0;
+        for (let i = 0; i < b.length; i++) { if (b[i] <= year) idx = i; else break; }
+        return idx;
+      }
+      function timelineCountFor(id, year) {
+        const arr = store.timeline?.byNode?.[id];
+        return arr ? arr[bucketIdx(year)] : null;
+      }
+      function globalBornCount(year) {
+        const g = store.timeline?.global;
+        return g ? g[bucketIdx(year)] : null;
+      }
+
+      // -------------------------------------------------------------------------
+      // Scene & UI State
+      // -------------------------------------------------------------------------
+      const state = {
+        path: [],
+        centerNode: null,
+        allChildren: [],
+        sortedChildren: [],
+        page: 0,
+        sortBy: 'cited',     // 'cited' | 'year' | 'size'
+        spheres: [],
+        selectedNode: null,
+        hoverId: null,
+        sheetOpen: false,
+        sheetTab: 'detail',  // 'detail' | 'dir'
+        dirQuery: '',
+        showLinks: true,
+        autoOrbit: true,
+        hideUnborn: false,
+        year: 2026,
+        cam: { yaw: 0.42, pitch: 0.30, dist: 960, panX: 0, panY: 0 },
+        targetCam: null,
+        vel: { yaw: 0, pitch: 0 },
+        viewShiftX: 0,
+        warp: 1,
+        ripples: []          // subtle pulse waves on selection / drill
+      };
+
+      // Two-layer parallax starfield
+      const BG_STARS = Array.from({ length: 320 }, (_, i) => {
+        const phi = Math.acos(1 - 2 * ((i + 0.5) / 320));
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+        const r = 1750 + (i % 9) * 165;
+        const tint = i % 7 === 0 ? '#f2d8a7' : (i % 5 === 0 ? '#c4d4ea' : '#ece8e1');
+        return {
+          x: r * Math.sin(phi) * Math.cos(theta),
+          y: r * Math.cos(phi),
+          z: r * Math.sin(phi) * Math.sin(theta),
+          size: 0.55 + (i % 4) * 0.32,
+          alpha: 0.14 + (i % 6) * 0.08,
+          phase: i * 1.13,
+          tint
+        };
+      });
+
+      function defaultCamDist(count, cw) {
+        const narrowBoost = cw && cw < 640 ? 1.42 : (cw && cw < 960 ? 1.16 : 1.0);
+        const base = count > 16 ? 1040 : (count > 10 ? 940 : 840);
+        return Math.round(base * narrowBoost);
+      }
+
+      function layoutSpheres(nodes, hasCore) {
+        const n = nodes.length;
+        if (!n) return [];
+        const golden = Math.PI * (3 - Math.sqrt(5));
+        const baseR = hasCore
+          ? (n <= 6 ? 255 : n <= 12 ? 315 : n <= 18 ? 360 : 405)
+          : 345;
+        return nodes.map((node, i) => {
+          // Arrange L1 cleanly in a gentle celestial tilted band + slight latitude variation
+          let x, y, z;
+          if (!hasCore && n === 12) {
+            const a = (i / n) * Math.PI * 2 + 0.35;
+            const ring = i % 2 === 0 ? baseR * 0.96 : baseR * 1.08;
+            const elev = (i % 3 - 1) * 95 + Math.sin(a * 2) * 32;
+            x = Math.cos(a) * ring;
+            y = elev;
+            z = Math.sin(a) * ring;
+          } else {
+            const yNorm = n === 1 ? 0 : 1 - (i / (n - 1)) * 2;
+            const yC = yNorm * 0.78;
+            const rRing = Math.sqrt(Math.max(0.08, 1 - yC * yC));
+            const theta = golden * i + (hasCore ? 0.52 : 0.2);
+            const jitter = baseR * (0.92 + ((i * 37) % 15) / 100);
+            x = Math.cos(theta) * rRing * jitter;
+            y = yC * jitter * 0.82;
+            z = Math.sin(theta) * rRing * jitter;
+          }
+
+          // Balanced visual radius: communicates volume gently without swallowing siblings
+          let r = node.level === 1 ? 26 : (node.hasChildren ? (node.level === 2 ? 22 : 18) : 13);
+          if (node.level === 1) {
+            r = 22 + Math.min(11, Math.log10((node.actualTotal || 1) + 1) * 2.1);
+          } else if (node.citedBy > 0) {
+            r = Math.max(10, Math.min(21, 9.5 + Math.log10(node.citedBy + 1) * 2.1));
+          } else if (node.actualTotal > 1) {
+            r = Math.max(14, Math.min(25, 13.5 + Math.log10(node.actualTotal + 1) * 2.2));
+          }
+          const moons = node.hasChildren ? Math.max(1, Math.min(4, Math.round(Math.log10((node.childCount || 1) + 2)))) : 0;
+          return {
+            node, x, y, z, baseR: r, moons,
+            phase: (i * 1.43) % (Math.PI * 2),
+            tilt: -0.28 + ((i % 5) - 2) * 0.08,
+            sx: 0, sy: 0, sr: r, depth: 0, visible: true
+          };
+        });
+      }
+
+      // -------------------------------------------------------------------------
+      // Sorting, Pagination, Drill-Down Navigation
+      // -------------------------------------------------------------------------
+      function sortList(raw) {
+        const list = [...raw];
+        const hasCitations = list.some(n => (n.citedBy || 0) > 0);
+        const hasSizes = list.some(n => (n.actualTotal || 0) > 1);
+        if (state.sortBy === 'cited' && hasCitations) {
+          list.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0) || (a.startYear ?? 9999) - (b.startYear ?? 9999));
+        } else if (state.sortBy === 'year') {
+          list.sort((a, b) => (a.startYear ?? 9999) - (b.startYear ?? 9999) || (b.citedBy || 0) - (a.citedBy || 0));
+        } else if (state.sortBy === 'size' && hasSizes) {
+          list.sort((a, b) => (b.actualTotal || 0) - (a.actualTotal || 0) || (a.startYear ?? 9999) - (b.startYear ?? 9999));
+        }
+        return list;
+      }
+
+      function applyPage(animate = true) {
+        state.sortedChildren = sortList(state.allChildren);
+        const totalPages = Math.max(1, Math.ceil(state.sortedChildren.length / PAGE_SIZE));
+        state.page = Math.max(0, Math.min(totalPages - 1, state.page));
+        const slice = state.sortedChildren.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
+        state.spheres = layoutSpheres(slice, !!state.centerNode);
+        if (animate) state.warp = 0.01;
+        renderHero();
+        if (state.sheetOpen && state.sheetTab === 'dir') renderDirectory();
+        timeline.render();
+        syncCrossLinks();
+      }
+
+      async function enterUniverse(parentNode, push = true, targetChildId = null) {
+        hoverCard.hide();
+        if (!parentNode) {
+          state.path = [];
+          state.centerNode = null;
+          state.allChildren = store.manifest.roots;
+          state.page = 0;
+          state.sortBy = 'default';
+          applyPage(true);
+          state.targetCam = { yaw: state.cam.yaw + 0.22, pitch: 0.30, dist: defaultCamDist(state.spheres.length, canvas.clientWidth), panX: 0, panY: 0 };
+          if (!targetChildId) closeSheet();
+          return;
+        }
+
+        const shard = await loadShard(parentNode.id);
+        if (!shard?.children?.length) {
+          selectNode(parentNode, true);
+          return;
+        }
+
+        if (push) {
+          const idx = state.path.findIndex(p => p.id === parentNode.id);
+          state.path = idx >= 0 ? state.path.slice(0, idx + 1) : [...state.path, parentNode];
+        }
+        state.centerNode = parentNode;
+        state.allChildren = shard.children;
+        const hasCitations = shard.children.some(n => (n.citedBy || 0) > 0);
+        state.sortBy = hasCitations ? 'cited' : 'default';
+        state.page = 0;
+
+        if (targetChildId) {
+          const sorted = sortList(shard.children);
+          const idx = sorted.findIndex(c => c.id === targetChildId);
+          if (idx >= 0) state.page = Math.floor(idx / PAGE_SIZE);
+        }
+
+        applyPage(true);
+        state.targetCam = {
+          yaw: state.cam.yaw + 0.32,
+          pitch: 0.24,
+          dist: defaultCamDist(state.spheres.length, canvas.clientWidth),
+          panX: 0,
+          panY: 0
+        };
+        if (!targetChildId) {
+          state.selectedNode = null;
+          if (state.sheetOpen && state.sheetTab === 'detail') closeSheet();
+          else if (state.sheetOpen && state.sheetTab === 'dir') renderDirectory();
+        }
+      }
+
+      async function goUp() {
+        if (!state.path.length) return;
+        if (state.path.length === 1) {
+          await enterUniverse(null, false);
+        } else {
+          state.path.pop();
+          await enterUniverse(state.path[state.path.length - 1], false);
+        }
+      }
+
+      async function jumpToPathIds(pathIds) {
+        if (!pathIds?.length) return;
+        state.path = [];
+        for (let i = 0; i < pathIds.length - 1; i++) {
+          const id = pathIds[i];
+          let node = store.nodes.get(id);
+          if (!node && i > 0) {
+            await loadShard(pathIds[i - 1]);
+            node = store.nodes.get(id);
+          }
+          if (node) state.path.push(node);
+        }
+        const targetId = pathIds[pathIds.length - 1];
+        if (!state.path.length) {
+          await enterUniverse(null, false, targetId);
+        } else {
+          await enterUniverse(state.path[state.path.length - 1], false, targetId);
+        }
+        const target = store.nodes.get(targetId);
+        if (target) {
+          focusSphereById(targetId);
+          selectNode(target, true);
+        }
+      }
+
+      async function focusNodeById(nodeId) {
+        if (!nodeId) return;
+        if (store.nodes.has(nodeId)) {
+          const n = store.nodes.get(nodeId);
+          if (n.level === 1) {
+            await enterUniverse(null, false, nodeId);
+            focusSphereById(nodeId);
+            selectNode(n, true);
+            return;
+          }
+        }
+        const core = await ensureSearchCore();
+        const cHit = store.coreById.get(nodeId);
+        if (cHit?.p) { await jumpToPathIds(cHit.p); return; }
+        // Fallback: scan chunks for deep L5/L6 node
+        const chunkCount = store.manifest?.searchChunkCount || 0;
+        setLoading(true);
+        try {
+          for (let ci = 0; ci < chunkCount; ci++) {
+            const ch = await loadChunk(ci);
+            const row = ch.find(r => r[0] === nodeId);
+            if (row) { await jumpToPathIds(row[5].split('/')); return; }
+          }
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function focusSphereById(id) {
+        const sp = state.spheres.find(s => s.node.id === id);
+        if (!sp) return;
+        const dist3 = Math.hypot(sp.x, sp.y, sp.z) || 1;
+        const yaw = Math.atan2(sp.x, sp.z);
+        const pitch = Math.max(-0.85, Math.min(0.85, Math.asin(sp.y / dist3)));
+        state.targetCam = {
+          yaw: -yaw,
+          pitch: pitch * 0.7 + 0.16,
+          dist: Math.min(state.cam.dist, defaultCamDist(state.spheres.length, canvas.clientWidth) * 0.88),
+          panX: 0,
+          panY: 0
+        };
+      }
+
+      // -------------------------------------------------------------------------
+      // Hero & Breadcrumbs
+      // -------------------------------------------------------------------------
+      function renderHero() {
+        const depth = state.path.length + 1;
+        const cur = state.centerNode;
+        const m = store.manifest;
+
+        // Breadcrumbs
+        if (state.path.length) {
+          crumbsEl.hidden = false;
+          const parts = [`<button type="button" data-bc="-1">全部星域</button>`];
+          state.path.forEach((p, idx) => {
+            parts.push(`<span class="sep">/</span>`);
+            if (idx === state.path.length - 1) {
+              parts.push(`<span style="color:var(--text-2)">${escapeHtml(p.name)}</span>`);
+            } else {
+              parts.push(`<button type="button" data-bc="${idx}">${escapeHtml(p.name)}</button>`);
+            }
+          });
+          crumbsEl.innerHTML = parts.join('');
+          crumbsEl.querySelectorAll('[data-bc]').forEach(b => b.addEventListener('click', async () => {
+            const idx = Number(b.dataset.bc);
+            if (idx < 0) await enterUniverse(null, false);
+            else { state.path = state.path.slice(0, idx + 1); await enterUniverse(state.path[idx], false); }
+          }));
+        } else {
+          crumbsEl.hidden = true;
+        }
+
+        if (!cur) {
+          heroEyebrow.innerHTML = `<span class="dot" style="background:var(--accent);color:var(--accent)"></span>L1 · 顶层知识大陆`;
+          heroTitle.textContent = '人类知识星图';
+          heroMeta.innerHTML = `<span><b>12</b> 个知识大陆</span><span><b>${fmtN(m.totalNodes)}</b> 条知识与文献</span><span>公元前 5 万年 — 2026</span>`;
+          heroSummary.textContent = '涵盖人类文明十二大知识谱系。单击星体查看详情，双击穿透进入下一层星域；底部时间轴可回放知识版图的历史演化。';
+          heroNote.hidden = false;
+          heroNote.innerHTML = `<b>数据提示</b> ·「计算、信息与人工智能」已实装 10.1 万条学术文献，其余大陆呈现核心学科骨架。`;
+        } else {
+          const c = grade(cur.color || '#8a8f98');
+          heroEyebrow.innerHTML = `<span class="dot" style="background:${c};color:${c}"></span>L${depth} · 子星域`;
+          heroTitle.textContent = cur.name;
+          const totalSub = cur.actualTotal ? cur.actualTotal - 1 : state.allChildren.length;
+          heroMeta.innerHTML = `<span><b>${fmtN(state.allChildren.length)}</b> 个直接分支</span>${totalSub > state.allChildren.length ? `<span><b>${fmtN(totalSub)}</b> 下级节点</span>` : ''}<span>${escapeHtml(cur.eraLabel || yearRange(cur.startYear, cur.endYear))}</span>`;
+          heroSummary.textContent = A.cleanSummary(cur.summary || '');
+          heroNote.hidden = true;
+        }
+
+        // Action chips + compact orbital pager
+        const total = state.sortedChildren.length;
+        const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        const startN = state.page * PAGE_SIZE + 1;
+        const endN = Math.min(total, (state.page + 1) * PAGE_SIZE);
+        const hasCitations = state.allChildren.some(n => (n.citedBy || 0) > 0);
+
+        let actHtml = '';
+        if (cur) {
+          actHtml += `<button type="button" class="chip-btn" id="act-up">${ICON.arrowUpLeft}返回上层</button>`;
+          actHtml += `<button type="button" class="chip-btn" id="act-core">${ICON.info}本域详情</button>`;
+        }
+        actHtml += `<button type="button" class="chip-btn" id="act-dir">${ICON.list}本层目录 <span class="count">${fmtN(total)}</span></button>`;
+
+        if (total > PAGE_SIZE) {
+          actHtml += `
+          <div class="pager" aria-label="星环分页">
+            <button type="button" id="pg-prev" ${state.page === 0 ? 'disabled' : ''} aria-label="上一星环">${ICON.chevL}</button>
+            <span class="range"><b>${startN}–${endN}</b> / ${fmtN(total)}</span>
+            <button type="button" id="pg-next" ${state.page >= totalPages - 1 ? 'disabled' : ''} aria-label="下一星环">${ICON.chevR}</button>
+          </div>`;
+        }
+        if (hasCitations && total > 1) {
+          actHtml += `<button type="button" class="chip-btn" id="act-sort">${ICON.sort}${state.sortBy === 'cited' ? '按被引' : '按年代'}</button>`;
+        }
+
+        heroActions.innerHTML = actHtml;
+        tabDirCount.textContent = fmtN(total);
+
+        heroActions.querySelector('#act-up')?.addEventListener('click', goUp);
+        heroActions.querySelector('#act-core')?.addEventListener('click', () => selectNode(cur, true));
+        heroActions.querySelector('#act-dir')?.addEventListener('click', () => openSheet('dir'));
+        heroActions.querySelector('#pg-prev')?.addEventListener('click', () => { if (state.page > 0) { state.page--; applyPage(true); } });
+        heroActions.querySelector('#pg-next')?.addEventListener('click', () => { state.page++; applyPage(true); });
+        heroActions.querySelector('#act-sort')?.addEventListener('click', () => {
+          state.sortBy = state.sortBy === 'cited' ? 'year' : 'cited';
+          state.page = 0;
+          applyPage(true);
+        });
+      }
+
+      // -------------------------------------------------------------------------
+      // Side Sheet (Detail + Directory)
+      // -------------------------------------------------------------------------
+      function openSheet(tab = 'detail') {
+        state.sheetOpen = true;
+        state.sheetTab = tab;
+        sheetEl.classList.add('is-open');
+        document.body.classList.add('sheet-open');
+        tabDetail.setAttribute('aria-selected', String(tab === 'detail'));
+        tabDir.setAttribute('aria-selected', String(tab === 'dir'));
+        if (tab === 'dir') {
+          renderDirectory();
+        } else if (state.selectedNode) {
+          renderNodeDetail(state.selectedNode);
+        } else if (state.centerNode) {
+          renderNodeDetail(state.centerNode);
+        } else {
+          sheetBody.innerHTML = `<div class="empty">点击任意星体查看详细概述、文献摘要与跨学科关联。</div>`;
+          sheetFoot.innerHTML = '';
+        }
+      }
+
+      function closeSheet() {
+        state.sheetOpen = false;
+        state.selectedNode = null;
+        sheetEl.classList.remove('is-open');
+        document.body.classList.remove('sheet-open');
+        syncCrossLinks();
+      }
+
+      function selectNode(node, showPanel = true) {
+        if (!node) return;
+        state.selectedNode = node;
+        state.ripples.push({ id: node.id, t: 0 });
+        if (showPanel) openSheet('detail');
+        syncCrossLinks();
+      }
+
+      function renderNodeDetail(node) {
+        const levelNames = ['', 'L1 · 顶层知识大陆', 'L2 · 一级学科', 'L3 · 二级分支', 'L4 · 专题与研究主题', 'L5 · 时代星团', 'L6 · 学术里程碑'];
+        A.renderDetail(sheetBody, node, {
+          eyebrow: `${levelNames[node.level] || 'L' + node.level}${node.civ ? ' · ' + node.civ : ''}`,
+          resolve: id => store.nodes.get(id) || store.coreById.get(id),
+          onCross: async cid => {
+            const core = await ensureSearchCore();
+            const found = store.coreById.get(cid) || core.find(x => x.id === cid);
+            if (found?.p) await jumpToPathIds(found.p);
+            else if (store.nodes.has(cid)) {
+              const n = store.nodes.get(cid);
+              if (n.level === 1) { await enterUniverse(null, false, cid); focusSphereById(cid); selectNode(n, true); }
+            }
+          },
+          devCommand: `node tools/expand-codex.mjs --node ${node.id} --count 12 --model gpt-5-mini`
+        });
+
+        const isCore = state.centerNode && state.centerNode.id === node.id;
+        const galaxyHref = `galaxy.html?focus=${encodeURIComponent(node.id)}&year=${state.year}`;
+        if (node.hasChildren && !isCore) {
+          sheetFoot.innerHTML = `
+          <button type="button" id="foot-drill" class="btn is-primary">进入此星域 ${ICON.enter}<span class="sub">${fmtN(node.childCount)} 分支</span></button>
+          <a href="${galaxyHref}" class="btn" title="在十万星海视图中定位此节点">${ICON.galaxy}星海定位</a>`;
+          sheetFoot.querySelector('#foot-drill').addEventListener('click', () => enterUniverse(node, true));
+        } else if (isCore && state.path.length) {
+          sheetFoot.innerHTML = `
+          <button type="button" id="foot-up" class="btn is-primary">${ICON.arrowUpLeft}返回上一层</button>
+          <a href="${galaxyHref}" class="btn">${ICON.galaxy}星海定位</a>`;
+          sheetFoot.querySelector('#foot-up').addEventListener('click', goUp);
+        } else {
+          const hasSrc = /^https?:\/\//i.test(node.sourceUrl || '');
+          sheetFoot.innerHTML = `
+          ${hasSrc ? `<a href="${escapeHtml(node.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="btn is-primary">${ICON.external}查看原文 / DOI</a>` : ''}
+          <a href="${galaxyHref}" class="btn ${hasSrc ? '' : 'is-primary'}">${ICON.galaxy}在十万星海中定位</a>`;
+        }
+      }
+
+      function renderDirectory() {
+        const list = state.sortedChildren;
+        const hasCitations = state.allChildren.some(n => (n.citedBy || 0) > 0);
+        const hasSizes = state.allChildren.some(n => (n.actualTotal || 0) > 1);
+        const q = state.dirQuery.trim().toLowerCase();
+
+        sheetFoot.innerHTML = '';
+        sheetBody.innerHTML = `
+        <div class="dir-tools">
+          <div class="field">${ICON.search}<input id="dir-filter" type="text" placeholder="筛选本层 ${fmtN(list.length)} 个节点…" value="${escapeHtml(state.dirQuery)}" /></div>
+          <div class="dir-sort">
+            <span id="dir-match-info"></span>
+            <div class="seg">
+              ${hasCitations ? `<button type="button" data-sort="cited" aria-pressed="${state.sortBy === 'cited'}">被引</button>` : ''}
+              ${!hasCitations && hasSizes ? `<button type="button" data-sort="size" aria-pressed="${state.sortBy === 'size'}">规模</button>` : ''}
+              <button type="button" data-sort="year" aria-pressed="${state.sortBy === 'year'}">年代</button>
+              <button type="button" data-sort="default" aria-pressed="${state.sortBy === 'default'}">默认</button>
             </div>
           </div>
-
-          <input id="tl-slider" type="range" min="0" max="1000" value="1000" class="tl-slider w-full" />
-          <div id="tl-stops" class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)] overflow-x-auto no-scrollbar"></div>
         </div>
-      </div>
-    </div>
+        <div class="dir-list" id="dir-rows"></div>`;
 
-    <!-- RIGHT INSPECTOR DRAWER -->
-    <aside id="inspector" class="hidden absolute sm:static inset-0 sm:inset-auto sm:w-[430px] lg:w-[460px] shrink-0 bg-[var(--card)] border-l border-[var(--border)] z-40 flex flex-col h-full shadow-2xl sm:shadow-none select-text">
-      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)] shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="insp-dot" class="w-3 h-3 rounded-full shrink-0"></span>
-          <span id="insp-level" class="text-xs font-mono font-semibold text-[var(--muted-foreground)] truncate"></span>
-        </div>
-        <button id="insp-close" class="px-2.5 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:bg-[var(--secondary)]">关闭 ✕</button>
-      </div>
-      <div id="insp-body" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-4 text-sm"></div>
-      <div id="insp-footer" class="p-3 border-t border-[var(--border)] shrink-0 space-y-2"></div>
-    </aside>
-  </main>
+        const filterInput = sheetBody.querySelector('#dir-filter');
+        const rowsEl = sheetBody.querySelector('#dir-rows');
+        const matchInfo = sheetBody.querySelector('#dir-match-info');
 
-<script>
-(() => {
-  const PAGE_SIZE = 24;
+        function drawRows() {
+          const kw = state.dirQuery.trim().toLowerCase();
+          const filtered = kw
+            ? list.map((n, idx) => ({ n, idx })).filter(({ n }) => `${n.name} ${n.en || ''} ${n.figures || ''}`.toLowerCase().includes(kw))
+            : list.map((n, idx) => ({ n, idx }));
 
-  // =========================================================================
-  // 0. STANDALONE THEME DETECTION
-  // =========================================================================
-  const hasHostTheme = getComputedStyle(document.documentElement).getPropertyValue('--background').trim() !== '';
-  const btnTheme = document.getElementById('btn-theme');
-  if (!hasHostTheme) {
-    document.body.classList.add('standalone-dark');
-    btnTheme.classList.remove('hidden');
-    btnTheme.classList.add('inline-flex');
-    btnTheme.addEventListener('click', () => {
-      const toLight = document.body.classList.contains('standalone-dark');
-      document.body.classList.toggle('standalone-dark', !toLight);
-      document.body.classList.toggle('standalone-light', toLight);
-      document.documentElement.classList.toggle('light', toLight);
-      readTheme();
-    });
-  }
-
-  // =========================================================================
-  // 1. NON-LINEAR HISTORICAL TIMELINE MAPPING
-  // =========================================================================
-  const TIMELINE_ANCHORS = [
-    { pos: 0,    year: -50000, label: '前5万年' },
-    { pos: 110,  year: -3000,  label: '前3000' },
-    { pos: 240,  year: -600,   label: '轴心时代' },
-    { pos: 370,  year: 0,      label: '公元元年' },
-    { pos: 500,  year: 1000,   label: '1000年' },
-    { pos: 630,  year: 1500,   label: '1500年' },
-    { pos: 740,  year: 1850,   label: '工业革命' },
-    { pos: 830,  year: 1950,   label: '图灵时代' },
-    { pos: 900,  year: 2000,   label: '2000年' },
-    { pos: 955,  year: 2017,   label: '2017' },
-    { pos: 1000, year: 2026,   label: '2026' }
-  ];
-
-  function sliderToYear(val) {
-    const v = Math.max(0, Math.min(1000, Number(val)));
-    for (let i = 0; i < TIMELINE_ANCHORS.length - 1; i++) {
-      const a = TIMELINE_ANCHORS[i], b = TIMELINE_ANCHORS[i + 1];
-      if (v >= a.pos && v <= b.pos) return Math.round(a.year + (b.year - a.year) * ((v - a.pos) / (b.pos - a.pos)));
-    }
-    return 2026;
-  }
-
-  function formatYear(y) {
-    if (y <= -10000) return `约公元前 ${Math.abs(Math.round(y / 1000) * 1000).toLocaleString()} 年`;
-    if (y < 0) return `公元前 ${Math.abs(y)} 年`;
-    if (y === 0) return `公元元年`;
-    return `公元 ${y} 年`;
-  }
-
-  const STATUS_META = {
-    active:     { label: '活跃主流', color: '#10b981', bg: 'rgba(16,185,129,0.16)' },
-    tradition:  { label: '传统延续', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
-    evolved:    { label: '历史演化', color: '#0ea5e9', bg: 'rgba(14,165,233,0.16)' },
-    superseded: { label: '已被替代/证伪', color: '#f43f5e', bg: 'rgba(244,63,94,0.16)' },
-    frontier:   { label: '21世纪前沿', color: '#8b5cf6', bg: 'rgba(139,92,246,0.16)' }
-  };
-
-  // =========================================================================
-  // 2. LAZY SHARD & TWO-TIER 100K SEARCH DATA LAYER
-  // =========================================================================
-  const dataStore = {
-    manifest: null,
-    timelineIndex: null,
-    searchCore: null,
-    deepChunkCache: new Map(),
-    shardCache: new Map(),
-    nodeLookup: new Map()
-  };
-
-  async function fetchJsonSmart(relPath, fallbackKey) {
-    if (window.__ATLAS_FALLBACK__ && location.protocol === 'file:') {
-      return window.__ATLAS_FALLBACK__[fallbackKey];
-    }
-    try {
-      const res = await fetch(relPath);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    } catch (e) {
-      if (window.__ATLAS_FALLBACK__ && window.__ATLAS_FALLBACK__[fallbackKey]) return window.__ATLAS_FALLBACK__[fallbackKey];
-      throw e;
-    }
-  }
-
-  async function loadShard(parentId) {
-    if (dataStore.shardCache.has(parentId)) return dataStore.shardCache.get(parentId);
-    let shard = null;
-    if (window.__ATLAS_FALLBACK__ && location.protocol === 'file:') {
-      shard = window.__ATLAS_FALLBACK__.shards[parentId] || null;
-    } else {
-      try {
-        const res = await fetch(`data/shards/${parentId}.json`);
-        if (res.ok) shard = await res.json();
-      } catch {}
-      if (!shard && window.__ATLAS_FALLBACK__?.shards) {
-        shard = window.__ATLAS_FALLBACK__.shards[parentId] || null;
-      }
-    }
-    if (shard && Array.isArray(shard.children)) {
-      shard.children.forEach(c => dataStore.nodeLookup.set(c.id, c));
-      dataStore.shardCache.set(parentId, shard);
-    }
-    return shard;
-  }
-
-  async function ensureSearchCore() {
-    if (dataStore.searchCore) return dataStore.searchCore;
-    try {
-      dataStore.searchCore = await fetchJsonSmart('data/search-core.json', 'searchIndex');
-    } catch {
-      dataStore.searchCore = await fetchJsonSmart('data/search-index.json', 'searchIndex');
-    }
-    return dataStore.searchCore || [];
-  }
-
-  async function loadDeepChunk(ci) {
-    if (dataStore.deepChunkCache.has(ci)) return dataStore.deepChunkCache.get(ci);
-    const fname = `data/search-chunks/chunk-${String(ci).padStart(2, '0')}.json`;
-    const res = await fetch(fname);
-    if (!res.ok) return [];
-    const arr = await res.json();
-    dataStore.deepChunkCache.set(ci, arr);
-    return arr;
-  }
-
-  function getTimelineBucketIndex(year) {
-    const ti = dataStore.timelineIndex;
-    if (!ti || !ti.buckets) return 0;
-    let idx = 0;
-    for (let i = 0; i < ti.buckets.length; i++) {
-      if (ti.buckets[i] <= year) idx = i; else break;
-    }
-    return idx;
-  }
-
-  function getTimelineCountForNode(nodeId, year) {
-    const ti = dataStore.timelineIndex;
-    if (!ti || !ti.byNode || !ti.byNode[nodeId]) return null;
-    return ti.byNode[nodeId][getTimelineBucketIndex(year)];
-  }
-
-  function getGlobalBornCount(year) {
-    const ti = dataStore.timelineIndex;
-    if (!ti || !ti.global) return null;
-    return ti.global[getTimelineBucketIndex(year)];
-  }
-
-  // =========================================================================
-  // 3. 3D SCENE STATE + ORBITAL RING PAGINATION
-  // =========================================================================
-  const state = {
-    path: [],
-    allCurrentChildren: [], // Full children array of current level
-    page: 0,
-    sortBy: 'cited',        // 'cited' | 'year'
-    spheres: [],            // Currently visible 3D spheres (<= 24!)
-    centerNode: null,
-    selectedId: null,
-    hoverId: null,
-    showLinks: true,
-    autoOrbit: true,
-    hideUnborn: false,
-    year: 2026,
-    playing: false,
-    playPos: 1000,
-    cam: { yaw: 0.45, pitch: 0.28, dist: 920, panX: 0, panY: 0 },
-    targetCam: null,
-    vel: { yaw: 0, pitch: 0 },
-    warpAnim: 0,
-    theme: { isLight: false }
-  };
-
-  const STARS = Array.from({ length: 240 }, (_, i) => {
-    const phi = Math.acos(1 - 2 * ((i + 0.5) / 240));
-    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    const r = 1600 + (i % 7) * 140;
-    return { x: r * Math.sin(phi) * Math.cos(theta), y: r * Math.cos(phi), z: r * Math.sin(phi) * Math.sin(theta), size: 0.8 + (i % 3) * 0.65, alpha: 0.25 + (i % 5) * 0.14 };
-  });
-
-  function layout3DSpheres(nodes, hasCenterCore) {
-    const n = nodes.length;
-    if (!n) return [];
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    const baseShellR = hasCenterCore
-      ? (n <= 6 ? 250 : n <= 12 ? 310 : n <= 18 ? 355 : 395)
-      : (n <= 12 ? 330 : 380);
-
-    return nodes.map((node, i) => {
-      const yNorm = n === 1 ? 0 : 1 - (i / (n - 1)) * 2;
-      const yClamped = yNorm * 0.82;
-      const rRing = Math.sqrt(Math.max(0.05, 1 - yClamped * yClamped));
-      const theta = goldenAngle * i + (hasCenterCore ? 0.5 : 0.2);
-      const shellJitter = baseShellR * (0.92 + ((i * 37) % 17) / 100);
-      const x = Math.cos(theta) * rRing * shellJitter;
-      const y = yClamped * shellJitter * 0.88;
-      const z = Math.sin(theta) * rRing * shellJitter;
-
-      let baseR = node.level === 1 ? 38 : (node.hasChildren ? (node.level === 2 ? 30 : 25) : 18);
-      if (node.citedBy > 0) {
-        baseR = Math.max(13, Math.min(28, 12 + Math.log10(node.citedBy + 1) * 3.1));
-      }
-      return { node, x, y, z, baseR, phase: (i * 1.37) % (Math.PI * 2), sx: 0, sy: 0, sr: baseR, depth: 0, visible: true };
-    });
-  }
-
-  // =========================================================================
-  // 4. DOM REFERENCES
-  // =========================================================================
-  const canvas = document.getElementById('stage3d');
-  const ctx = canvas.getContext('2d');
-  const hudStats = document.getElementById('hud-stats');
-  const breadcrumbEl = document.getElementById('breadcrumb');
-  const levelBadge = document.getElementById('level-badge');
-  const levelTitle = document.getElementById('level-title');
-  const levelCount = document.getElementById('level-count');
-  const orbitalPager = document.getElementById('orbital-pager');
-  const pagePrevBtn = document.getElementById('page-prev');
-  const pageNextBtn = document.getElementById('page-next');
-  const pageInfo = document.getElementById('page-info');
-  const pageSortBtn = document.getElementById('page-sort');
-  const btnBack = document.getElementById('btn-back');
-  const loadingToast = document.getElementById('loading-toast');
-  const loadingText = document.getElementById('loading-text');
-  const inspector = document.getElementById('inspector');
-  const inspDot = document.getElementById('insp-dot');
-  const inspLevel = document.getElementById('insp-level');
-  const inspBody = document.getElementById('insp-body');
-  const inspFooter = document.getElementById('insp-footer');
-  const tlSlider = document.getElementById('tl-slider');
-  const tlYearReadout = document.getElementById('tl-year-readout');
-  const tlBornStats = document.getElementById('tl-born-stats');
-  const tlPlayBtn = document.getElementById('tl-play');
-  const searchInput = document.getElementById('search-input');
-  const searchClear = document.getElementById('search-clear');
-  const searchDropdown = document.getElementById('search-dropdown');
-
-  function readTheme() {
-    const isLight = document.documentElement.classList.contains('light') || document.body.classList.contains('standalone-light');
-    const cs = getComputedStyle(document.body);
-    const get = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
-    state.theme = {
-      isLight,
-      bg: get('--background', isLight ? '#f1f5f9' : '#060914'),
-      card: get('--card', isLight ? '#ffffff' : '#0e1426'),
-      fg: get('--foreground', isLight ? '#0f172a' : '#f1f5f9'),
-      muted: get('--muted-foreground', isLight ? '#475569' : '#94a3b8'),
-      primary: get('--primary', '#3b82f6')
-    };
-  }
-  window.addEventListener('themechange', readTheme);
-
-  // =========================================================================
-  // 5. PAGINATED 3D SLICE & DRILL-DOWN NAVIGATION
-  // =========================================================================
-  function applyCurrentOrbitalPage(resetAnim = true) {
-    const list = [...state.allCurrentChildren];
-    const hasCitations = list.some(n => (n.citedBy || 0) > 0);
-    if (hasCitations) {
-      if (state.sortBy === 'cited') {
-        list.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0) || a.startYear - b.startYear);
-      } else {
-        list.sort((a, b) => a.startYear - b.startYear || (b.citedBy || 0) - (a.citedBy || 0));
-      }
-    }
-
-    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-    state.page = Math.max(0, Math.min(totalPages - 1, state.page));
-    const slice = list.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
-
-    state.spheres = layout3DSpheres(slice, !!state.centerNode);
-    if (resetAnim) state.warpAnim = 0.01;
-
-    // Update orbital pager UI
-    if (list.length > PAGE_SIZE) {
-      orbitalPager.classList.remove('hidden');
-      pageInfo.textContent = `星环 ${state.page + 1} / ${totalPages} (本环 ${slice.length} / 总 ${list.length.toLocaleString()})`;
-      pagePrevBtn.disabled = state.page === 0;
-      pageNextBtn.disabled = state.page >= totalPages - 1;
-      pageSortBtn.classList.toggle('hidden', !hasCitations);
-      pageSortBtn.textContent = state.sortBy === 'cited' ? '排序: 引用影响力' : '排序: 发表年代';
-    } else {
-      orbitalPager.classList.add('hidden');
-    }
-
-    updateNavigationHUD();
-  }
-
-  pagePrevBtn.addEventListener('click', () => { if (state.page > 0) { state.page--; applyCurrentOrbitalPage(true); } });
-  pageNextBtn.addEventListener('click', () => { state.page++; applyCurrentOrbitalPage(true); });
-  pageSortBtn.addEventListener('click', () => {
-    state.sortBy = state.sortBy === 'cited' ? 'year' : 'cited';
-    state.page = 0;
-    applyCurrentOrbitalPage(true);
-  });
-
-  async function enterUniverse(parentNode, pushToPath = true, targetChildId = null) {
-    if (!parentNode) {
-      state.path = [];
-      state.centerNode = null;
-      state.allCurrentChildren = dataStore.manifest.roots;
-      state.page = 0;
-      applyCurrentOrbitalPage(true);
-      state.targetCam = { yaw: state.cam.yaw + 0.25, pitch: 0.26, dist: 920, panX: 0, panY: 0 };
-      return;
-    }
-
-    loadingText.textContent = `正在按需加载「${parentNode.name}」分片星系…`;
-    loadingToast.classList.remove('hidden');
-    const shard = await loadShard(parentNode.id);
-    loadingToast.classList.add('hidden');
-
-    if (!shard || !shard.children || shard.children.length === 0) {
-      openInspector(parentNode);
-      return;
-    }
-
-    if (pushToPath) {
-      const idx = state.path.findIndex(p => p.id === parentNode.id);
-      if (idx >= 0) state.path = state.path.slice(0, idx + 1);
-      else state.path.push(parentNode);
-    }
-
-    state.centerNode = parentNode;
-    state.allCurrentChildren = shard.children;
-    state.selectedId = null;
-
-    // If jumping to a specific child via search, locate its exact orbital page!
-    state.page = 0;
-    if (targetChildId) {
-      const hasCitations = shard.children.some(n => (n.citedBy || 0) > 0);
-      const sorted = [...shard.children];
-      if (hasCitations && state.sortBy === 'cited') sorted.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0));
-      const idx = sorted.findIndex(c => c.id === targetChildId);
-      if (idx >= 0) state.page = Math.floor(idx / PAGE_SIZE);
-    }
-
-    applyCurrentOrbitalPage(true);
-    state.targetCam = {
-      yaw: state.cam.yaw + 0.35,
-      pitch: 0.24,
-      dist: state.spheres.length > 14 ? 980 : 840,
-      panX: 0,
-      panY: 0
-    };
-    if (!targetChildId) openInspector(parentNode);
-  }
-
-  async function jumpToPathIds(pathIds) {
-    if (!pathIds || !pathIds.length) return;
-    state.path = [];
-    for (let i = 0; i < pathIds.length - 1; i++) {
-      const id = pathIds[i];
-      let node = dataStore.nodeLookup.get(id);
-      if (!node && i > 0) {
-        await loadShard(pathIds[i - 1]);
-        node = dataStore.nodeLookup.get(id);
-      }
-      if (node) state.path.push(node);
-    }
-
-    const targetId = pathIds[pathIds.length - 1];
-    if (state.path.length === 0) {
-      await enterUniverse(null, false, targetId);
-    } else {
-      await enterUniverse(state.path[state.path.length - 1], false, targetId);
-    }
-
-    const targetNode = dataStore.nodeLookup.get(targetId);
-    if (targetNode) {
-      state.selectedId = targetId;
-      openInspector(targetNode);
-      const sp = state.spheres.find(s => s.node.id === targetId);
-      if (sp) {
-        const yaw = Math.atan2(sp.x, sp.z);
-        const pitch = Math.max(-0.9, Math.min(0.9, Math.asin(sp.y / (Math.hypot(sp.x, sp.y, sp.z) || 1))));
-        state.targetCam = { yaw: -yaw, pitch, dist: 740, panX: 0, panY: 0 };
-      }
-    }
-  }
-
-  function updateNavigationHUD() {
-    const depth = state.path.length + 1;
-    btnBack.classList.toggle('hidden', state.path.length === 0);
-
-    if (state.path.length === 0) {
-      levelBadge.textContent = 'L1 宇宙全景';
-      levelTitle.textContent = '人类历史 12 大知识大陆';
-      levelCount.textContent = `首屏渲染 ${state.spheres.length} 球`;
-    } else {
-      const cur = state.path[state.path.length - 1];
-      levelBadge.textContent = `L${depth} 子星系`;
-      levelTitle.textContent = `${cur.icon || '✦'} ${cur.name}`;
-      levelCount.textContent = `本层共 ${state.allCurrentChildren.length.toLocaleString()} 球`;
-    }
-
-    const crumbs = [`<button data-bc="-1" class="bc-btn hover:text-[var(--foreground)] ${state.path.length === 0 ? 'text-[var(--foreground)] font-semibold' : ''}">🌌 知识宇宙全景</button>`];
-    state.path.forEach((p, idx) => {
-      crumbs.push(`<span class="opacity-50">/</span>`);
-      crumbs.push(`<button data-bc="${idx}" class="bc-btn hover:text-[var(--foreground)] ${idx === state.path.length - 1 ? 'text-[var(--foreground)] font-semibold' : ''}">${p.name}</button>`);
-    });
-    breadcrumbEl.innerHTML = crumbs.join('');
-    breadcrumbEl.querySelectorAll('.bc-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const idx = Number(btn.dataset.bc);
-        if (idx < 0) { await enterUniverse(null, false); closeInspector(); }
-        else { state.path = state.path.slice(0, idx + 1); await enterUniverse(state.path[idx], false); }
-      });
-    });
-    updateTimelineStats();
-  }
-
-  // =========================================================================
-  // 6. INSPECTOR PANEL (Real Paper Abstract + OpenAlex/S2 Live Enricher)
-  // =========================================================================
-  const paperMetaCache = new Map();
-  let inspectorFetchSeq = 0;
-
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  function reconstructOpenAlexAbstract(inv) {
-    if (!inv || typeof inv !== 'object') return '';
-    const words = [];
-    for (const [word, positions] of Object.entries(inv)) {
-      if (!Array.isArray(positions)) continue;
-      for (const pos of positions) words[pos] = word;
-    }
-    return words.filter(Boolean).join(' ')
-      .replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  async function fetchPaperAbstractMeta(node) {
-    if (paperMetaCache.has(node.id)) return paperMetaCache.get(node.id);
-    const cacheKey = `hk3d_abs2_${node.id}`;
-    try {
-      const saved = sessionStorage.getItem(cacheKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        paperMetaCache.set(node.id, parsed);
-        return parsed;
-      }
-    } catch {}
-
-    const oaId = node.id.startsWith('oa-W') ? node.id.slice(3) : null;
-    const result = { abstract: node.abstract || '', tldr: '', venue: '', keywords: [], oaUrl: '' };
-
-    // 1. Free ($0) OpenAlex Singleton GET (supports browser CORS *)
-    if (oaId) {
-      try {
-        const url = `https://api.openalex.org/works/${oaId}?select=abstract_inverted_index,primary_location,keywords,open_access`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const d = await res.json();
-          const abs = reconstructOpenAlexAbstract(d.abstract_inverted_index);
-          if (abs) result.abstract = abs;
-          result.venue = d.primary_location?.source?.display_name || '';
-          result.keywords = (d.keywords || []).slice(0, 8).map(k => typeof k === 'string' ? k : (k?.display_name || '')).filter(Boolean);
-          result.oaUrl = d.open_access?.oa_url || d.primary_location?.pdf_url || '';
-        }
-      } catch {}
-    }
-
-    // 2. If abstract is missing or looks truncated (< 220 chars or ends with ...), enrich via Semantic Scholar / Crossref
-    const looksShort = !result.abstract || result.abstract.length < 220 || /(\.\.\.|…)$/.test(result.abstract);
-    if (looksShort && node.sourceUrl && node.sourceUrl.includes('doi.org/')) {
-      const doi = node.sourceUrl.split('doi.org/')[1].trim();
-      try {
-        const s2Url = `https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=abstract,tldr,venue,openAccessPdf`;
-        const res = await fetch(s2Url);
-        if (res.ok) {
-          const d = await res.json();
-          if (d.abstract && d.abstract.trim().length > result.abstract.length) result.abstract = d.abstract.trim();
-          if (d.tldr?.text) result.tldr = d.tldr.text.trim();
-          if (!result.venue && d.venue) result.venue = d.venue;
-          if (!result.oaUrl && d.openAccessPdf?.url) result.oaUrl = d.openAccessPdf.url;
-        }
-      } catch {}
-      if (!result.abstract || result.abstract.length < 220) {
-        try {
-          const crRes = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
-          if (crRes.ok) {
-            const cr = await crRes.json();
-            const rawAbs = (cr.message?.abstract || '')
-              .replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ')
-              .replace(/\s+/g, ' ')
-              .trim();
-            if (rawAbs.length > result.abstract.length) result.abstract = rawAbs;
+          matchInfo.textContent = kw ? `命中 ${fmtN(filtered.length)} / ${fmtN(list.length)}` : `共 ${fmtN(list.length)} 项`;
+          if (!filtered.length) {
+            rowsEl.innerHTML = `<div class="empty">本层没有匹配「${escapeHtml(state.dirQuery)}」的节点</div>`;
+            return;
           }
-        } catch {}
-      }
-    }
 
-    paperMetaCache.set(node.id, result);
-    try { sessionStorage.setItem(cacheKey, JSON.stringify(result)); } catch {}
-    return result;
-  }
-
-  function openInspector(node) {
-    if (!node) return;
-    state.selectedId = node.id;
-    const seq = ++inspectorFetchSeq;
-    const st = STATUS_META[node.status] || STATUS_META.active;
-    const isPaperNode = node.id.startsWith('oa-W');
-
-    inspDot.style.background = node.color || '#3b82f6';
-    inspLevel.textContent = `Level ${node.level} · ${node.civ} · ${node.eraLabel || formatYear(node.startYear)}`;
-
-    const citeBadge = node.citedBy
-      ? `<span class="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/35">★ 被引 ${node.citedBy.toLocaleString()} 次</span>`
-      : '';
-
-    const sourceLinkHtml = node.sourceUrl
-      ? `<a href="${node.sourceUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-cyan-400 hover:underline break-all">🔗 查看原始学术来源 / DOI ↗</a>`
-      : '';
-
-    const crossHtml = (node.crossLinks && node.crossLinks.length)
-      ? node.crossLinks.map(cid => {
-          const t = dataStore.nodeLookup.get(cid);
-          return `<button data-cid="${cid}" class="cross-btn px-2.5 py-1 rounded-full text-xs bg-cyan-500/10 border border-cyan-500/35 hover:bg-cyan-500/20">🔗 ${t ? t.name : cid}</button>`;
-        }).join('')
-      : `<span class="text-xs text-[var(--muted-foreground)]">所属同分支可从左侧星环漫游探索</span>`;
-
-    const codexCmd = `node tools/expand-codex.mjs --node ${node.id} --count 12 --model gpt-5-mini`;
-
-    inspBody.innerHTML = `
-      <div>
-        <h2 class="text-base sm:text-lg font-bold leading-snug break-words">${node.icon ? node.icon + ' ' : ''}${escapeHtml(node.name)}</h2>
-        ${node.en && node.en !== node.name ? `<div class="text-xs text-[var(--muted-foreground)] mt-0.5 break-words">${escapeHtml(node.en)}</div>` : ''}
-        <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
-          <span class="px-2 py-0.5 rounded-full text-xs font-medium" style="background:${st.bg};color:${st.color}">${st.label}</span>
-          <span class="px-2 py-0.5 rounded-full text-xs bg-[var(--background)] border border-[var(--border)]">
-            ${formatYear(node.startYear)} ~ ${node.endYear ? formatYear(node.endYear) : '至今'}
-          </span>
-          ${citeBadge}
-        </div>
-        <div id="insp-links-row" class="mt-2 flex flex-wrap items-center gap-3">${sourceLinkHtml}</div>
-      </div>
-
-      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[var(--muted-foreground)]">${isPaperNode ? '📄 文章摘要与核心简介' : '核心内容与学术定位'}</span>
-          <span id="insp-abs-status" class="text-xs text-cyan-400">${isPaperNode ? '加载摘要中…' : ''}</span>
-        </div>
-        <div id="insp-abstract-box" class="space-y-2">
-          <p class="text-xs sm:text-sm leading-relaxed break-words">${escapeHtml(node.summary || '真实 OpenAlex 计算机与人工智能高引成果节点')}</p>
-        </div>
-        <div id="insp-venue-kw" class="hidden pt-2 border-t border-[var(--border)]/60 space-y-1.5 text-xs"></div>
-      </div>
-
-      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
-        <div class="text-xs font-semibold text-[var(--muted-foreground)]">作者 / 代表人物 / 典籍</div>
-        <p class="text-xs leading-relaxed break-words">${escapeHtml(node.figures || '—')}</p>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-[var(--muted-foreground)]">已实装下级节点</div>
-          <div class="text-base font-bold font-mono mt-0.5">${(node.actualTotal ? node.actualTotal - 1 : (node.childCount || 0)).toLocaleString()}</div>
-        </div>
-        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-[var(--muted-foreground)]">直接子球数</div>
-          <div class="text-base font-bold font-mono mt-0.5">${(node.childCount || 0).toLocaleString()}</div>
-        </div>
-      </div>
-
-      <div class="space-y-1.5">
-        <div class="text-xs font-semibold text-cyan-500">跨学科演化关联</div>
-        <div class="flex flex-wrap gap-1.5">${crossHtml}</div>
-      </div>
-
-      <div class="p-3 rounded-xl bg-[var(--background)] border border-dashed border-[var(--border)] space-y-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-[var(--muted-foreground)]">🤖 用 Codex 轻量模型继续扩写/精译</span>
-          <button id="copy-codex-cmd" class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs hover:opacity-85">复制命令</button>
-        </div>
-        <code class="block text-xs font-mono break-all text-[var(--muted-foreground)] select-all">${codexCmd}</code>
-      </div>
-    `;
-
-    // Live-load real paper abstract directly into the summary card!
-    if (isPaperNode) {
-      fetchPaperAbstractMeta(node).then(meta => {
-        if (seq !== inspectorFetchSeq || state.selectedId !== node.id) return;
-        const absStatus = document.getElementById('insp-abs-status');
-        const absBox = document.getElementById('insp-abstract-box');
-        const venueKw = document.getElementById('insp-venue-kw');
-        const linksRow = document.getElementById('insp-links-row');
-
-        if (meta.abstract) {
-          if (absStatus) absStatus.textContent = '已同步论文摘要 ✓';
-          if (absBox) {
-            absBox.innerHTML = `
-              ${meta.tldr ? `<div class="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-xs leading-relaxed"><span class="font-semibold text-cyan-400">TL;DR: </span>${escapeHtml(meta.tldr)}</div>` : ''}
-              <p class="text-xs sm:text-sm leading-relaxed break-words text-[var(--foreground)]">${escapeHtml(meta.abstract)}</p>
-              <p class="text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]/50">${escapeHtml(node.summary || '')}</p>
-            `;
+          const totalPages = Math.ceil(list.length / PAGE_SIZE);
+          let html = '';
+          let lastRing = -1;
+          const limit = filtered.slice(0, 300);
+          limit.forEach(({ n, idx }) => {
+            const ring = Math.floor(idx / PAGE_SIZE);
+            if (!kw && totalPages > 1 && ring !== lastRing) {
+              lastRing = ring;
+              const isCur = ring === state.page;
+              html += `<div class="dir-page-h ${isCur ? 'is-current' : ''}">星环 ${ring + 1} · 第 ${ring * PAGE_SIZE + 1}–${Math.min(list.length, (ring + 1) * PAGE_SIZE)} 位${isCur ? '（当前展示）' : ''}</div>`;
+            }
+            const unborn = state.year < n.startYear;
+            const isSel = state.selectedNode?.id === n.id;
+            const sub = n.citedBy
+              ? `${formatYearShort(n.startYear)} · 被引 ${fmtN(n.citedBy)}`
+              : (n.hasChildren ? `${formatYearShort(n.startYear)} · ${compactN(n.actualTotal || n.childCount)} 节点` : formatYearShort(n.startYear));
+            html += `
+            <button type="button" class="dir-row ${isSel ? 'is-selected' : ''} ${unborn ? 'is-unborn' : ''}" data-id="${escapeHtml(n.id)}" data-ring="${ring}">
+              <span class="rank">${idx + 1}</span>
+              <span class="nm"><div>${escapeHtml(n.name)}</div><small>${escapeHtml(sub)}</small></span>
+              <span class="go">${n.hasChildren ? ICON.chevR : ''}</span>
+            </button>`;
+          });
+          if (filtered.length > 300) {
+            html += `<div class="empty">已显示前 300 条，请使用上方筛选框精确查找。</div>`;
           }
-        } else {
-          if (absStatus) absStatus.textContent = '开放源未收录正文摘要';
-        }
+          rowsEl.innerHTML = html;
 
-        if (venueKw && (meta.venue || (meta.keywords && meta.keywords.length))) {
-          venueKw.classList.remove('hidden');
-          venueKw.innerHTML = `
-            ${meta.venue ? `<div class="text-[var(--muted-foreground)]"><span class="font-semibold">期刊/会议：</span>${escapeHtml(meta.venue)}</div>` : ''}
-            ${meta.keywords?.length ? `<div class="flex flex-wrap gap-1">${meta.keywords.map(k => `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">${escapeHtml(k)}</span>`).join('')}</div>` : ''}
-          `;
-        }
-
-        if (linksRow && meta.oaUrl) {
-          linksRow.insertAdjacentHTML('beforeend', `<a href="${meta.oaUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-emerald-400 hover:underline">📑 开放获取 PDF ↗</a>`);
-        }
-      });
-    }
-
-    inspBody.querySelector('#copy-codex-cmd')?.addEventListener('click', async e => {
-      try {
-        await navigator.clipboard.writeText(codexCmd);
-        e.target.textContent = '已复制 ✓';
-        setTimeout(() => { e.target.textContent = '复制命令'; }, 1500);
-      } catch {}
-    });
-
-    inspBody.querySelectorAll('.cross-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const core = await ensureSearchCore();
-        const found = core.find(item => item.id === btn.dataset.cid);
-        if (found) await jumpToPathIds(found.p);
-      });
-    });
-
-    const isAlreadyCenter = state.centerNode && state.centerNode.id === node.id;
-    if (node.hasChildren && !isAlreadyCenter) {
-      inspFooter.innerHTML = `
-        <button id="insp-drill-btn" class="w-full py-2.5 px-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90">
-          🚀 进入「${node.name.slice(0, 22)}」子宇宙（${node.childCount.toLocaleString()} 个直接子球）
-        </button>
-      `;
-      inspFooter.querySelector('#insp-drill-btn').addEventListener('click', () => enterUniverse(node, true));
-    } else if (isAlreadyCenter && state.path.length > 0) {
-      inspFooter.innerHTML = `
-        <button id="insp-up-btn" class="w-full py-2 px-3 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:opacity-90">
-          ⬅ 离开此星系，返回上一层
-        </button>
-      `;
-      inspFooter.querySelector('#insp-up-btn').addEventListener('click', goUpOneLevel);
-    } else {
-      inspFooter.innerHTML = `<div class="text-xs text-center text-[var(--muted-foreground)]">底层知识节点 · 可点击上方 DOI 查看论文原文</div>`;
-    }
-
-    inspector.classList.remove('hidden');
-  }
-
-  function closeInspector() { state.selectedId = null; inspector.classList.add('hidden'); }
-  async function goUpOneLevel() {
-    if (state.path.length <= 1) { await enterUniverse(null, false); closeInspector(); }
-    else { state.path.pop(); await enterUniverse(state.path[state.path.length - 1], false); }
-  }
-
-  document.getElementById('insp-close').addEventListener('click', closeInspector);
-  document.getElementById('btn-back').addEventListener('click', goUpOneLevel);
-  document.getElementById('btn-home').addEventListener('click', async () => { await enterUniverse(null, false); closeInspector(); });
-
-  // =========================================================================
-  // 7. 3D PROJECTION & SHADED SPHERE RENDERER
-  // =========================================================================
-  function project3D(x, y, z, cw, ch) {
-    const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
-    const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
-    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
-    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-    const fov = Math.min(cw, ch) * 0.92;
-    const camZ = state.cam.dist + z2;
-    if (camZ <= 30) return null;
-    const persp = fov / camZ;
-    return { sx: cw / 2 + (x1 + state.cam.panX) * persp, sy: ch / 2 - (y2 + state.cam.panY) * persp, persp, depth: camZ };
-  }
-
-  function hexToRgb(hex) {
-    const h = (hex || '#3b82f6').replace('#', '');
-    return { r: parseInt(h.slice(0, 2), 16) || 59, g: parseInt(h.slice(2, 4), 16) || 130, b: parseInt(h.slice(4, 6), 16) || 246 };
-  }
-  function rgba(hex, a) { const c = hexToRgb(hex); return `rgba(${c.r},${c.g},${c.b},${a})`; }
-  function shadeColor(hex, f) {
-    const c = hexToRgb(hex), cl = v => Math.max(0, Math.min(255, Math.round(v)));
-    if (f > 1) { const t = f - 1; return `rgb(${cl(c.r + (255 - c.r) * t)},${cl(c.g + (255 - c.g) * t)},${cl(c.b + (255 - c.b) * t)})`; }
-    return `rgb(${cl(c.r * f)},${cl(c.g * f)},${cl(c.b * f)})`;
-  }
-
-  function draw3DSphere(ctx, sx, sy, sr, color, opts) {
-    const { isUnborn, isSuperseded, isSelected, isHover, hasRing, isCore, pulse } = opts;
-    ctx.save();
-    if (isUnborn) ctx.globalAlpha = 0.14;
-
-    if (!isUnborn && (isSelected || isHover || isCore || pulse > 0)) {
-      const gr = sr * (isCore ? 2.1 : (isSelected ? 2.0 : 1.65) + pulse * 0.3);
-      const glow = ctx.createRadialGradient(sx, sy, sr * 0.3, sx, sy, gr);
-      glow.addColorStop(0, rgba(isSuperseded ? '#f43f5e' : color, 0.38));
-      glow.addColorStop(1, rgba(color, 0));
-      ctx.beginPath(); ctx.arc(sx, sy, gr, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
-    }
-
-    if (hasRing && !isUnborn) {
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate(-0.32);
-      ctx.beginPath(); ctx.ellipse(0, 0, sr * 1.52, sr * 0.44, 0, Math.PI, Math.PI * 2);
-      ctx.strokeStyle = rgba(color, isHover || isSelected ? 0.85 : 0.48);
-      ctx.lineWidth = isHover || isSelected ? 2.2 : 1.4; ctx.stroke(); ctx.restore();
-    }
-
-    if (isUnborn) {
-      ctx.beginPath(); ctx.arc(sx, sy, sr * 0.65, 0, Math.PI * 2);
-      ctx.setLineDash([3, 3]); ctx.strokeStyle = color; ctx.lineWidth = 1.3; ctx.stroke(); ctx.setLineDash([]);
-    } else if (isSuperseded) {
-      const grad = ctx.createRadialGradient(sx - sr * 0.32, sy - sr * 0.32, sr * 0.1, sx, sy, sr);
-      grad.addColorStop(0, '#fda4af'); grad.addColorStop(0.55, '#e11d48'); grad.addColorStop(1, '#4c0519');
-      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.globalAlpha = 0.68; ctx.fill();
-      ctx.setLineDash([4, 3]); ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
-    } else {
-      const grad = ctx.createRadialGradient(sx - sr * 0.34, sy - sr * 0.34, sr * 0.08, sx, sy, sr);
-      grad.addColorStop(0, shadeColor(color, 1.75)); grad.addColorStop(0.35, color); grad.addColorStop(0.82, shadeColor(color, 0.46)); grad.addColorStop(1, shadeColor(color, 0.22));
-      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
-      ctx.strokeStyle = isSelected ? '#ffffff' : rgba(shadeColor(color, 1.6), 0.55); ctx.lineWidth = isSelected ? 2.2 : 1; ctx.stroke();
-    }
-
-    if (hasRing && !isUnborn) {
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate(-0.32);
-      ctx.beginPath(); ctx.ellipse(0, 0, sr * 1.52, sr * 0.44, 0, 0, Math.PI);
-      ctx.strokeStyle = rgba(color, isHover || isSelected ? 0.95 : 0.62);
-      ctx.lineWidth = isHover || isSelected ? 2.4 : 1.5; ctx.stroke(); ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  let lastTime = performance.now();
-  function renderFrame(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-
-    if (state.playing) {
-      state.playPos += dt * 45;
-      if (state.playPos >= 1000) { state.playPos = 1000; state.playing = false; tlPlayBtn.textContent = '▶ 演化播放'; }
-      tlSlider.value = String(Math.round(state.playPos));
-      state.year = sliderToYear(state.playPos);
-      updateTimelineStats();
-    }
-
-    if (state.targetCam) {
-      const k = 1 - Math.pow(0.001, dt);
-      state.cam.yaw += (state.targetCam.yaw - state.cam.yaw) * k;
-      state.cam.pitch += (state.targetCam.pitch - state.cam.pitch) * k;
-      state.cam.dist += (state.targetCam.dist - state.cam.dist) * k;
-      state.cam.panX += (state.targetCam.panX - state.cam.panX) * k;
-      state.cam.panY += (state.targetCam.panY - state.cam.panY) * k;
-      if (Math.abs(state.targetCam.yaw - state.cam.yaw) < 0.002 && Math.abs(state.targetCam.dist - state.cam.dist) < 1) state.targetCam = null;
-    } else if (!pointerState.dragging) {
-      state.cam.yaw += state.vel.yaw;
-      state.cam.pitch = Math.max(-1.42, Math.min(1.42, state.cam.pitch + state.vel.pitch));
-      state.vel.yaw *= 0.92; state.vel.pitch *= 0.92;
-      if (state.autoOrbit && !state.hoverId && Math.abs(state.vel.yaw) < 0.0004) state.cam.yaw += dt * 0.10;
-    }
-
-    if (state.warpAnim > 0 && state.warpAnim < 1) state.warpAnim = Math.min(1, state.warpAnim + dt * 2.6);
-    const expandEase = state.warpAnim > 0 ? (1 - Math.pow(1 - state.warpAnim, 3)) : 1;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = canvas.clientWidth, ch = canvas.clientHeight;
-    if (cw && ch) {
-      if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
-        canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const T = state.theme;
-
-      const bgGrad = ctx.createRadialGradient(cw / 2, ch / 2, 40, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
-      if (T.isLight) { bgGrad.addColorStop(0, '#ffffff'); bgGrad.addColorStop(1, '#e2e8f0'); }
-      else { bgGrad.addColorStop(0, '#0f172f'); bgGrad.addColorStop(0.55, '#080d1d'); bgGrad.addColorStop(1, '#04060e'); }
-      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, cw, ch);
-
-      STARS.forEach(st => {
-        const p = project3D(st.x, st.y, st.z, cw, ch);
-        if (!p || p.sx < 0 || p.sx > cw || p.sy < 0 || p.sy > ch) return;
-        ctx.fillStyle = T.isLight ? `rgba(100,116,139,${st.alpha * 0.55})` : `rgba(226,232,240,${st.alpha})`;
-        ctx.beginPath(); ctx.arc(p.sx, p.sy, st.size, 0, Math.PI * 2); ctx.fill();
-      });
-
-      (state.centerNode ? [250, 385] : [335, 450]).forEach((rad, ri) => {
-        ctx.beginPath(); let started = false;
-        for (let i = 0; i <= 72; i++) {
-          const a = (i / 72) * Math.PI * 2;
-          const p = project3D(Math.cos(a) * rad, ri === 1 ? Math.sin(a * 2) * 35 : 0, Math.sin(a) * rad, cw, ch);
-          if (!p) { started = false; continue; }
-          if (!started) { ctx.moveTo(p.sx, p.sy); started = true; } else ctx.lineTo(p.sx, p.sy);
-        }
-        ctx.strokeStyle = T.isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.11)'; ctx.lineWidth = 1; ctx.stroke();
-      });
-
-      const renderItems = [];
-      let centerProj = null;
-      if (state.centerNode) {
-        centerProj = project3D(0, 0, 0, cw, ch);
-        if (centerProj) {
-          renderItems.push({
-            isCore: true, node: state.centerNode, sx: centerProj.sx, sy: centerProj.sy,
-            sr: Math.max(18, 42 * centerProj.persp * expandEase), depth: centerProj.depth,
-            isUnborn: state.year < state.centerNode.startYear,
-            isSuperseded: state.centerNode.endYear !== null && state.year > state.centerNode.endYear
+          rowsEl.querySelectorAll('.dir-row').forEach(btn => {
+            const id = btn.dataset.id;
+            const ring = Number(btn.dataset.ring);
+            btn.addEventListener('mouseenter', () => { state.hoverId = id; });
+            btn.addEventListener('mouseleave', () => { if (state.hoverId === id) state.hoverId = null; });
+            btn.addEventListener('click', () => {
+              const node = store.nodes.get(id);
+              if (!node) return;
+              if (ring !== state.page) { state.page = ring; applyPage(true); }
+              focusSphereById(id);
+              selectNode(node, true);
+            });
+            btn.addEventListener('dblclick', () => {
+              const node = store.nodes.get(id);
+              if (node?.hasChildren) enterUniverse(node, true);
+            });
           });
         }
+
+        drawRows();
+        filterInput.addEventListener('input', e => { state.dirQuery = e.target.value; drawRows(); });
+        sheetBody.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => {
+          state.sortBy = b.dataset.sort;
+          state.page = 0;
+          applyPage(true);
+        }));
       }
 
-      const spMap = new Map();
-      state.spheres.forEach(sp => {
-        const p = project3D(sp.x * expandEase, (sp.y + Math.sin(now * 0.0011 + sp.phase) * 5) * expandEase, sp.z * expandEase, cw, ch);
-        if (!p) { sp.visible = false; return; }
-        const isUnborn = state.year < sp.node.startYear;
-        if (isUnborn && state.hideUnborn) { sp.visible = false; return; }
-        const isSuperseded = sp.node.endYear !== null && state.year > sp.node.endYear;
-        const tlCnt = getTimelineCountForNode(sp.node.id, state.year);
-        const growthBoost = tlCnt !== null ? (0.68 + Math.min(0.88, Math.log10(tlCnt + 1) * 0.19)) : (isUnborn ? 0.65 : 1);
-        const sr = Math.max(7, sp.baseR * growthBoost * p.persp * expandEase);
-        const span = Math.max(25, Math.abs(sp.node.startYear) * 0.08);
-        const pulse = (!isUnborn && Math.abs(state.year - sp.node.startYear) < span) ? (0.5 + 0.5 * Math.sin(now * 0.008)) : 0;
+      tabDetail.addEventListener('click', () => openSheet('detail'));
+      tabDir.addEventListener('click', () => openSheet('dir'));
+      document.getElementById('sheet-close').addEventListener('click', closeSheet);
 
-        sp.sx = p.sx; sp.sy = p.sy; sp.sr = sr; sp.depth = p.depth; sp.visible = true;
-        spMap.set(sp.node.id, sp);
-        renderItems.push({ isCore: false, sp, node: sp.node, sx: p.sx, sy: p.sy, sr, depth: p.depth, isUnborn, isSuperseded, pulse, tlCnt });
+      function syncCrossLinks() {
+        const targetId = state.selectedNode?.id || state.centerNode?.id || '';
+        const params = new URLSearchParams();
+        if (targetId) params.set('focus', targetId);
+        if (state.year < 2026) params.set('year', String(state.year));
+        const qs = params.toString();
+        modeGalaxyLink.href = qs ? `galaxy.html?${qs}` : 'galaxy.html';
+      }
+
+      // -------------------------------------------------------------------------
+      // HoverCard, Timeline, Palette, HelpPopover
+      // -------------------------------------------------------------------------
+      const hoverCard = new A.HoverCard();
+
+      const timeline = new A.Timeline(document.getElementById('timeline'), {
+        onChange: y => { state.year = y; resetYearBtn.hidden = y >= 2026; syncCrossLinks(); },
+        series: () => {
+          if (!store.timeline) return null;
+          if (state.centerNode && store.timeline.byNode?.[state.centerNode.id]) {
+            return { buckets: store.timeline.buckets, values: store.timeline.byNode[state.centerNode.id] };
+          }
+          return store.timeline;
+        },
+        bornCount: y => {
+          if (state.centerNode) {
+            const c = timelineCountFor(state.centerNode.id, y);
+            if (c != null) return c;
+          }
+          return globalBornCount(y);
+        },
+        total: () => {
+          if (state.centerNode && store.timeline?.byNode?.[state.centerNode.id]) {
+            const arr = store.timeline.byNode[state.centerNode.id];
+            return arr[arr.length - 1];
+          }
+          return store.manifest?.totalNodes || 0;
+        },
+        extra: y => {
+          if (!state.spheres.length) return '';
+          const born = state.spheres.filter(s => s.node.startYear <= y).length;
+          return `本环 ${born}/${state.spheres.length}`;
+        }
       });
 
-      if (state.showLinks) {
-        if (centerProj) {
-          renderItems.forEach(it => {
-            if (it.isCore || it.isUnborn) return;
-            const hl = state.hoverId === it.node.id || state.selectedId === it.node.id;
-            ctx.beginPath(); ctx.moveTo(centerProj.sx, centerProj.sy); ctx.lineTo(it.sx, it.sy);
-            ctx.strokeStyle = rgba(it.node.color || '#3b82f6', hl ? 0.72 : 0.18);
-            ctx.lineWidth = hl ? 2.0 : 1.0; ctx.stroke();
-          });
-        }
-        const drawnPairs = new Set();
-        renderItems.forEach(it => {
-          if (it.isCore || it.isUnborn || !it.node.crossLinks) return;
-          it.node.crossLinks.forEach(cid => {
-            const target = spMap.get(cid);
-            if (!target || !target.visible || state.year < target.node.startYear) return;
-            const key = it.node.id < cid ? `${it.node.id}|${cid}` : `${cid}|${it.node.id}`;
-            if (drawnPairs.has(key)) return; drawnPairs.add(key);
-            const hl = state.hoverId === it.node.id || state.hoverId === cid || state.selectedId === it.node.id || state.selectedId === cid;
-            ctx.beginPath(); ctx.moveTo(it.sx, it.sy);
-            ctx.quadraticCurveTo((it.sx + target.sx) / 2, (it.sy + target.sy) / 2 - 38, target.sx, target.sy);
-            ctx.strokeStyle = hl ? '#38bdf8' : (T.isLight ? 'rgba(59,130,246,0.20)' : 'rgba(148,163,184,0.20)');
-            ctx.lineWidth = hl ? 2.2 : 1.1; ctx.stroke();
-          });
-        });
+      const ghostBtn = document.createElement('button');
+      ghostBtn.type = 'button';
+      ghostBtn.className = 'mini-btn';
+      ghostBtn.setAttribute('aria-pressed', 'false');
+      ghostBtn.innerHTML = `${ICON.ghost}<span>隐藏未诞生</span>`;
+      ghostBtn.addEventListener('click', () => {
+        state.hideUnborn = !state.hideUnborn;
+        ghostBtn.setAttribute('aria-pressed', String(state.hideUnborn));
+      });
+      timeline.addOption(ghostBtn);
+
+      const resetYearBtn = document.createElement('button');
+      resetYearBtn.type = 'button';
+      resetYearBtn.className = 'mini-btn';
+      resetYearBtn.hidden = true;
+      resetYearBtn.textContent = '回到 2026';
+      resetYearBtn.addEventListener('click', () => { timeline.stop(); timeline.setPos(1000); });
+      timeline.addOption(resetYearBtn);
+
+      // Unified Command Palette
+      const palette = new A.Palette({
+        placeholder: '搜索学科、理论、人物或 10 万+ 学术论文…',
+        suggestions: ['Transformer', 'ResNet', '斗拱', '图灵机', '相对论', '量子计算', '营造法式', 'Attention'],
+        status: () => store.manifest ? `覆盖 ${fmtN(store.manifest.totalNodes)} 个知识节点` : '',
+        providers: [
+          {
+            id: 'core',
+            title: '核心知识体系 (L1–L4)',
+            sync: q => {
+              if (!store.searchCore) return [];
+              const ql = q.toLowerCase();
+              const scored = [];
+              for (const it of store.searchCore) {
+                const nameL = (it.n || '').toLowerCase();
+                const enL = (it.en || '').toLowerCase();
+                const hay = `${nameL} ${enL} ${(it.f || '').toLowerCase()} ${(it.c || '').toLowerCase()}`;
+                if (!hay.includes(ql)) continue;
+                let score = 0;
+                if (nameL === ql || enL === ql) score += 100;
+                else if (nameL.startsWith(ql) || enL.startsWith(ql)) score += 60;
+                else if (nameL.includes(ql) || enL.includes(ql)) score += 30;
+                else score += 10;
+                score += (6 - (it.lv || 4)) * 5;
+                scored.push({ it, score });
+              }
+              scored.sort((a, b) => b.score - a.score);
+              return scored.slice(0, 10).map(({ it }) => ({
+                key: it.id,
+                title: it.n,
+                sub: [it.en && it.en !== it.n ? it.en : '', it.f || ''].filter(Boolean).join(' · '),
+                meta: `L${it.lv} · ${formatYearShort(it.y)}`,
+                color: grade(store.nodes.get(it.r)?.color || '#8a8f98'),
+                path: it.p
+              }));
+            }
+          },
+          {
+            id: 'deep',
+            title: '深度学术与文献库 (L5–L6)',
+            debounce: 200,
+            async: async (q, { alive, emit, progress }) => {
+              const count = store.manifest?.searchChunkCount || 0;
+              if (!count) return;
+              const ql = q.toLowerCase();
+              const hits = [];
+              for (let ci = 0; ci < count; ci++) {
+                if (!alive()) return;
+                progress((ci + 1) / count);
+                const chunk = await loadChunk(ci);
+                if (!alive()) return;
+                for (let i = 0; i < chunk.length; i++) {
+                  const r = chunk[i]; // [id, name, year, citedBy, figures, pathJoined]
+                  if (r[1].toLowerCase().includes(ql) || (r[4] && r[4].toLowerCase().includes(ql))) {
+                    hits.push(r);
+                    if (hits.length >= 24) break;
+                  }
+                }
+                if (hits.length) {
+                  emit(hits.slice(0, 20).map(r => ({
+                    key: r[0],
+                    title: r[1],
+                    sub: r[4] || '',
+                    meta: `${r[2]} · ★${compactN(r[3])}`,
+                    color: grade('#6366f1'),
+                    path: r[5].split('/')
+                  })));
+                }
+                if (hits.length >= 24) break;
+              }
+            }
+          }
+        ],
+        onPick: it => { if (it.path) jumpToPathIds(it.path); }
+      });
+
+      document.getElementById('search-btn').addEventListener('click', () => { ensureSearchCore(); palette.open(); });
+      document.getElementById('brand-home').addEventListener('click', e => { e.preventDefault(); enterUniverse(null, false); });
+
+      // Toolbar toggles
+      const btnLinks = document.getElementById('btn-links');
+      const btnOrbit = document.getElementById('btn-orbit');
+      btnLinks.addEventListener('click', () => { state.showLinks = !state.showLinks; btnLinks.setAttribute('aria-pressed', String(state.showLinks)); });
+      btnOrbit.addEventListener('click', () => { state.autoOrbit = !state.autoOrbit; btnOrbit.setAttribute('aria-pressed', String(state.autoOrbit)); });
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        state.targetCam = { yaw: 0.42, pitch: 0.30, dist: defaultCamDist(state.spheres.length, canvas.clientWidth), panX: 0, panY: 0 };
+      });
+
+      new A.HelpPopover(document.getElementById('btn-help'), [
+        ['左键拖拽', '360° 旋转星域'],
+        ['右键 / Shift+拖拽', '平移画布'],
+        ['滚轮 / 双指', '无级缩放视角'],
+        ['单击星体', '选中并查看详情'],
+        ['双击星体', '穿透进入下级星域'],
+        ['<span class="kbd">/</span> <span class="kbd">Ctrl+K</span>', '全局搜索 10 万+ 节点'],
+        ['<span class="kbd">Space</span>', '播放 / 暂停历史演化'],
+        ['<span class="kbd">Enter</span>', '进入当前选中星域'],
+        ['<span class="kbd">[</span> <span class="kbd">]</span>', '切换上一 / 下一星环'],
+        ['<span class="kbd">Esc</span>', '关闭面板 / 返回上层'],
+        ['<span class="kbd">R</span>', '重置视角']
+      ]);
+
+      // -------------------------------------------------------------------------
+      // 3D Projection & Astronomical Orrery Renderer
+      // -------------------------------------------------------------------------
+      function project3D(x, y, z, cw, ch) {
+        const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+        const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        const y2 = y * cp - z1 * sp;
+        const z2 = y * sp + z1 * cp;
+        const fov = Math.min(cw, ch) * 0.94;
+        const camZ = state.cam.dist + z2;
+        if (camZ <= 30) return null;
+        const persp = fov / camZ;
+        return {
+          sx: cw / 2 + state.viewShiftX + (x1 + state.cam.panX) * persp,
+          sy: ch / 2 - (y2 + state.cam.panY) * persp - 12,
+          persp,
+          depth: camZ
+        };
       }
 
-      renderItems.sort((a, b) => b.depth - a.depth);
-      renderItems.forEach(it => {
-        const isSelected = it.node.id === state.selectedId, isHover = it.node.id === state.hoverId;
-        const color = it.node.color || '#3b82f6';
-        draw3DSphere(ctx, it.sx, it.sy, it.sr, color, {
-          isUnborn: it.isUnborn, isSuperseded: it.isSuperseded, isSelected, isHover,
-          hasRing: !it.isCore && it.node.hasChildren, isCore: it.isCore, pulse: it.pulse || 0
-        });
-
-        if ((it.isCore || it.node.level === 1) && it.node.icon && it.sr > 18 && !it.isUnborn) {
-          ctx.font = `${Math.round(it.sr * 0.72)}px system-ui, sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(it.node.icon, it.sx, it.sy + 1);
-        }
-
-        if (it.isUnborn && !isHover && !isSelected) return;
-        const depthAlpha = Math.max(0.45, Math.min(1, 1.35 - (it.depth / (state.cam.dist * 1.6))));
-        ctx.save();
-        ctx.globalAlpha = (isHover || isSelected || it.isCore) ? 1 : depthAlpha;
-
-        const fontSize = (isHover || isSelected || it.isCore) ? 13 : 12;
-        ctx.font = `${(isHover || isSelected || it.isCore) ? 700 : 600} ${fontSize}px system-ui, -apple-system, sans-serif`;
-        const rawTitle = it.node.name;
-        const title = (isHover || isSelected || rawTitle.length <= 24) ? rawTitle : (rawTitle.slice(0, 22) + '…');
-        const sub = it.isCore
-          ? `核心母星 · 点击查看概况`
-          : it.node.hasChildren
-            ? `▶ ${(it.tlCnt !== null ? it.tlCnt : it.node.actualTotal).toLocaleString()} 节点 · ${it.node.childCount} 子球`
-            : (it.node.citedBy ? `${it.node.startYear} · ★${it.node.citedBy.toLocaleString()}引` : (it.node.eraLabel || formatYear(it.node.startYear)));
-
-        const tw = ctx.measureText(title).width;
-        ctx.font = '400 12px system-ui, -apple-system, sans-serif';
-        const sw = ctx.measureText(sub).width;
-        const showSub = isHover || isSelected || it.isCore || it.sr >= 21;
-        const bw = Math.max(tw, showSub ? sw : 0) + 16, bh = showSub ? 38 : 22;
-        const bx = it.sx - bw / 2, by = it.sy + it.sr + 8;
-
+      function drawAstrolabeRing(rad, tiltX, cw, ch, ticks = 0) {
+        const steps = 96;
         ctx.beginPath();
-        ctx.moveTo(bx + 7, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, 7); ctx.arcTo(bx + bw, by + bh, bx, by + bh, 7);
-        ctx.arcTo(bx, by + bh, bx, by, 7); ctx.arcTo(bx, by, bx + bw, by, 7); ctx.closePath();
-        ctx.fillStyle = T.isLight ? 'rgba(255,255,255,0.88)' : 'rgba(10,16,32,0.84)'; ctx.fill();
-        ctx.strokeStyle = isSelected || isHover ? T.primary : rgba(color, 0.45);
-        ctx.lineWidth = isSelected || isHover ? 1.6 : 1; ctx.stroke();
-
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = `${(isHover || isSelected || it.isCore) ? 700 : 600} ${fontSize}px system-ui, -apple-system, sans-serif`;
-        ctx.fillStyle = T.fg; ctx.fillText(title, it.sx, showSub ? by + 12 : by + 11);
-        if (showSub) {
-          ctx.font = '400 12px system-ui, -apple-system, sans-serif';
-          ctx.fillStyle = it.isSuperseded ? '#fb7185' : T.muted;
-          ctx.fillText(sub, it.sx, by + 28);
+        let started = false;
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const x = Math.cos(a) * rad;
+          const y = Math.sin(a) * Math.sin(tiltX) * rad;
+          const z = Math.sin(a) * Math.cos(tiltX) * rad;
+          const p = project3D(x, y, z, cw, ch);
+          if (!p) { started = false; continue; }
+          if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+          else ctx.lineTo(p.sx, p.sy);
         }
+        ctx.strokeStyle = 'rgba(236, 232, 225, 0.055)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        if (ticks > 0) {
+          ctx.beginPath();
+          for (let i = 0; i < ticks; i++) {
+            const a = (i / ticks) * Math.PI * 2;
+            const major = i % 6 === 0;
+            const r0 = rad - (major ? 10 : 5), r1 = rad + (major ? 10 : 5);
+            const p0 = project3D(Math.cos(a) * r0, Math.sin(a) * Math.sin(tiltX) * r0, Math.sin(a) * Math.cos(tiltX) * r0, cw, ch);
+            const p1 = project3D(Math.cos(a) * r1, Math.sin(a) * Math.sin(tiltX) * r1, Math.sin(a) * Math.cos(tiltX) * r1, cw, ch);
+            if (p0 && p1) { ctx.moveTo(p0.sx, p0.sy); ctx.lineTo(p1.sx, p1.sy); }
+          }
+          ctx.strokeStyle = 'rgba(236, 232, 225, 0.09)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      function drawCelestialBody(sx, sy, sr, rawColor, opts, now) {
+        const { isUnborn, isSuperseded, isSelected, isHover, hasRing, isCore, pulse, dim, moons, tilt, phase } = opts;
+        const color = grade(rawColor || '#8a8f98');
+        ctx.save();
+        ctx.globalAlpha = isUnborn ? 0.22 : (dim ? 0.36 : 1);
+
+        // 1. Soft atmospheric corona
+        if (!isUnborn) {
+          const mult = isCore ? 2.8 : (isSelected ? 2.6 : (isHover ? 2.25 : 1.85)) + pulse * 0.5;
+          const gr = sr * mult;
+          const glow = ctx.createRadialGradient(sx, sy, sr * 0.25, sx, sy, gr);
+          const haloHex = isSelected ? '#f2b544' : (isSuperseded ? '#ef8a7c' : color);
+          glow.addColorStop(0, rgba(haloHex, isSelected || isHover || isCore ? 0.32 : 0.14));
+          glow.addColorStop(0.45, rgba(haloHex, isSelected || isHover ? 0.10 : 0.04));
+          glow.addColorStop(1, rgba(haloHex, 0));
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(sx, sy, gr, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 2. Birth wave pulse when scrubbing timeline over startYear
+        if (pulse > 0.02 && !isUnborn) {
+          const wave = ((now * 0.0014 + phase) % 1);
+          const wr = sr * (1.2 + wave * 1.9);
+          ctx.beginPath(); ctx.arc(sx, sy, wr, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(242, 181, 68, ${(1 - wave) * 0.55 * pulse})`;
+          ctx.lineWidth = 1.2; ctx.stroke();
+        }
+
+        // 3. Back orbital ring (for systems with children)
+        const rx = sr * 1.62, ry = sr * 0.42;
+        if (hasRing && !isUnborn && sr > 7) {
+          ctx.save(); ctx.translate(sx, sy); ctx.rotate(tilt);
+          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, Math.PI, Math.PI * 2);
+          ctx.strokeStyle = isSelected ? 'rgba(242,181,68,0.65)' : rgba(color, isHover ? 0.65 : 0.34);
+          ctx.lineWidth = isSelected || isHover ? 1.35 : 0.9;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Core sphere
+        if (isUnborn) {
+          ctx.beginPath(); ctx.arc(sx, sy, Math.max(5, sr * 0.65), 0, Math.PI * 2);
+          ctx.setLineDash([2.5, 3.5]);
+          ctx.strokeStyle = rgba(color, 0.8);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.setLineDash([]);
+          // Hairline center crosshair
+          ctx.beginPath();
+          ctx.moveTo(sx - 3, sy); ctx.lineTo(sx + 3, sy);
+          ctx.moveTo(sx, sy - 3); ctx.lineTo(sx, sy + 3);
+          ctx.strokeStyle = rgba(color, 0.55); ctx.lineWidth = 0.8; ctx.stroke();
+        } else {
+          const bodyCol = isSuperseded ? '#d6786b' : color;
+          const grad = ctx.createRadialGradient(sx - sr * 0.34, sy - sr * 0.36, sr * 0.06, sx, sy, sr);
+          grad.addColorStop(0, mix(bodyCol, '#fffaf0', 0.72));
+          grad.addColorStop(0.28, bodyCol);
+          grad.addColorStop(0.76, mix(bodyCol, '#0a0b10', 0.58));
+          grad.addColorStop(1, mix(bodyCol, '#050608', 0.84));
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fillStyle = grad; ctx.fill();
+
+          // Delicate specular Fresnel rim
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.strokeStyle = isSelected ? 'rgba(242, 181, 68, 0.92)'
+            : (isHover ? 'rgba(236, 232, 225, 0.75)' : rgba(mix(bodyCol, '#fffaf0', 0.5), 0.32));
+          ctx.lineWidth = isSelected ? 1.5 : 0.85;
+          ctx.stroke();
+
+          // Superseded eclipse dashed ring
+          if (isSuperseded) {
+            ctx.beginPath(); ctx.arc(sx, sy, sr + 4.5, 0, Math.PI * 2);
+            ctx.setLineDash([3, 3.5]); ctx.strokeStyle = 'rgba(239, 138, 124, 0.55)';
+            ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+          }
+        }
+
+        // 5. Front orbital ring + orbiting micro-moons
+        if (hasRing && !isUnborn && sr > 7) {
+          ctx.save(); ctx.translate(sx, sy); ctx.rotate(tilt);
+          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI);
+          ctx.strokeStyle = isSelected ? 'rgba(242,181,68,0.85)' : rgba(color, isHover ? 0.85 : 0.48);
+          ctx.lineWidth = isSelected || isHover ? 1.5 : 1;
+          ctx.stroke();
+          // Micro-moons smoothly orbiting the system
+          for (let m = 0; m < moons; m++) {
+            const ang = now * (0.00045 + m * 0.00018) + phase + m * (Math.PI * 2 / moons);
+            const mx = Math.cos(ang) * rx;
+            const my = Math.sin(ang) * ry;
+            const front = Math.sin(ang) >= 0;
+            ctx.fillStyle = front ? '#ece8e1' : rgba(color, 0.45);
+            ctx.beginPath(); ctx.arc(mx, my, front ? Math.max(1.3, sr * 0.07) : Math.max(1.0, sr * 0.05), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 6. Precision observatory targeting reticle for selected / core
+        if (isSelected && !isUnborn) {
+          const rr = sr + 9;
+          const rot = now * 0.0004;
+          ctx.save(); ctx.translate(sx, sy); ctx.rotate(rot);
+          ctx.strokeStyle = '#f2b544';
+          ctx.lineWidth = 1.25;
+          for (let q = 0; q < 4; q++) {
+            const a0 = q * Math.PI / 2 + 0.25;
+            ctx.beginPath(); ctx.arc(0, 0, rr, a0, a0 + 0.55); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
         ctx.restore();
-      });
-    }
-    requestAnimationFrame(renderFrame);
-  }
-
-  // =========================================================================
-  // 8. 3D POINTER INTERACTION
-  // =========================================================================
-  const pointerState = { dragging: false, mode: 'orbit', startX: 0, startY: 0, lastX: 0, lastY: 0, pointers: new Map(), pinchDist: null };
-
-  function hitTest3D(sx, sy) {
-    const cands = [];
-    if (state.centerNode) {
-      const p = project3D(0, 0, 0, canvas.clientWidth, canvas.clientHeight);
-      if (p && Math.hypot(sx - p.sx, sy - p.sy) <= Math.max(20, 42 * p.persp) + 6) cands.push({ node: state.centerNode, depth: p.depth, isCore: true });
-    }
-    state.spheres.forEach(sp => {
-      if (sp.visible && Math.hypot(sx - sp.sx, sy - sp.sy) <= sp.sr + 8) cands.push({ node: sp.node, depth: sp.depth, isCore: false });
-    });
-    cands.sort((a, b) => a.depth - b.depth);
-    return cands[0] || null;
-  }
-
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('pointerdown', e => {
-    canvas.setPointerCapture(e.pointerId);
-    pointerState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    state.targetCam = null;
-    if (pointerState.pointers.size === 1) {
-      pointerState.dragging = true; pointerState.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
-      pointerState.startX = pointerState.lastX = e.clientX; pointerState.startY = pointerState.lastY = e.clientY;
-      state.vel.yaw = 0; state.vel.pitch = 0;
-    } else if (pointerState.pointers.size === 2) {
-      pointerState.dragging = false;
-      const pts = [...pointerState.pointers.values()];
-      pointerState.pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    }
-  });
-
-  canvas.addEventListener('pointermove', e => {
-    const rect = canvas.getBoundingClientRect();
-    if (pointerState.pointers.has(e.pointerId)) pointerState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointerState.pointers.size === 2 && pointerState.pinchDist) {
-      const pts = [...pointerState.pointers.values()];
-      const nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      state.cam.dist = Math.max(320, Math.min(1850, state.cam.dist * (pointerState.pinchDist / (nd || 1))));
-      pointerState.pinchDist = nd; return;
-    }
-    if (pointerState.dragging) {
-      const dx = e.clientX - pointerState.lastX, dy = e.clientY - pointerState.lastY;
-      pointerState.lastX = e.clientX; pointerState.lastY = e.clientY;
-      if (pointerState.mode === 'pan') { state.cam.panX += dx * (state.cam.dist / 700); state.cam.panY -= dy * (state.cam.dist / 700); }
-      else {
-        const dyaw = dx * 0.0065, dpitch = dy * 0.0055;
-        state.cam.yaw += dyaw; state.cam.pitch = Math.max(-1.42, Math.min(1.42, state.cam.pitch + dpitch));
-        state.vel.yaw = dyaw * 0.45; state.vel.pitch = dpitch * 0.45;
       }
-      return;
-    }
-    const hit = hitTest3D(e.clientX - rect.left, e.clientY - rect.top);
-    state.hoverId = hit ? hit.node.id : null;
-    canvas.style.cursor = hit ? 'pointer' : 'grab';
-  });
 
-  canvas.addEventListener('pointerup', async e => {
-    pointerState.pointers.delete(e.pointerId);
-    if (pointerState.pointers.size < 2) pointerState.pinchDist = null;
-    if (pointerState.dragging) {
-      pointerState.dragging = false;
-      if (Math.hypot(e.clientX - pointerState.startX, e.clientY - pointerState.startY) < 6) {
+      // Zero-overlap smart label placement engine
+      function drawSmartLabels(items, cw, ch) {
+        const isMobile = cw < 640;
+        const marginL = isMobile ? 10 : 20;
+        const marginR = (state.sheetOpen && cw >= 860) ? cw - 432 : cw - (isMobile ? 10 : 20);
+        const marginT = isMobile ? 132 : 76;
+        const marginB = ch - (isMobile ? 148 : 106);
+        // Soft exclusion box for top-left hero text on desktop
+        const heroBox = isMobile ? null : { x: 10, y: 60, w: 392, h: state.centerNode ? 195 : 225 };
+
+        const placed = [];
+        const sphereDisks = items.filter(it => !it.isUnborn).map(it => ({ x: it.sx, y: it.sy, r: it.sr + 4 }));
+
+        // Priority order: selected > hover > core > closest depth
+        const ordered = [...items].sort((a, b) => {
+          const pa = (a.isSelected ? 4 : 0) + (a.isHover ? 3 : 0) + (a.isCore ? 2 : 0);
+          const pb = (b.isSelected ? 4 : 0) + (b.isHover ? 3 : 0) + (b.isCore ? 2 : 0);
+          if (pa !== pb) return pb - pa;
+          return a.depth - b.depth;
+        });
+
+        const maxLabels = isMobile ? 9 : 26;
+        let count = 0;
+
+        for (const it of ordered) {
+          if (count >= maxLabels && !it.isSelected && !it.isHover && !it.isCore) break;
+          if (it.isUnborn && !it.isSelected && !it.isHover) continue;
+          if (it.sx < -40 || it.sx > cw + 40 || it.sy < -40 || it.sy > ch + 40) continue;
+
+          const emphasis = it.isSelected || it.isHover || it.isCore;
+          const maxLen = isMobile ? 11 : (emphasis ? 28 : 16);
+          const raw = it.node.name;
+          const title = raw.length > maxLen ? raw.slice(0, maxLen - 1) + '…' : raw;
+
+          const showSub = !isMobile && (emphasis || (it.sr >= 20 && count < 10));
+          const sub = it.isCore
+            ? '当前星域核心'
+            : it.node.hasChildren
+              ? `${compactN(it.tlCnt !== null ? it.tlCnt : (it.node.actualTotal || it.node.childCount))} 节点`
+              : (it.node.citedBy ? `${it.node.startYear} · ★${compactN(it.node.citedBy)}` : formatYearShort(it.node.startYear));
+
+          const fs = emphasis ? 12.5 : (isMobile ? 11 : 12);
+          ctx.font = `${emphasis ? 600 : 500} ${fs}px "Segoe UI Variable Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
+          const tw = ctx.measureText(title).width;
+          ctx.font = `400 10.5px "Cascadia Mono","JetBrains Mono",Consolas,monospace`;
+          const sw = showSub ? ctx.measureText(sub).width : 0;
+
+          const bw = Math.ceil(Math.max(tw, sw)) + 16;
+          const bh = showSub ? 36 : 22;
+
+          // 4 candidate slots: below, above, right, left
+          const gap = it.sr + 10;
+          const slots = [
+            { x: it.sx - bw / 2, y: it.sy + gap, anchor: 'bottom' },
+            { x: it.sx - bw / 2, y: it.sy - gap - bh, anchor: 'top' },
+            { x: it.sx + gap, y: it.sy - bh / 2, anchor: 'right' },
+            { x: it.sx - gap - bw, y: it.sy - bh / 2, anchor: 'left' }
+          ];
+
+          let chosen = null;
+          for (const s of slots) {
+            const box = { x: s.x, y: s.y, w: bw, h: bh };
+            if (box.x < marginL || box.x + box.w > marginR || box.y < marginT || box.y + box.h > marginB) continue;
+            if (!emphasis && heroBox && rectsOverlap(box, heroBox, 4)) continue;
+            if (placed.some(p => rectsOverlap(box, p, 5))) continue;
+            if (!emphasis && sphereDisks.some(d => !(d.x === it.sx && d.y === it.sy) && rectHitsCircle(box, d))) continue;
+            chosen = { ...s, ...box };
+            break;
+          }
+
+          // Selected/hovered always gets a clamped fallback
+          if (!chosen && emphasis) {
+            const x = Math.max(marginL, Math.min(marginR - bw, it.sx - bw / 2));
+            const y = Math.max(marginT, Math.min(marginB - bh, it.sy + gap));
+            chosen = { x, y, w: bw, h: bh, anchor: 'bottom' };
+          }
+          if (!chosen) continue;
+
+          placed.push(chosen);
+          count++;
+
+          const depthAlpha = Math.max(0.45, Math.min(0.95, 1.38 - it.depth / (state.cam.dist * 1.55)));
+          ctx.save();
+          ctx.globalAlpha = emphasis ? 1 : (it.dim ? 0.25 : depthAlpha);
+
+          // Subtle leader line if label moved away from bottom
+          if (chosen.anchor !== 'bottom') {
+            const lx = chosen.anchor === 'right' ? chosen.x : (chosen.anchor === 'left' ? chosen.x + chosen.w : it.sx);
+            const ly = chosen.anchor === 'top' ? chosen.y + chosen.h : (chosen.anchor === 'bottom' ? chosen.y : it.sy);
+            ctx.beginPath(); ctx.moveTo(it.sx, it.sy); ctx.lineTo(lx, ly);
+            ctx.strokeStyle = it.isSelected ? 'rgba(242,181,68,0.45)' : 'rgba(236,232,225,0.16)';
+            ctx.lineWidth = 0.8; ctx.stroke();
+          }
+
+          // Ultra-clean obsidian pill
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(chosen.x, chosen.y, chosen.w, chosen.h, 6);
+          else ctx.rect(chosen.x, chosen.y, chosen.w, chosen.h);
+          ctx.fillStyle = emphasis ? 'rgba(13, 14, 18, 0.90)' : 'rgba(7, 8, 11, 0.74)';
+          ctx.fill();
+          ctx.strokeStyle = it.isSelected ? 'rgba(242, 181, 68, 0.55)'
+            : (it.isHover ? 'rgba(236, 232, 225, 0.25)' : 'rgba(236, 232, 225, 0.07)');
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `${emphasis ? 600 : 500} ${fs}px "Segoe UI Variable Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
+          ctx.fillStyle = it.isSelected ? '#f7d58b' : '#ece8e1';
+          const cx = chosen.x + chosen.w / 2;
+          ctx.fillText(title, cx, showSub ? chosen.y + 12 : chosen.y + chosen.h / 2 + 0.5);
+
+          if (showSub) {
+            ctx.font = `400 10.5px "Cascadia Mono","JetBrains Mono",Consolas,monospace`;
+            ctx.fillStyle = it.isSuperseded ? '#ef8a7c' : '#949088';
+            ctx.fillText(sub, cx, chosen.y + 26.5);
+          }
+          ctx.restore();
+        }
+      }
+
+      function rectsOverlap(a, b, pad = 0) {
+        return a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+      }
+      function rectHitsCircle(r, c) {
+        const cx = Math.max(r.x, Math.min(c.x, r.x + r.w));
+        const cy = Math.max(r.y, Math.min(c.y, r.y + r.h));
+        const dx = c.x - cx, dy = c.y - cy;
+        return dx * dx + dy * dy < c.r * c.r;
+      }
+
+      // Main render loop
+      let lastTime = performance.now();
+      function renderFrame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const cw = canvas.clientWidth, ch = canvas.clientHeight;
+        const targetShift = (state.sheetOpen && cw >= 860) ? -196 : (cw >= 1150 ? 64 : 0);
+        state.viewShiftX += (targetShift - state.viewShiftX) * (1 - Math.pow(0.001, dt));
+
+        // Smooth camera flight / inertia
+        if (state.targetCam) {
+          const k = 1 - Math.pow(0.0008, dt);
+          const t = state.targetCam;
+          state.cam.yaw += (t.yaw - state.cam.yaw) * k;
+          state.cam.pitch += (t.pitch - state.cam.pitch) * k;
+          state.cam.dist += (t.dist - state.cam.dist) * k;
+          state.cam.panX += (t.panX - state.cam.panX) * k;
+          state.cam.panY += (t.panY - state.cam.panY) * k;
+          if (Math.abs(t.yaw - state.cam.yaw) < 0.002 && Math.abs(t.dist - state.cam.dist) < 1) state.targetCam = null;
+        } else if (!ptr.dragging) {
+          state.cam.yaw += state.vel.yaw;
+          state.cam.pitch = Math.max(-1.38, Math.min(1.38, state.cam.pitch + state.vel.pitch));
+          state.vel.yaw *= 0.91; state.vel.pitch *= 0.91;
+          if (state.autoOrbit && !state.hoverId && Math.abs(state.vel.yaw) < 0.0003) {
+            state.cam.yaw += dt * 0.075;
+          }
+        }
+
+        if (state.warp < 1) state.warp = Math.min(1, state.warp + dt * 2.5);
+        const ease = 1 - Math.pow(1 - state.warp, 3);
+
+        if (cw && ch) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+          if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Obsidian backdrop with ultra-subtle domain ambient luminescence
+          ctx.fillStyle = '#07080b';
+          ctx.fillRect(0, 0, cw, ch);
+          const cx0 = cw / 2 + state.viewShiftX, cy0 = ch / 2 - 12;
+          const tintHex = state.centerNode ? grade(state.centerNode.color || '#f2b544') : '#f2b544';
+          const amb = ctx.createRadialGradient(cx0, cy0, 20, cx0, cy0, Math.max(cw, ch) * 0.65);
+          amb.addColorStop(0, rgba(tintHex, 0.075));
+          amb.addColorStop(0.5, 'rgba(18, 20, 28, 0.14)');
+          amb.addColorStop(1, 'rgba(7, 8, 11, 0)');
+          ctx.fillStyle = amb;
+          ctx.fillRect(0, 0, cw, ch);
+
+          // 3D parallax micro-starfield
+          for (let i = 0; i < BG_STARS.length; i++) {
+            const st = BG_STARS[i];
+            const p = project3D(st.x, st.y, st.z, cw, ch);
+            if (!p || p.sx < 0 || p.sx > cw || p.sy < 0 || p.sy > ch) continue;
+            const tw = 0.72 + 0.28 * Math.sin(now * 0.0012 + st.phase);
+            ctx.fillStyle = rgba(st.tint, st.alpha * tw);
+            ctx.beginPath(); ctx.arc(p.sx, p.sy, st.size, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Precision astrolabe ecliptic rings
+          const ringR1 = state.centerNode ? 260 : 345;
+          const ringR2 = state.centerNode ? 395 : 445;
+          drawAstrolabeRing(ringR1, 0, cw, ch, 48);
+          drawAstrolabeRing(ringR2, 0.24, cw, ch, 0);
+
+          // Project celestial bodies
+          const items = [];
+          let coreProj = null;
+          if (state.centerNode) {
+            coreProj = project3D(0, 0, 0, cw, ch);
+            if (coreProj) {
+              const cn = state.centerNode;
+              items.push({
+                isCore: true, node: cn, sx: coreProj.sx, sy: coreProj.sy,
+                sr: Math.max(16, 30 * coreProj.persp * ease), depth: coreProj.depth,
+                isUnborn: state.year < cn.startYear,
+                isSuperseded: cn.endYear !== null && state.year > cn.endYear,
+                isSelected: state.selectedNode?.id === cn.id,
+                isHover: state.hoverId === cn.id,
+                pulse: 0, moons: 0, tilt: -0.25, phase: 0, tlCnt: null
+              });
+            }
+          }
+
+          const spMap = new Map();
+          const activeFocusId = state.hoverId || state.selectedNode?.id || null;
+          const focusNode = activeFocusId ? store.nodes.get(activeFocusId) : null;
+          const focusNeighbors = new Set(focusNode?.crossLinks || []);
+          if (activeFocusId) focusNeighbors.add(activeFocusId);
+
+          for (const sp of state.spheres) {
+            const floatY = Math.sin(now * 0.0009 + sp.phase) * 4;
+            const p = project3D(sp.x * ease, (sp.y + floatY) * ease, sp.z * ease, cw, ch);
+            if (!p) { sp.visible = false; continue; }
+            const isUnborn = state.year < sp.node.startYear;
+            if (isUnborn && state.hideUnborn) { sp.visible = false; continue; }
+            const isSuperseded = sp.node.endYear !== null && state.year > sp.node.endYear;
+            const tlCnt = timelineCountFor(sp.node.id, state.year);
+            const growth = tlCnt !== null ? (0.76 + Math.min(0.45, Math.log10(tlCnt + 1) * 0.09)) : (isUnborn ? 0.65 : 1);
+            const sr = Math.max(6.5, sp.baseR * growth * p.persp * ease);
+            const span = Math.max(20, Math.abs(sp.node.startYear) * 0.06);
+            const pulse = (!isUnborn && state.year < 2026 && Math.abs(state.year - sp.node.startYear) < span) ? 1 : 0;
+
+            sp.sx = p.sx; sp.sy = p.sy; sp.sr = sr; sp.depth = p.depth; sp.visible = true;
+            spMap.set(sp.node.id, sp);
+
+            const isSelected = state.selectedNode?.id === sp.node.id;
+            const isHover = state.hoverId === sp.node.id;
+            const dim = !!state.hoverId && !focusNeighbors.has(sp.node.id) && !(state.centerNode && sp.node.id === state.centerNode.id);
+
+            items.push({
+              isCore: false, sp, node: sp.node, sx: p.sx, sy: p.sy, sr, depth: p.depth,
+              isUnborn, isSuperseded, isSelected, isHover, pulse, dim,
+              moons: sp.moons, tilt: sp.tilt, phase: sp.phase, tlCnt
+            });
+          }
+
+          // Draw subtle orbital & cross-disciplinary filaments
+          if (state.showLinks) {
+            if (coreProj) {
+              for (const it of items) {
+                if (it.isCore || it.isUnborn) continue;
+                const hl = it.isHover || it.isSelected;
+                ctx.beginPath(); ctx.moveTo(coreProj.sx, coreProj.sy); ctx.lineTo(it.sx, it.sy);
+                ctx.strokeStyle = hl ? 'rgba(242,181,68,0.58)' : rgba(grade(it.node.color || '#8a8f98'), it.dim ? 0.04 : 0.14);
+                ctx.lineWidth = hl ? 1.4 : 0.75;
+                ctx.stroke();
+              }
+            }
+            const drawn = new Set();
+            for (const it of items) {
+              if (it.isCore || it.isUnborn || !it.node.crossLinks?.length) continue;
+              for (const cid of it.node.crossLinks) {
+                const tgt = spMap.get(cid);
+                if (!tgt || !tgt.visible || state.year < tgt.node.startYear) continue;
+                const key = it.node.id < cid ? `${it.node.id}|${cid}` : `${cid}|${it.node.id}`;
+                if (drawn.has(key)) continue; drawn.add(key);
+                const hl = it.isHover || it.isSelected || state.hoverId === cid || state.selectedNode?.id === cid;
+                ctx.beginPath();
+                ctx.moveTo(it.sx, it.sy);
+                ctx.quadraticCurveTo((it.sx + tgt.sx) / 2, (it.sy + tgt.sy) / 2 - 34, tgt.sx, tgt.sy);
+                ctx.strokeStyle = hl ? 'rgba(242, 181, 68, 0.72)' : 'rgba(236, 232, 225, 0.09)';
+                ctx.lineWidth = hl ? 1.5 : 0.75;
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Render bodies back-to-front
+          items.sort((a, b) => b.depth - a.depth);
+          for (const it of items) {
+            drawCelestialBody(it.sx, it.sy, it.sr, it.node.color, {
+              isUnborn: it.isUnborn, isSuperseded: it.isSuperseded,
+              isSelected: it.isSelected, isHover: it.isHover,
+              hasRing: !it.isCore && it.node.hasChildren,
+              isCore: it.isCore, pulse: it.pulse, dim: it.dim,
+              moons: it.moons, tilt: it.tilt, phase: it.phase
+            }, now);
+          }
+
+          // Selection click ripples
+          for (let i = state.ripples.length - 1; i >= 0; i--) {
+            const rp = state.ripples[i];
+            rp.t += dt * 1.9;
+            if (rp.t >= 1) { state.ripples.splice(i, 1); continue; }
+            const hit = items.find(it => it.node.id === rp.id);
+            if (!hit) continue;
+            ctx.beginPath();
+            ctx.arc(hit.sx, hit.sy, hit.sr + 8 + rp.t * 36, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(242, 181, 68, ${(1 - rp.t) * 0.55})`;
+            ctx.lineWidth = 1.2; ctx.stroke();
+          }
+
+          // Zero-overlap smart labels
+          drawSmartLabels(items, cw, ch);
+        }
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      // -------------------------------------------------------------------------
+      // Pointer & Keyboard Interactions
+      // -------------------------------------------------------------------------
+      const ptr = { dragging: false, mode: 'orbit', sx: 0, sy: 0, lx: 0, ly: 0, pointers: new Map(), pinch: null, moved: false };
+
+      function hitTest(sx, sy) {
+        const cands = [];
+        if (state.centerNode) {
+          const p = project3D(0, 0, 0, canvas.clientWidth, canvas.clientHeight);
+          if (p) {
+            const r = Math.max(18, 30 * p.persp);
+            if (Math.hypot(sx - p.sx, sy - p.sy) <= r + 8) cands.push({ node: state.centerNode, sx: p.sx, sy: p.sy, sr: r, depth: p.depth, isCore: true });
+          }
+        }
+        for (const sp of state.spheres) {
+          if (sp.visible && Math.hypot(sx - sp.sx, sy - sp.sy) <= Math.max(16, sp.sr + 8)) {
+            cands.push({ node: sp.node, sx: sp.sx, sy: sp.sy, sr: sp.sr, depth: sp.depth, isCore: false });
+          }
+        }
+        cands.sort((a, b) => a.depth - b.depth);
+        return cands[0] || null;
+      }
+
+      function showNodeHover(hit) {
+        const n = hit.node;
+        const facts = [];
+        facts.push(escapeHtml(n.eraLabel || yearRange(n.startYear, n.endYear)));
+        if (n.hasChildren) facts.push(`${fmtN(n.childCount)} 分支 · ${compactN(n.actualTotal || n.childCount)} 节点`);
+        else if (n.citedBy) facts.push(`被引 ${fmtN(n.citedBy)}`);
+        hoverCard.show(n.id, {
+          color: n.color,
+          eyebrow: `L${n.level}${n.civ ? ' · ' + n.civ : ''}`,
+          title: n.name,
+          en: n.en,
+          facts,
+          summary: A.cleanSummary(n.summary),
+          hintLeft: n.hasChildren && !hit.isCore ? '单击查看详情' : '',
+          hint: n.hasChildren && !hit.isCore ? '双击进入星域 →' : '单击查看详情'
+        }, { x: hit.sx, y: hit.sy, r: hit.sr });
+      }
+
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+      canvas.addEventListener('pointerdown', e => {
+        canvas.setPointerCapture(e.pointerId);
+        ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        state.targetCam = null;
+        hoverCard.hide();
+        if (ptr.pointers.size === 1) {
+          ptr.dragging = true; ptr.moved = false;
+          ptr.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+          ptr.sx = ptr.lx = e.clientX; ptr.sy = ptr.ly = e.clientY;
+          state.vel.yaw = 0; state.vel.pitch = 0;
+          canvas.classList.add('is-dragging');
+        } else if (ptr.pointers.size === 2) {
+          ptr.dragging = false;
+          const pts = [...ptr.pointers.values()];
+          ptr.pinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (ptr.pointers.has(e.pointerId)) ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptr.pointers.size === 2 && ptr.pinch) {
+          const pts = [...ptr.pointers.values()];
+          const nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          state.cam.dist = Math.max(320, Math.min(1950, state.cam.dist * (ptr.pinch / (nd || 1))));
+          ptr.pinch = nd; return;
+        }
+        if (ptr.dragging) {
+          const dx = e.clientX - ptr.lx, dy = e.clientY - ptr.ly;
+          ptr.lx = e.clientX; ptr.ly = e.clientY;
+          if (Math.hypot(e.clientX - ptr.sx, e.clientY - ptr.sy) > 5) ptr.moved = true;
+          if (ptr.mode === 'pan') {
+            state.cam.panX += dx * (state.cam.dist / 700);
+            state.cam.panY -= dy * (state.cam.dist / 700);
+          } else {
+            const dyaw = dx * 0.0062, dpitch = dy * 0.0052;
+            state.cam.yaw += dyaw;
+            state.cam.pitch = Math.max(-1.38, Math.min(1.38, state.cam.pitch + dpitch));
+            state.vel.yaw = dyaw * 0.42; state.vel.pitch = dpitch * 0.42;
+          }
+          return;
+        }
         const rect = canvas.getBoundingClientRect();
-        const hit = hitTest3D(e.clientX - rect.left, e.clientY - rect.top);
-        if (hit) {
-          if (hit.isCore) openInspector(hit.node);
-          else if (hit.node.hasChildren) await enterUniverse(hit.node, true);
-          else openInspector(hit.node);
+        const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+        state.hoverId = hit ? hit.node.id : null;
+        canvas.classList.toggle('is-pointing', !!hit);
+        if (hit) showNodeHover(hit); else hoverCard.hide();
+      });
+
+      canvas.addEventListener('pointerleave', () => { state.hoverId = null; hoverCard.hide(); });
+
+      canvas.addEventListener('pointerup', e => {
+        ptr.pointers.delete(e.pointerId);
+        if (ptr.pointers.size < 2) ptr.pinch = null;
+        if (ptr.dragging) {
+          ptr.dragging = false;
+          canvas.classList.remove('is-dragging');
+          if (!ptr.moved && e.button === 0) {
+            const rect = canvas.getBoundingClientRect();
+            const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+            if (hit) {
+              selectNode(hit.node, true);
+            } else if (state.sheetOpen && state.sheetTab === 'detail') {
+              closeSheet();
+            }
+          }
+        }
+      });
+
+      canvas.addEventListener('dblclick', e => {
+        const rect = canvas.getBoundingClientRect();
+        const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+        if (hit && !hit.isCore && hit.node.hasChildren) {
+          enterUniverse(hit.node, true);
+        }
+      });
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        state.targetCam = null;
+        state.cam.dist = Math.max(300, Math.min(1950, state.cam.dist * (e.deltaY > 0 ? 1.10 : 1 / 1.10)));
+      }, { passive: false });
+
+      window.addEventListener('keydown', e => {
+        if (palette.isOpen) return;
+        const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+        if (typing) return;
+        if (e.key === 'Escape') {
+          if (state.sheetOpen) closeSheet();
+          else if (state.path.length) goUp();
+        } else if (e.key === ' ') {
+          e.preventDefault(); timeline.toggle();
+        } else if (e.key === 'r' || e.key === 'R') {
+          state.targetCam = { yaw: 0.42, pitch: 0.30, dist: defaultCamDist(state.spheres.length, canvas.clientWidth), panX: 0, panY: 0 };
+        } else if (e.key === 'Enter' && state.selectedNode?.hasChildren && state.selectedNode.id !== state.centerNode?.id) {
+          enterUniverse(state.selectedNode, true);
+        } else if (e.key === '[' && state.page > 0) {
+          state.page--; applyPage(true);
+        } else if (e.key === ']' && (state.page + 1) * PAGE_SIZE < state.sortedChildren.length) {
+          state.page++; applyPage(true);
+        }
+      });
+
+      // -------------------------------------------------------------------------
+      // Bootstrap + Deep-Link Support (?focus=<id>&year=<y>)
+      // -------------------------------------------------------------------------
+      async function boot() {
+        try {
+          const [manifest, tl] = await Promise.all([
+            fetchJson('data/manifest.json', 'manifest'),
+            fetchJson('data/timeline-index.json', 'timelineIndex')
+          ]);
+          store.manifest = manifest;
+          store.timeline = tl;
+          manifest.roots.forEach(r => store.nodes.set(r.id, r));
+          document.getElementById('search-placeholder').textContent = `搜索 ${fmtN(manifest.totalNodes)} 个知识节点与论文…`;
+
+          await enterUniverse(null, false);
+          state.cam.dist = defaultCamDist(state.spheres.length, canvas.clientWidth);
+          state.targetCam = null;
+
+          // Preload search-core quietly in background
+          ensureSearchCore();
+
+          // Handle URL query deep-links (?focus=...&year=...)
+          const qs = new URLSearchParams(location.search);
+          const yrParam = Number(qs.get('year'));
+          if (!isNaN(yrParam) && qs.get('year')) {
+            state.year = Math.max(-50000, Math.min(2026, yrParam));
+            timeline.setPos(A.yearToSlider(state.year), true);
+            resetYearBtn.hidden = state.year >= 2026;
+          }
+          const focusParam = qs.get('focus');
+          if (focusParam) {
+            await focusNodeById(focusParam);
+          }
+
+          timeline.render();
+          bootEl.classList.add('is-done');
+          requestAnimationFrame(renderFrame);
+        } catch (err) {
+          bootMsg.classList.add('err');
+          bootMsg.innerHTML = `无法加载十万级分片数据（${escapeHtml(err.message)}）<br>请运行 <code>powershell -ExecutionPolicy Bypass -File tools/serve.ps1</code> 并打开 <code>http://localhost:8765/</code>`;
+          console.error(err);
         }
       }
-    }
-  });
 
-  canvas.addEventListener('wheel', e => {
-    e.preventDefault(); state.targetCam = null;
-    state.cam.dist = Math.max(300, Math.min(1850, state.cam.dist * (e.deltaY > 0 ? 1.11 : 1 / 1.11)));
-  }, { passive: false });
-
-  window.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (!inspector.classList.contains('hidden')) closeInspector();
-      else if (state.path.length > 0) goUpOneLevel();
-    }
-  });
-
-  // =========================================================================
-  // 9. TIMELINE + TWO-TIER 100K DEEP SEARCH
-  // =========================================================================
-  function updateTimelineStats() {
-    tlYearReadout.textContent = state.year >= 2026 ? '2026 年（现代全景）' : formatYear(state.year);
-    const globalBorn = getGlobalBornCount(state.year);
-    const total = dataStore.manifest?.totalNodes || 0;
-    const bornInRing = state.spheres.filter(s => s.node.startYear <= state.year).length;
-    tlBornStats.textContent = globalBorn !== null
-      ? `全宇宙已诞生 ${globalBorn.toLocaleString()} / ${total.toLocaleString()} · 本环 ${bornInRing}/${state.spheres.length}`
-      : `本环已诞生 ${bornInRing}/${state.spheres.length}`;
-  }
-
-  const tlStopsEl = document.getElementById('tl-stops');
-  TIMELINE_ANCHORS.forEach(a => {
-    const btn = document.createElement('button');
-    btn.className = 'px-1.5 py-0.5 rounded hover:bg-[var(--secondary)] hover:text-[var(--foreground)] whitespace-nowrap';
-    btn.textContent = a.label;
-    btn.addEventListener('click', () => {
-      state.playing = false; tlPlayBtn.textContent = '▶ 演化播放';
-      state.playPos = a.pos; tlSlider.value = String(a.pos); state.year = a.year; updateTimelineStats();
-    });
-    tlStopsEl.appendChild(btn);
-  });
-
-  tlSlider.addEventListener('input', e => {
-    state.playing = false; tlPlayBtn.textContent = '▶ 演化播放';
-    state.playPos = Number(e.target.value); state.year = sliderToYear(state.playPos); updateTimelineStats();
-  });
-
-  tlPlayBtn.addEventListener('click', () => {
-    state.playing = !state.playing;
-    if (state.playing && state.playPos >= 995) { state.playPos = 0; tlSlider.value = '0'; state.year = sliderToYear(0); }
-    tlPlayBtn.textContent = state.playing ? '⏸ 暂停演化' : '▶ 演化播放';
-  });
-
-  document.getElementById('tl-all-btn').addEventListener('click', () => {
-    state.playing = false; tlPlayBtn.textContent = '▶ 演化播放';
-    state.playPos = 1000; tlSlider.value = '1000'; state.year = 2026; updateTimelineStats();
-  });
-
-  document.getElementById('btn-links').addEventListener('click', e => { state.showLinks = !state.showLinks; e.target.textContent = state.showLinks ? '连线: 开' : '连线: 关'; });
-  document.getElementById('btn-orbit').addEventListener('click', e => { state.autoOrbit = !state.autoOrbit; e.target.textContent = state.autoOrbit ? '自转: 开' : '自转: 关'; });
-  document.getElementById('btn-hide-unborn').addEventListener('click', e => { state.hideUnborn = !state.hideUnborn; e.target.textContent = state.hideUnborn ? '未诞生: 隐藏' : '未诞生: 幽灵态'; });
-  document.getElementById('btn-reset-cam').addEventListener('click', () => { state.targetCam = { yaw: 0.45, pitch: 0.28, dist: 920, panX: 0, panY: 0 }; });
-
-  // Search implementation (Core L1-L4 instant + on-demand 100k deep chunk scan)
-  let activeSearchSeq = 0;
-
-  async function runDeepSearch(q, seq) {
-    const chunkCount = dataStore.manifest?.searchChunkCount || 0;
-    if (!chunkCount) return;
-    const deepSlot = document.getElementById('deep-search-slot');
-    if (deepSlot) deepSlot.innerHTML = `<div class="p-2.5 text-xs text-[var(--primary)]">正在扫描 ${(dataStore.manifest.deepSearchTotal || 0).toLocaleString()} 条深度学术节点…</div>`;
-
-    const hits = [];
-    for (let ci = 0; ci < chunkCount; ci++) {
-      if (seq !== activeSearchSeq) return;
-      const chunk = await loadDeepChunk(ci);
-      for (let i = 0; i < chunk.length; i++) {
-        const row = chunk[i]; // [id, name, year, citedBy, figures, pathJoined]
-        if (row[1].toLowerCase().includes(q) || row[4].toLowerCase().includes(q)) {
-          hits.push(row);
-          if (hits.length >= 20) break;
-        }
-      }
-      if (hits.length >= 20) break;
-    }
-    if (seq !== activeSearchSeq) return;
-
-    const slot = document.getElementById('deep-search-slot');
-    if (!slot) return;
-    if (!hits.length) {
-      slot.innerHTML = `<div class="p-2.5 text-xs text-[var(--muted-foreground)]">10万+ 深度库中未命中「${q}」</div>`;
-      return;
-    }
-    slot.innerHTML = `
-      <div class="px-3 py-1.5 text-xs font-semibold text-cyan-400 bg-[var(--background)]/60">🌌 10万+ 深度学术与知识点命中 (前 ${hits.length} 条高引)</div>
-      ${hits.map(r => `
-        <button data-path='${JSON.stringify(r[5].split('/'))}' class="sr-hit w-full text-left px-3 py-2 hover:bg-[var(--secondary)]">
-          <div class="text-xs font-semibold truncate">${r[1]}</div>
-          <div class="text-xs text-[var(--muted-foreground)] truncate">${r[2]} 年 · ★${r[3].toLocaleString()}引 · ${r[4]}</div>
-        </button>
-      `).join('')}
-    `;
-    slot.querySelectorAll('.sr-hit').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        searchDropdown.classList.add('hidden');
-        await jumpToPathIds(JSON.parse(btn.dataset.path));
-      });
-    });
-  }
-
-  searchInput.addEventListener('input', async e => {
-    const seq = ++activeSearchSeq;
-    const q = e.target.value.trim().toLowerCase();
-    if (!q) { searchDropdown.classList.add('hidden'); searchClear.classList.add('hidden'); return; }
-    searchClear.classList.remove('hidden');
-
-    const core = await ensureSearchCore();
-    const hits = core.filter(item => `${item.n} ${item.en} ${item.f} ${item.c}`.toLowerCase().includes(q)).slice(0, 10);
-    const hasDeep = (dataStore.manifest?.searchChunkCount || 0) > 0;
-
-    searchDropdown.innerHTML = `
-      ${hits.length ? hits.map(h => `
-        <button data-path='${JSON.stringify(h.p)}' class="sr-hit w-full text-left px-3 py-2 hover:bg-[var(--secondary)]">
-          <div class="text-xs font-semibold truncate"><span class="font-mono text-[var(--primary)] mr-1">L${h.lv}</span>${h.n} <span class="font-normal text-[var(--muted-foreground)]">${h.en}</span></div>
-          <div class="text-xs text-[var(--muted-foreground)] truncate">${formatYear(h.y)} · ${h.c} · ${h.f || ''}</div>
-        </button>
-      `).join('') : `<div class="p-2.5 text-xs text-[var(--muted-foreground)]">L1–L4 核心树未直接命中「${q}」</div>`}
-      ${hasDeep ? `<div id="deep-search-slot" class="divide-y divide-[var(--border)]">
-        <button id="btn-trigger-deep" class="w-full text-left px-3 py-2 text-xs font-semibold text-cyan-400 hover:bg-[var(--secondary)]">
-          🔍 按回车或点击深度检索 ${(dataStore.manifest.deepSearchTotal || 0).toLocaleString()} 条计算机/AI底层知识库…
-        </button>
-      </div>` : ''}
-    `;
-
-    searchDropdown.querySelectorAll('.sr-hit').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        searchDropdown.classList.add('hidden');
-        await jumpToPathIds(JSON.parse(btn.dataset.path));
-      });
-    });
-    document.getElementById('btn-trigger-deep')?.addEventListener('click', () => runDeepSearch(q, seq));
-    searchDropdown.classList.remove('hidden');
-  });
-
-  searchInput.addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      const q = searchInput.value.trim().toLowerCase();
-      if (q) runDeepSearch(q, activeSearchSeq);
-    }
-  });
-
-  searchClear.addEventListener('click', () => { searchInput.value = ''; searchClear.classList.add('hidden'); searchDropdown.classList.add('hidden'); });
-  document.addEventListener('click', e => { if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) searchDropdown.classList.add('hidden'); });
-
-  // =========================================================================
-  // 10. BOOTSTRAP
-  // =========================================================================
-  async function init() {
-    readTheme();
-    try {
-      dataStore.manifest = await fetchJsonSmart('data/manifest.json', 'manifest');
-      dataStore.timelineIndex = await fetchJsonSmart('data/timeline-index.json', 'timelineIndex');
-      dataStore.manifest.roots.forEach(r => dataStore.nodeLookup.set(r.id, r));
-
-      const m = dataStore.manifest;
-      hudStats.textContent = `实装 ${m.totalNodes.toLocaleString()} 节点 · ${m.shardCount.toLocaleString()} 懒加载分片`;
-      await enterUniverse(null, false);
-      requestAnimationFrame(renderFrame);
-    } catch (err) {
-      levelTitle.textContent = '十万级分片数据需通过 tools/serve.ps1 启动本地 HTTP 浏览 (http://localhost:8765/)';
-      console.error(err);
-    }
-  }
-
-  init();
-})();
-</script>
+      boot();
+    })();
+  </script>
 </body>
+
 </html>

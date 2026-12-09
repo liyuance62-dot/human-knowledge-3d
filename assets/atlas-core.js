@@ -1,0 +1,734 @@
+/* =============================================================================
+   知识星图 · Atlas Core (shared by index.html and galaxy.html)
+   - 统一时间轴、搜索命令面板、详情渲染、悬停卡、图标与色彩分级
+   ============================================================================= */
+(() => {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // Icons (1.6px stroke, currentColor)
+  // ---------------------------------------------------------------------------
+  const svg = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+  const ICON = {
+    search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),
+    close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    play: svg('<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>'),
+    pause: svg('<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/>'),
+    chevL: svg('<path d="m14.5 6-6 6 6 6"/>'),
+    chevR: svg('<path d="m9.5 6 6 6-6 6"/>'),
+    arrowUpLeft: svg('<path d="M15 19 9 13l6-6"/><path d="M9 13h6a4 4 0 0 0 4-4V5"/>'),
+    enter: svg('<path d="M5 12h12"/><path d="m13 7 5 5-5 5"/>'),
+    external: svg('<path d="M14 5h5v5"/><path d="M19 5 10 14"/><path d="M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>'),
+    file: svg('<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>'),
+    links: svg('<circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="m8 11 8-4M8 13l8 4"/>'),
+    rotate: svg('<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/>'),
+    ghost: svg('<circle cx="12" cy="12" r="7.5" stroke-dasharray="2.5 2.5"/>'),
+    target: svg('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+    labels: svg('<path d="M4 7h10M4 12h16M4 17h7"/>'),
+    list: svg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>'),
+    info: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>'),
+    layers: svg('<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/>'),
+    galaxy: svg('<circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 12c4-6 9-4 8 0s-7 6-11 4-6-6-2-9 9-1 9 3"/>'),
+    sort: svg('<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>'),
+    focus: svg('<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.5"/>'),
+    help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2-2.5 3.4"/><circle cx="12" cy="16.8" r=".7" fill="currentColor" stroke="none"/>'),
+    copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
+  };
+  const BRAND_MARK = `<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <circle cx="16" cy="16" r="13.5" stroke="rgba(236,232,225,.22)"/>
+      <ellipse cx="16" cy="16" rx="13.5" ry="5" stroke="rgba(236,232,225,.35)" transform="rotate(-24 16 16)"/>
+      <circle cx="16" cy="16" r="4.2" fill="#f2b544"/>
+      <circle cx="27.2" cy="11" r="1.6" fill="#ece8e1"/>
+    </svg>`;
+
+  // ---------------------------------------------------------------------------
+  // Text helpers
+  // ---------------------------------------------------------------------------
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function highlight(text, q) {
+    const safe = escapeHtml(text);
+    if (!q) return safe;
+    const i = String(text).toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return safe;
+    return escapeHtml(text.slice(0, i)) + '<mark>' + escapeHtml(text.slice(i, i + q.length)) + '</mark>' + escapeHtml(text.slice(i + q.length));
+  }
+  const fmtN = n => (Number(n) || 0).toLocaleString('en-US');
+  function compactN(n) {
+    n = Number(n) || 0;
+    if (n >= 1e4) return (n / 1e4).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, '') + ' 万';
+    return fmtN(n);
+  }
+  function formatYear(y) {
+    if (y == null || isNaN(y)) return '—';
+    if (y <= -10000) return `约公元前 ${fmtN(Math.abs(Math.round(y / 1000) * 1000))} 年`;
+    if (y < 0) return `公元前 ${Math.abs(y)} 年`;
+    if (y === 0) return '公元元年';
+    return `${y} 年`;
+  }
+  function formatYearShort(y) {
+    if (y == null || isNaN(y)) return '—';
+    if (y <= -10000) return `前${Math.round(Math.abs(y) / 10000)}万年`;
+    if (y < 0) return `前${Math.abs(y)}`;
+    return String(y);
+  }
+  function yearRange(a, b) {
+    return `${formatYearShort(a)} — ${b == null ? '至今' : formatYearShort(b)}`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Colour grading: tame Tailwind-500 saturation into one coherent palette
+  // ---------------------------------------------------------------------------
+  function hexToRgb(hex) {
+    const h = String(hex || '#8a8f98').replace('#', '');
+    const f = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    return { r: parseInt(f.slice(0, 2), 16) || 0, g: parseInt(f.slice(2, 4), 16) || 0, b: parseInt(f.slice(4, 6), 16) || 0 };
+  }
+  function rgbToHsl({ r, g, b }) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0, s = 0; const l = (mx + mn) / 2;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h /= 6;
+    }
+    return { h, s, l };
+  }
+  function hslToHex(h, s, l) {
+    const f = n => {
+      const k = (n + h * 12) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return Math.round(c * 255).toString(16).padStart(2, '0');
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  }
+  const gradeCache = new Map();
+  function grade(hex) {
+    if (gradeCache.has(hex)) return gradeCache.get(hex);
+    const { h, s, l } = rgbToHsl(hexToRgb(hex));
+    const out = hslToHex(h, Math.min(0.62, s * 0.78), Math.min(0.74, l * 0.8 + 0.2));
+    gradeCache.set(hex, out);
+    return out;
+  }
+  function rgba(hex, a) { const c = hexToRgb(hex); return `rgba(${c.r},${c.g},${c.b},${a})`; }
+  function mix(hexA, hexB, t) {
+    const a = hexToRgb(hexA), b = hexToRgb(hexB);
+    const m = (x, y) => Math.round(x + (y - x) * t);
+    return `rgb(${m(a.r, b.r)},${m(a.g, b.g)},${m(a.b, b.b)})`;
+  }
+
+  const STATUS = {
+    active:     { label: '活跃主流', color: '#8fd6a8' },
+    tradition:  { label: '传统延续', color: '#e9c46a' },
+    evolved:    { label: '历史演化', color: '#8fc1ea' },
+    superseded: { label: '已被替代 / 证伪', color: '#ef8a7c' },
+    frontier:   { label: '21 世纪前沿', color: '#c3b2ff' }
+  };
+
+  // ---------------------------------------------------------------------------
+  // Timeline: one shared non-linear scale for both views
+  // ---------------------------------------------------------------------------
+  const ANCHORS = [
+    { pos: 0,    year: -50000, label: '前5万年' },
+    { pos: 110,  year: -3000,  label: '文字诞生', minor: true },
+    { pos: 230,  year: -600,   label: '轴心时代', mid: true },
+    { pos: 350,  year: 0,      label: '公元元年', minor: true },
+    { pos: 470,  year: 1000,   label: '1000' },
+    { pos: 590,  year: 1500,   label: '1500', minor: true },
+    { pos: 700,  year: 1850,   label: '工业革命', mid: true },
+    { pos: 790,  year: 1950,   label: '1950', mid: true },
+    { pos: 870,  year: 2000,   label: '2000', mid: true },
+    { pos: 940,  year: 2017,   label: '2017', minor: true },
+    { pos: 1000, year: 2026,   label: '2026' }
+  ];
+  const ERAS = [
+    [-10000, '旧石器时代'], [-3000, '新石器时代'], [-800, '上古文明'], [0, '轴心时代'],
+    [500, '古典时代'], [1450, '中世纪'], [1760, '近代早期'], [1900, '工业时代'],
+    [1945, '电气与战争'], [1990, '信息时代'], [2012, '互联网时代'], [Infinity, '深度学习时代']
+  ];
+  function sliderToYear(v) {
+    v = Math.max(0, Math.min(1000, Number(v)));
+    for (let i = 0; i < ANCHORS.length - 1; i++) {
+      const a = ANCHORS[i], b = ANCHORS[i + 1];
+      if (v >= a.pos && v <= b.pos) return Math.round(a.year + (b.year - a.year) * ((v - a.pos) / (b.pos - a.pos)));
+    }
+    return 2026;
+  }
+  function yearToSlider(y) {
+    if (y <= ANCHORS[0].year) return 0;
+    for (let i = 0; i < ANCHORS.length - 1; i++) {
+      const a = ANCHORS[i], b = ANCHORS[i + 1];
+      if (y >= a.year && y <= b.year) return a.pos + (b.pos - a.pos) * ((y - a.year) / (b.year - a.year));
+    }
+    return 1000;
+  }
+  function eraOf(y) { for (const [lim, name] of ERAS) if (y < lim) return name; return ''; }
+
+  class Timeline {
+    constructor(root, opts) {
+      this.root = root;
+      this.opts = opts;
+      this.pos = 1000;
+      this.playing = false;
+      this.root.innerHTML = `
+        <div class="tl-left">
+          <button class="play-btn" type="button" data-tip="演化播放（空格）" data-tip-pos="top" aria-label="播放时间演化">${ICON.play}</button>
+          <div class="tl-year" aria-live="polite"><div class="y"></div><div class="era"></div></div>
+        </div>
+        <div class="tl-track" tabindex="0" role="slider" aria-label="历史年代" aria-valuemin="-50000" aria-valuemax="2026">
+          <canvas></canvas>
+          <div class="tl-rail"></div><div class="tl-fill"></div>
+          <div class="tl-ticks"></div>
+          <div class="tl-thumb"></div>
+        </div>
+        <div class="tl-right">
+          <div class="tl-born"></div>
+          <div class="tl-opts"></div>
+        </div>`;
+      this.$play = root.querySelector('.play-btn');
+      this.$y = root.querySelector('.tl-year .y');
+      this.$era = root.querySelector('.tl-year .era');
+      this.$track = root.querySelector('.tl-track');
+      this.$canvas = root.querySelector('canvas');
+      this.$fill = root.querySelector('.tl-fill');
+      this.$thumb = root.querySelector('.tl-thumb');
+      this.$ticks = root.querySelector('.tl-ticks');
+      this.$born = root.querySelector('.tl-born');
+      this.opts$ = root.querySelector('.tl-opts');
+
+      ANCHORS.forEach(a => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tl-tick' + (a.minor ? ' is-minor' : '') + (a.mid ? ' is-mid' : '');
+        b.style.left = (a.pos / 10) + '%';
+        b.textContent = a.label;
+        b.addEventListener('pointerdown', e => e.stopPropagation());
+        b.addEventListener('click', e => { e.stopPropagation(); this.stop(); this.setPos(a.pos); });
+        this.$ticks.appendChild(b);
+      });
+
+      this.$play.addEventListener('click', () => this.toggle());
+      const fromEvent = e => {
+        const r = this.$track.getBoundingClientRect();
+        return Math.max(0, Math.min(1000, ((e.clientX - r.left) / r.width) * 1000));
+      };
+      this.$track.addEventListener('pointerdown', e => {
+        this.$track.setPointerCapture(e.pointerId);
+        this.dragging = true; this.stop(); this.setPos(fromEvent(e));
+      });
+      this.$track.addEventListener('pointermove', e => { if (this.dragging) this.setPos(fromEvent(e)); });
+      const end = () => { this.dragging = false; };
+      this.$track.addEventListener('pointerup', end);
+      this.$track.addEventListener('pointercancel', end);
+      this.$track.addEventListener('keydown', e => {
+        const step = e.shiftKey ? 25 : 5;
+        if (e.key === 'ArrowLeft') { this.stop(); this.setPos(this.pos - step); e.preventDefault(); }
+        else if (e.key === 'ArrowRight') { this.stop(); this.setPos(this.pos + step); e.preventDefault(); }
+        else if (e.key === 'Home') { this.stop(); this.setPos(0); e.preventDefault(); }
+        else if (e.key === 'End') { this.stop(); this.setPos(1000); e.preventDefault(); }
+      });
+      new ResizeObserver(() => { this.drawHistogram(); this.layoutTicks(); }).observe(this.$track);
+      this.render();
+    }
+    addOption(el) { this.opts$.appendChild(el); }
+    get year() { return sliderToYear(this.pos); }
+    setPos(p, silent = false) {
+      this.pos = Math.max(0, Math.min(1000, p));
+      this.render();
+      if (!silent) this.opts.onChange?.(this.year);
+    }
+    toggle() { this.playing ? this.stop() : this.play(); }
+    play() {
+      if (this.pos >= 995) this.setPos(0);
+      this.playing = true;
+      this.$play.innerHTML = ICON.pause;
+      this.$play.setAttribute('aria-label', '暂停');
+      let last = performance.now();
+      const step = now => {
+        if (!this.playing) return;
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        this.setPos(this.pos + dt * 40);
+        if (this.pos >= 1000) { this.stop(); return; }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    stop() {
+      if (!this.playing) return;
+      this.playing = false;
+      this.$play.innerHTML = ICON.play;
+      this.$play.setAttribute('aria-label', '播放时间演化');
+    }
+    layoutTicks() {
+      const w = this.$track.clientWidth;
+      this.$ticks.classList.toggle('show-minor', w > 720);
+      this.$ticks.classList.toggle('is-compact', w < 380);
+    }
+    render() {
+      const y = this.year;
+      const pct = this.pos / 10;
+      this.$fill.style.width = pct + '%';
+      this.$thumb.style.left = pct + '%';
+      const abs = Math.abs(y);
+      if (y >= 2026) {
+        this.$y.innerHTML = `2026<small>现在</small>`;
+      } else if (y === 0) {
+        this.$y.innerHTML = `1<small>公元元年</small>`;
+      } else {
+        const displayNum = y <= -10000 ? Math.round(abs / 1000) * 1000 : abs;
+        const txt = displayNum >= 10000 ? fmtN(displayNum) : String(displayNum);
+        this.$y.innerHTML = `${txt}<small>${y < 0 ? '公元前' : '公元'}</small>`;
+      }
+      this.$era.textContent = eraOf(y);
+      this.$track.setAttribute('aria-valuenow', String(y));
+      this.$track.setAttribute('aria-valuetext', formatYear(y));
+      [...this.$ticks.children].forEach((t, i) => t.classList.toggle('is-past', ANCHORS[i].pos <= this.pos));
+      const born = this.opts.bornCount?.(y);
+      const total = this.opts.total?.() || 0;
+      const extra = this.opts.extra?.(y) || '';
+      if (born != null && total) {
+        this.$born.innerHTML = `已诞生 <b>${fmtN(born)}</b> / ${fmtN(total)}${extra ? ` <span style="color:var(--text-3)">· ${escapeHtml(extra)}</span>` : ''}`;
+      } else if (extra) {
+        this.$born.textContent = extra;
+      }
+      this.drawHistogram();
+    }
+    drawHistogram() {
+      const series = this.opts.series?.();
+      const c = this.$canvas;
+      const w = c.clientWidth, h = c.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const arr = series?.values || series?.global;
+      if (!series || !series.buckets || !arr || !arr.length) return;
+      const { buckets } = series;
+      const max = Math.max(0.001, Math.log10((arr[arr.length - 1] || 1) + 1));
+      const valAt = yr => {
+        let idx = 0;
+        for (let i = 0; i < buckets.length; i++) { if (buckets[i] <= yr) idx = i; else break; }
+        return Math.log10((arr[idx] || 0) + 1) / max;
+      };
+      const N = Math.max(60, Math.floor(w / 3));
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const p = (i / N) * 1000;
+        pts.push([(i / N) * w, h - 2 - valAt(sliderToYear(p)) * (h - 6)]);
+      }
+      const cut = (this.pos / 1000) * w;
+      const path = () => {
+        ctx.beginPath(); ctx.moveTo(0, h);
+        pts.forEach(([x, y]) => ctx.lineTo(x, y));
+        ctx.lineTo(w, h); ctx.closePath();
+      };
+      // future (dim)
+      ctx.save(); path(); ctx.fillStyle = 'rgba(236,232,225,0.05)'; ctx.fill(); ctx.restore();
+      // past (accent)
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cut, h); ctx.clip();
+      path();
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, 'rgba(242,181,68,0.32)'); g.addColorStop(1, 'rgba(242,181,68,0.02)');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.strokeStyle = 'rgba(242,181,68,0.85)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+      // future line
+      ctx.save(); ctx.beginPath(); ctx.rect(cut, 0, w - cut, h); ctx.clip();
+      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.strokeStyle = 'rgba(236,232,225,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Command palette
+  // ---------------------------------------------------------------------------
+  class Palette {
+    constructor(opts) {
+      this.opts = opts;
+      this.wrap = document.createElement('div');
+      this.wrap.className = 'palette-wrap';
+      this.wrap.innerHTML = `
+        <div class="palette" role="dialog" aria-modal="true" aria-label="搜索">
+          <div class="palette-input">${ICON.search}<input type="text" spellcheck="false" autocomplete="off" placeholder="${escapeHtml(opts.placeholder || '搜索')}" /><button type="button" class="palette-clear" aria-label="清空" hidden>${ICON.close}</button><span class="kbd">Esc</span></div>
+          <div class="palette-progress"><i></i></div>
+          <div class="palette-results thin-scroll" role="listbox"></div>
+          <div class="palette-foot">
+            <span><span class="kbd">↑</span><span class="kbd">↓</span> 选择</span>
+            <span><span class="kbd">↵</span> 前往</span>
+            <span class="grow"></span>
+            <span class="status"></span>
+          </div>
+        </div>`;
+      document.body.appendChild(this.wrap);
+      this.$input = this.wrap.querySelector('input');
+      this.$clear = this.wrap.querySelector('.palette-clear');
+      this.$results = this.wrap.querySelector('.palette-results');
+      this.$progress = this.wrap.querySelector('.palette-progress i');
+      this.$status = this.wrap.querySelector('.palette-foot .status');
+      this.items = []; this.active = 0; this.seq = 0;
+      this.groups = {};
+
+      this.wrap.addEventListener('pointerdown', e => { if (e.target === this.wrap) this.close(); });
+      this.$clear.addEventListener('click', () => { this.$input.value = ''; this.query(''); this.$input.focus(); });
+      this.$input.addEventListener('input', () => this.query(this.$input.value));
+      this.$input.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') { this.move(1); e.preventDefault(); }
+        else if (e.key === 'ArrowUp') { this.move(-1); e.preventDefault(); }
+        else if (e.key === 'Enter') { this.pick(this.active); e.preventDefault(); }
+        else if (e.key === 'Escape') { this.close(); e.preventDefault(); e.stopPropagation(); }
+      });
+      window.addEventListener('keydown', e => {
+        if (this.isOpen && e.key === 'Escape') { this.close(); e.preventDefault(); e.stopPropagation(); return; }
+        const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+        if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); this.open(); }
+      });
+      this.renderEmptyState();
+    }
+    get isOpen() { return this.wrap.classList.contains('is-open'); }
+    open(prefill) {
+      this.wrap.classList.add('is-open');
+      if (typeof prefill === 'string') { this.$input.value = prefill; this.query(prefill); }
+      requestAnimationFrame(() => { this.$input.focus(); this.$input.select(); });
+    }
+    close() { this.wrap.classList.remove('is-open'); this.seq++; this.$progress.style.width = '0'; this.$input.blur(); }
+    renderEmptyState() {
+      const hints = this.opts.suggestions || [];
+      this.items = [];
+      this.$results.innerHTML = hints.length ? `
+        <div class="palette-group"><span>试试搜索</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 14px">
+          ${hints.map(h => `<button class="tag" data-q="${escapeHtml(h)}">${escapeHtml(h)}</button>`).join('')}
+        </div>` : '';
+      this.$results.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => { this.$input.value = b.dataset.q; this.query(b.dataset.q); this.$input.focus(); }));
+      this.$status.textContent = this.opts.status?.() || '';
+    }
+    query(raw) {
+      const q = raw.trim();
+      const seq = ++this.seq;
+      this.groups = {};
+      this.$progress.style.width = '0';
+      this.$clear.hidden = !q;
+      if (!q) { this.renderEmptyState(); return; }
+      for (const p of this.opts.providers) {
+        if (p.sync) this.groups[p.id] = { title: p.title, items: p.sync(q) || [], pending: false };
+        if (p.async) this.groups[p.id] = { title: p.title, items: [], pending: true };
+      }
+      this.render(q);
+      for (const p of this.opts.providers) {
+        if (!p.async) continue;
+        clearTimeout(this['t_' + p.id]);
+        this['t_' + p.id] = setTimeout(async () => {
+          if (seq !== this.seq) return;
+          await p.async(q, {
+            alive: () => seq === this.seq,
+            emit: items => { if (seq !== this.seq) return; this.groups[p.id].items = items; this.render(q); },
+            progress: f => { if (seq !== this.seq) return; this.$progress.style.width = (f * 100) + '%'; }
+          });
+          if (seq !== this.seq) return;
+          this.groups[p.id].pending = false;
+          this.$progress.style.width = '0';
+          this.render(q);
+        }, p.debounce ?? 220);
+      }
+    }
+    render(q) {
+      const prevKey = this.items[this.active]?.key;
+      this.items = [];
+      let html = '';
+      for (const p of this.opts.providers) {
+        const g = this.groups[p.id];
+        if (!g) continue;
+        if (!g.items.length && !g.pending) continue;
+        html += `<div class="palette-group"><span>${escapeHtml(g.title)}</span><span>${g.pending ? '检索中…' : g.items.length + ' 项'}</span></div>`;
+        g.items.forEach(it => {
+          const idx = this.items.length;
+          this.items.push(it);
+          html += `<button class="palette-item" role="option" data-i="${idx}">
+            <span class="dot" style="background:${it.color || 'var(--text-3)'}"></span>
+            <span style="min-width:0"><div class="t">${highlight(it.title, q)}</div>${it.sub ? `<div class="p">${escapeHtml(it.sub)}</div>` : ''}</span>
+            <span class="m">${escapeHtml(it.meta || '')}</span>
+          </button>`;
+        });
+      }
+      const anyPending = Object.values(this.groups).some(g => g.pending);
+      if (!this.items.length) html = anyPending ? `<div class="palette-empty">正在检索…</div>` : `<div class="palette-empty">没有找到「${escapeHtml(q)}」</div>`;
+      this.$results.innerHTML = html;
+      const keep = this.items.findIndex(it => it.key === prevKey);
+      this.active = keep >= 0 ? keep : 0;
+      this.$results.querySelectorAll('.palette-item').forEach(el => {
+        el.addEventListener('mousemove', () => this.setActive(Number(el.dataset.i), false));
+        el.addEventListener('click', () => this.pick(Number(el.dataset.i)));
+      });
+      this.setActive(this.active, false);
+      this.$status.textContent = this.opts.status?.() || '';
+    }
+    setActive(i, scroll = true) {
+      if (!this.items.length) return;
+      this.active = (i + this.items.length) % this.items.length;
+      this.$results.querySelectorAll('.palette-item').forEach(el => el.classList.toggle('is-active', Number(el.dataset.i) === this.active));
+      if (scroll) this.$results.querySelector('.palette-item.is-active')?.scrollIntoView({ block: 'nearest' });
+    }
+    move(d) { this.setActive(this.active + d); }
+    pick(i) {
+      const it = this.items[i];
+      if (!it) return;
+      this.close();
+      this.opts.onPick(it);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Paper abstract enrichment (OpenAlex → Semantic Scholar → Crossref)
+  // ---------------------------------------------------------------------------
+  const metaCache = new Map();
+  function reconstructAbstract(inv) {
+    if (!inv || typeof inv !== 'object') return '';
+    const words = [];
+    for (const [w, ps] of Object.entries(inv)) if (Array.isArray(ps)) for (const p of ps) words[p] = w;
+    return words.filter(Boolean).join(' ').replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  async function fetchPaperMeta(id, sourceUrl, fallback = '') {
+    if (metaCache.has(id)) return metaCache.get(id);
+    const key = `hk3d_abs2_${id}`;
+    try { const s = sessionStorage.getItem(key); if (s) { const p = JSON.parse(s); metaCache.set(id, p); return p; } } catch {}
+    const out = { abstract: fallback || '', tldr: '', venue: '', keywords: [], oaUrl: '' };
+    const oaId = id.startsWith('oa-W') ? id.slice(3) : null;
+    if (oaId) {
+      try {
+        const r = await fetch(`https://api.openalex.org/works/${oaId}?select=abstract_inverted_index,primary_location,keywords,open_access`);
+        if (r.ok) {
+          const d = await r.json();
+          const a = reconstructAbstract(d.abstract_inverted_index);
+          if (a) out.abstract = a;
+          out.venue = d.primary_location?.source?.display_name || '';
+          out.keywords = (d.keywords || []).slice(0, 8).map(k => typeof k === 'string' ? k : (k?.display_name || '')).filter(Boolean);
+          out.oaUrl = d.open_access?.oa_url || d.primary_location?.pdf_url || '';
+        }
+      } catch {}
+    }
+    const short = !out.abstract || out.abstract.length < 220 || /(\.\.\.|…)$/.test(out.abstract);
+    if (short && sourceUrl && sourceUrl.includes('doi.org/')) {
+      const doi = sourceUrl.split('doi.org/')[1].trim();
+      try {
+        const r = await fetch(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=abstract,tldr,venue,openAccessPdf`);
+        if (r.ok) {
+          const d = await r.json();
+          if (d.abstract && d.abstract.trim().length > out.abstract.length) out.abstract = d.abstract.trim();
+          if (d.tldr?.text) out.tldr = d.tldr.text.trim();
+          if (!out.venue && d.venue) out.venue = d.venue;
+          if (!out.oaUrl && d.openAccessPdf?.url) out.oaUrl = d.openAccessPdf.url;
+        }
+      } catch {}
+      if (!out.abstract || out.abstract.length < 220) {
+        try {
+          const r = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+          if (r.ok) {
+            const cr = await r.json();
+            const a = (cr.message?.abstract || '').replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ').replace(/\s+/g, ' ').trim();
+            if (a.length > out.abstract.length) out.abstract = a;
+          }
+        } catch {}
+      }
+    }
+    metaCache.set(id, out);
+    try { sessionStorage.setItem(key, JSON.stringify(out)); } catch {}
+    return out;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Detail renderer (shared)
+  // ---------------------------------------------------------------------------
+  let detailSeq = 0;
+  function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+  function cleanSummary(s) { return String(s || '').replace(/^\[[^\]]*\]\s*/, '').replace(/^★[^★]+★\s*/, '').trim(); }
+  function summaryTopic(s) { const m = String(s || '').match(/^\[([^\]]*)\]/); return m ? m[1] : ''; }
+
+  function renderDetail(el, node, ctx = {}) {
+    const seq = ++detailSeq;
+    const color = grade(node.color || '#8a8f98');
+    const st = STATUS[node.status] || null;
+    const isPaper = String(node.id).startsWith('oa-W');
+    const topic = summaryTopic(node.summary);
+    const below = node.actualTotal ? node.actualTotal - 1 : 0;
+
+    const facts = [];
+    facts.push(['年代', escapeHtml(node.eraLabel || yearRange(node.startYear, node.endYear))]);
+    if (isPaper) {
+      facts.push(['被引', `<span class="num">${fmtN(node.citedBy || 0)}</span>`, true]);
+      if (topic) facts.push(['研究主题', escapeHtml(topic), false, true]);
+    } else {
+      if (st) facts.push(['状态', `<span class="status-tag" style="color:${st.color}">${st.label}</span>`]);
+      if (node.civ) facts.push(['文明 / 地域', escapeHtml(node.civ)]);
+      if (node.hasChildren) {
+        facts.push(['直接分支', `<span class="num">${fmtN(node.childCount || 0)}</span>`, true]);
+        facts.push(['全部下级', `<span class="num">${fmtN(below)}</span>`, true]);
+      }
+      if (node.citedBy) facts.push(['被引', `<span class="num">${fmtN(node.citedBy)}</span>`, true]);
+    }
+    if (facts.length % 2 === 1) facts[facts.length - 1][3] = true;
+
+    const cross = (node.crossLinks || []).map(id => {
+      const r = ctx.resolve?.(id);
+      return `<button class="tag" data-cross="${escapeHtml(id)}"><span class="dot" style="background:${r ? grade(r.color || '#888') : 'var(--text-3)'}"></span>${escapeHtml(r ? r.name : id)}</button>`;
+    }).join('');
+
+    const src = safeUrl(node.sourceUrl);
+    el.innerHTML = `
+      <div class="detail">
+        <div class="eyebrow"><span class="dot" style="background:${color};color:${color}"></span>${escapeHtml(ctx.eyebrow || `L${node.level}`)}</div>
+        <h2>${escapeHtml(node.name)}</h2>
+        ${node.en && node.en !== node.name ? `<div class="en">${escapeHtml(node.en)}</div>` : ''}
+        <dl class="facts">${facts.map(([k, v, num, full]) => `<div class="${full ? 'full' : ''}"><dt>${k}</dt><dd class="${num ? 'num' : ''}">${v}</dd></div>`).join('')}</dl>
+        <div class="linkrow" data-links>
+          ${src ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${ICON.external}原文 / DOI</a>` : ''}
+        </div>
+
+        <section class="section">
+          <div class="section-h"><h3>${isPaper ? '摘要' : '概述'}</h3><span class="state" data-abs-state></span></div>
+          <div data-abs>
+            ${isPaper
+              ? `<div class="skeleton"><i></i><i></i><i></i><i></i><i></i></div>`
+              : `<p class="prose">${escapeHtml(cleanSummary(node.summary) || '暂无概述。')}</p>`}
+          </div>
+          <div data-venue></div>
+        </section>
+
+        ${node.figures ? `
+        <section class="section">
+          <div class="section-h"><h3>${isPaper ? '作者' : '代表人物 / 典籍'}</h3></div>
+          <p class="prose dim">${escapeHtml(node.figures)}</p>
+        </section>` : ''}
+
+        ${cross ? `
+        <section class="section">
+          <div class="section-h"><h3>跨学科关联</h3></div>
+          <div class="tags">${cross}</div>
+        </section>` : ''}
+
+        ${ctx.devCommand ? `
+        <details class="dev">
+          <summary>开发者 · 用 Codex 扩写此节点</summary>
+          <div class="dev-row">
+            <code>${escapeHtml(ctx.devCommand)}</code>
+            <button type="button" class="mini-btn" data-copy-cmd>${ICON.copy}复制</button>
+          </div>
+        </details>` : ''}
+      </div>`;
+
+    el.querySelectorAll('[data-cross]').forEach(b => b.addEventListener('click', () => ctx.onCross?.(b.dataset.cross)));
+    el.querySelector('[data-copy-cmd]')?.addEventListener('click', async e => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(ctx.devCommand);
+        btn.innerHTML = `${ICON.check}已复制`;
+        setTimeout(() => { btn.innerHTML = `${ICON.copy}复制`; }, 1600);
+      } catch {}
+    });
+
+    if (isPaper) {
+      const $state = el.querySelector('[data-abs-state]');
+      $state.textContent = '正在同步…';
+      fetchPaperMeta(node.id, node.sourceUrl, node.abstract).then(meta => {
+        if (seq !== detailSeq) return;
+        const $abs = el.querySelector('[data-abs]');
+        const $venue = el.querySelector('[data-venue]');
+        const $links = el.querySelector('[data-links]');
+        if (meta.abstract) {
+          $state.textContent = '已同步 OpenAlex';
+          $state.classList.add('ok');
+          $abs.innerHTML = `${meta.tldr ? `<div class="tldr"><b>TL;DR</b>${escapeHtml(meta.tldr)}</div>` : ''}<p class="prose">${escapeHtml(meta.abstract)}</p>`;
+        } else {
+          $state.textContent = '开放数据源未收录摘要';
+          $abs.innerHTML = `<p class="prose dim">${escapeHtml(cleanSummary(node.summary) || '—')}</p>`;
+        }
+        if (meta.venue || meta.keywords?.length) {
+          $venue.innerHTML = `
+            ${meta.venue ? `<p class="prose dim" style="margin-top:12px">发表于 <span style="color:var(--text)">${escapeHtml(meta.venue)}</span></p>` : ''}
+            ${meta.keywords?.length ? `<div class="tags" style="margin-top:10px">${meta.keywords.map(k => `<span class="tag">${escapeHtml(k)}</span>`).join('')}</div>` : ''}`;
+        }
+        const pdf = safeUrl(meta.oaUrl);
+        if (pdf) $links.insertAdjacentHTML('beforeend', `<a href="${escapeHtml(pdf)}" target="_blank" rel="noopener noreferrer">${ICON.file}开放获取 PDF</a>`);
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Hover card
+  // ---------------------------------------------------------------------------
+  class HoverCard {
+    constructor() {
+      this.el = document.createElement('div');
+      this.el.className = 'hovercard';
+      this.el.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(this.el);
+      this.key = null;
+    }
+    show(key, data, anchor) {
+      if (this.key !== key) {
+        this.key = key;
+        const color = grade(data.color || '#8a8f98');
+        this.el.innerHTML = `
+          <div class="eyebrow"><span class="dot" style="background:${color};color:${color}"></span>${escapeHtml(data.eyebrow || '')}</div>
+          <div class="hc-title">${escapeHtml(data.title)}</div>
+          ${data.en && data.en !== data.title ? `<div class="hc-en">${escapeHtml(data.en)}</div>` : ''}
+          ${data.facts?.length ? `<div class="hc-facts">${data.facts.map(f => `<span>${f}</span>`).join('')}</div>` : ''}
+          ${data.summary ? `<div class="hc-sum">${escapeHtml(data.summary)}</div>` : ''}
+          ${data.hint ? `<div class="hc-hint"><span>${data.hintLeft || ''}</span><span class="go">${data.hint}</span></div>` : ''}`;
+      }
+      const w = 280, h = this.el.offsetHeight || 140;
+      let x = anchor.x + anchor.r + 16, y = anchor.y - 24;
+      if (x + w > window.innerWidth - 12) x = anchor.x - anchor.r - 16 - w;
+      y = Math.max(12, Math.min(window.innerHeight - h - 12, y));
+      this.el.style.left = Math.max(12, x) + 'px';
+      this.el.style.top = y + 'px';
+      this.el.classList.add('is-on');
+    }
+    hide() { this.key = null; this.el.classList.remove('is-on'); }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Help popover (gestures & keyboard shortcuts)
+  // ---------------------------------------------------------------------------
+  class HelpPopover {
+    constructor(anchorBtn, rows) {
+      this.anchor = anchorBtn;
+      this.el = document.createElement('div');
+      this.el.className = 'help-popover glass';
+      this.el.setAttribute('role', 'dialog');
+      this.el.setAttribute('aria-label', '交互与快捷键');
+      this.el.hidden = true;
+      this.el.innerHTML = `
+        <div class="help-h"><span>交互指南与快捷键</span><button type="button" class="icon-btn" aria-label="关闭">${ICON.close}</button></div>
+        <dl class="help-rows">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>`;
+      document.body.appendChild(this.el);
+      this.el.querySelector('.icon-btn').addEventListener('click', () => this.close());
+      anchorBtn.addEventListener('click', e => { e.stopPropagation(); this.toggle(); });
+      document.addEventListener('pointerdown', e => {
+        if (!this.el.hidden && !this.el.contains(e.target) && !this.anchor.contains(e.target)) this.close();
+      });
+      window.addEventListener('keydown', e => {
+        const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+        if (!typing && e.key === '?') { e.preventDefault(); this.toggle(); }
+        else if (!this.el.hidden && e.key === 'Escape') { this.close(); e.stopPropagation(); }
+      });
+    }
+    toggle() { this.el.hidden ? this.open() : this.close(); }
+    open() { this.el.hidden = false; this.anchor.setAttribute('aria-pressed', 'true'); }
+    close() { this.el.hidden = true; this.anchor.setAttribute('aria-pressed', 'false'); }
+  }
+
+  window.Atlas = {
+    ICON, BRAND_MARK, escapeHtml, highlight, fmtN, compactN, formatYear, formatYearShort, yearRange,
+    hexToRgb, rgba, mix, grade, STATUS, ANCHORS, sliderToYear, yearToSlider, eraOf,
+    Timeline, Palette, HoverCard, HelpPopover, renderDetail, fetchPaperMeta, cleanSummary, summaryTopic
+  };
+})();

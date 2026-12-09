@@ -23,28 +23,35 @@ $MimeMap = @{
   '.css'  = 'text/css; charset=utf-8'
   '.svg'  = 'image/svg+xml'
   '.png'  = 'image/png'
+  '.bin'  = 'application/octet-stream'
 }
 
 try {
   while ($Listener.IsListening) {
     $Ctx = $Listener.GetContext()
-    $ReqPath = $Ctx.Request.Url.AbsolutePath.TrimStart('/')
-    if ([string]::IsNullOrWhiteSpace($ReqPath)) { $ReqPath = 'index.html' }
-    $SafePath = Join-Path $Root ($ReqPath -replace '/', '\')
+    try {
+      $ReqPath = $Ctx.Request.Url.AbsolutePath.TrimStart('/')
+      if ([string]::IsNullOrWhiteSpace($ReqPath)) { $ReqPath = 'index.html' }
+      $SafePath = Join-Path $Root ($ReqPath -replace '/', '\')
 
-    if ((Test-Path $SafePath) -and -not (Get-Item $SafePath).PSIsContainer) {
-      $Ext = [System.IO.Path]::GetExtension($SafePath).ToLower()
-      $Ctx.Response.ContentType = if ($MimeMap.ContainsKey($Ext)) { $MimeMap[$Ext] } else { 'application/octet-stream' }
-      $Bytes = [System.IO.File]::ReadAllBytes($SafePath)
-      $Ctx.Response.ContentLength64 = $Bytes.Length
-      $Ctx.Response.OutputStream.Write($Bytes, 0, $Bytes.Length)
-    } else {
-      $Ctx.Response.StatusCode = 404
-      $Msg = [System.Text.Encoding]::UTF8.GetBytes("Not Found: $ReqPath")
-      $Ctx.Response.OutputStream.Write($Msg, 0, $Msg.Length)
+      $Ctx.Response.Headers.Add('Cache-Control', 'no-cache')
+      if ((Test-Path $SafePath) -and -not (Get-Item $SafePath).PSIsContainer) {
+        $Ext = [System.IO.Path]::GetExtension($SafePath).ToLower()
+        $Ctx.Response.ContentType = if ($MimeMap.ContainsKey($Ext)) { $MimeMap[$Ext] } else { 'application/octet-stream' }
+        $Bytes = [System.IO.File]::ReadAllBytes($SafePath)
+        $Ctx.Response.ContentLength64 = $Bytes.Length
+        $Ctx.Response.OutputStream.Write($Bytes, 0, $Bytes.Length)
+      } else {
+        $Ctx.Response.StatusCode = 404
+        $Msg = [System.Text.Encoding]::UTF8.GetBytes("Not Found: $ReqPath")
+        $Ctx.Response.OutputStream.Write($Msg, 0, $Msg.Length)
+      }
+    } catch {
+      # Ignore client-aborted connections so the server stays alive
+    } finally {
+      try { $Ctx.Response.Close() } catch {}
     }
-    $Ctx.Response.Close()
   }
 } finally {
-  $Listener.Stop()
+  if ($Listener.IsListening) { $Listener.Stop() }
 }
