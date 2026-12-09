@@ -130,6 +130,38 @@
     frontier:   { label: '21 世纪前沿', color: '#c3b2ff' }
   };
 
+  // Polymorphic Knowledge Atom Taxonomy (supports papers, artifacts, crafts, canons, works, hypotheses)
+  const KIND_META = {
+    domain:      { label: '知识星域',   section: '星域概述',       figures: '代表人物 / 典籍' },
+    paper:       { label: '学术论文',   section: '论文摘要',       figures: '作者' },
+    theorem:     { label: '定理 / 理论', section: '理论核心',       figures: '提出者 / 奠基文献' },
+    craft:       { label: '营造 / 工艺', section: '形制与工法',     figures: '典籍 / 传世范例' },
+    artifact:    { label: '遗存 / 器物', section: '器物与构造',     figures: '建造者 / 历史出处' },
+    canon:       { label: '典籍 / 命题', section: '核心命题与义理', figures: '学派 / 代表典籍' },
+    work:        { label: '艺术 / 范式', section: '美学与范式',     figures: '代表人物 / 传世作品' },
+    institution: { label: '制度 / 史事', section: '制度与沿革',     figures: '关键人物 / 史籍法典' },
+    motif:       { label: '神话 / 口传', section: '母题与仪轨',     figures: '流传传统 / 经典文本' },
+    hypothesis:  { label: '历史假说',   section: '历史沿革与局限', figures: '提出者 / 历史文献' }
+  };
+
+  function inferKind(node) {
+    if (!node) return 'domain';
+    if (node.kind && KIND_META[node.kind]) return node.kind;
+    if (String(node.id || '').startsWith('oa-W')) return 'paper';
+    if (node.status === 'superseded') return 'hypothesis';
+    const lv = Number(node.level) || 1;
+    if (lv <= 2) return 'domain';
+    const r = node.rootId || '';
+    if (r === 'l1-eng') return node.location || node.imageUrl ? 'artifact' : 'craft';
+    if (r === 'l1-phil' || r === 'l1-rel') return 'canon';
+    if (r === 'l1-art') return 'work';
+    if (r === 'l1-soc') return 'institution';
+    if (r === 'l1-origin') return 'motif';
+    if (r === 'l1-eso') return 'hypothesis';
+    if (r === 'l1-math' || r === 'l1-phys' || r === 'l1-life') return 'theorem';
+    return lv >= 5 ? 'paper' : 'domain';
+  }
+
   // ---------------------------------------------------------------------------
   // Timeline: one shared non-linear scale for both views
   // ---------------------------------------------------------------------------
@@ -387,9 +419,9 @@
         else if (e.key === 'Escape') { this.close(); e.preventDefault(); e.stopPropagation(); }
       });
       window.addEventListener('keydown', e => {
-        if (this.isOpen && e.key === 'Escape') { this.close(); e.preventDefault(); e.stopPropagation(); return; }
+        if (this.isOpen && e.key === 'Escape') { this.close(); e.preventDefault(); e.stopImmediatePropagation(); return; }
         const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
-        if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); this.open(); }
+        if ((e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); this.open(); }
       });
       this.renderEmptyState();
     }
@@ -488,8 +520,15 @@
 
   // ---------------------------------------------------------------------------
   // Paper abstract enrichment (OpenAlex → Semantic Scholar → Crossref)
+  // Deduplicates in-flight promises and avoids caching failed/partial probes
   // ---------------------------------------------------------------------------
   const metaCache = new Map();
+  const metaInflight = new Map();
+  function fetchWithTimeout(url, ms = 5000) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), ms);
+    return fetch(url, { signal: ac.signal }).finally(() => clearTimeout(timer));
+  }
   function reconstructAbstract(inv) {
     if (!inv || typeof inv !== 'object') return '';
     const words = [];
@@ -498,65 +537,139 @@
   }
   async function fetchPaperMeta(id, sourceUrl, fallback = '') {
     if (metaCache.has(id)) return metaCache.get(id);
-    const key = `hk3d_abs2_${id}`;
+    const key = `hk3d_abs3_${id}`;
     try { const s = sessionStorage.getItem(key); if (s) { const p = JSON.parse(s); metaCache.set(id, p); return p; } } catch {}
-    const out = { abstract: fallback || '', tldr: '', venue: '', keywords: [], oaUrl: '' };
-    const oaId = id.startsWith('oa-W') ? id.slice(3) : null;
-    if (oaId) {
-      try {
-        const r = await fetch(`https://api.openalex.org/works/${oaId}?select=abstract_inverted_index,primary_location,keywords,open_access`);
-        if (r.ok) {
-          const d = await r.json();
-          const a = reconstructAbstract(d.abstract_inverted_index);
-          if (a) out.abstract = a;
-          out.venue = d.primary_location?.source?.display_name || '';
-          out.keywords = (d.keywords || []).slice(0, 8).map(k => typeof k === 'string' ? k : (k?.display_name || '')).filter(Boolean);
-          out.oaUrl = d.open_access?.oa_url || d.primary_location?.pdf_url || '';
-        }
-      } catch {}
-    }
-    const short = !out.abstract || out.abstract.length < 220 || /(\.\.\.|…)$/.test(out.abstract);
-    if (short && sourceUrl && sourceUrl.includes('doi.org/')) {
-      const doi = sourceUrl.split('doi.org/')[1].trim();
-      try {
-        const r = await fetch(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=abstract,tldr,venue,openAccessPdf`);
-        if (r.ok) {
-          const d = await r.json();
-          if (d.abstract && d.abstract.trim().length > out.abstract.length) out.abstract = d.abstract.trim();
-          if (d.tldr?.text) out.tldr = d.tldr.text.trim();
-          if (!out.venue && d.venue) out.venue = d.venue;
-          if (!out.oaUrl && d.openAccessPdf?.url) out.oaUrl = d.openAccessPdf.url;
-        }
-      } catch {}
-      if (!out.abstract || out.abstract.length < 220) {
+    if (metaInflight.has(id)) return metaInflight.get(id);
+
+    const task = (async () => {
+      const out = { abstract: fallback || '', tldr: '', venue: '', keywords: [], oaUrl: '' };
+      const oaId = String(id || '').startsWith('oa-W') ? String(id).slice(3) : null;
+      let anySuccess = false;
+
+      if (oaId) {
         try {
-          const r = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+          const r = await fetchWithTimeout(`https://api.openalex.org/works/${encodeURIComponent(oaId)}?select=abstract_inverted_index,primary_location,keywords,open_access`, 5500);
           if (r.ok) {
-            const cr = await r.json();
-            const a = (cr.message?.abstract || '').replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ').replace(/\s+/g, ' ').trim();
-            if (a.length > out.abstract.length) out.abstract = a;
+            anySuccess = true;
+            const d = await r.json();
+            const a = reconstructAbstract(d.abstract_inverted_index);
+            if (a) out.abstract = a;
+            out.venue = d.primary_location?.source?.display_name || '';
+            out.keywords = (d.keywords || []).slice(0, 8).map(k => typeof k === 'string' ? k : (k?.display_name || '')).filter(Boolean);
+            out.oaUrl = d.open_access?.oa_url || d.primary_location?.pdf_url || '';
           }
         } catch {}
       }
-    }
-    metaCache.set(id, out);
-    try { sessionStorage.setItem(key, JSON.stringify(out)); } catch {}
-    return out;
+      const short = !out.abstract || out.abstract.length < 220 || /(\.\.\.|…)$/.test(out.abstract);
+      if (short && sourceUrl && sourceUrl.includes('doi.org/')) {
+        const doi = sourceUrl.split('doi.org/')[1].split(/[?#]/)[0].trim();
+        if (doi) {
+          try {
+            const r = await fetchWithTimeout(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(doi)}?fields=abstract,tldr,venue,openAccessPdf`, 4500);
+            if (r.ok) {
+              anySuccess = true;
+              const d = await r.json();
+              if (d.abstract && d.abstract.trim().length > out.abstract.length) out.abstract = d.abstract.trim();
+              if (d.tldr?.text) out.tldr = d.tldr.text.trim();
+              if (!out.venue && d.venue) out.venue = d.venue;
+              if (!out.oaUrl && d.openAccessPdf?.url) out.oaUrl = d.openAccessPdf.url;
+            }
+          } catch {}
+          if (!out.abstract || out.abstract.length < 220) {
+            try {
+              const r = await fetchWithTimeout(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, 4500);
+              if (r.ok) {
+                anySuccess = true;
+                const cr = await r.json();
+                const a = (cr.message?.abstract || '').replace(/<\/?[a-zA-Z][a-zA-Z0-9:_-]*(?:\s[^>]*)?>/g, ' ').replace(/\s+/g, ' ').trim();
+                if (a.length > out.abstract.length) out.abstract = a;
+              }
+            } catch {}
+          }
+        }
+      }
+      if (anySuccess) {
+        metaCache.set(id, out);
+        try { sessionStorage.setItem(key, JSON.stringify(out)); } catch {}
+      }
+      return out;
+    })().finally(() => metaInflight.delete(id));
+
+    metaInflight.set(id, task);
+    return task;
+  }
+
+  // Non-paper specimen enrichment via Wikimedia / Wikipedia REST API (timeout-guarded, curated-safe)
+  const wikiCache = new Map();
+  const wikiInflight = new Map();
+  const AMBIGUOUS_EN = new Set(['transformer', 'attention', 'diffusion', 'kernel', 'tree', 'graph', 'network', 'model', 'agent', 'memory', 'logic', 'field', 'ring', 'group']);
+
+  async function fetchEncyclopediaSpecimen(node) {
+    if (!node || !node.id) return null;
+    if (wikiCache.has(node.id)) return wikiCache.get(node.id);
+    const key = `hk3d_wiki2_${node.id}`;
+    try { const s = sessionStorage.getItem(key); if (s) { const p = JSON.parse(s); wikiCache.set(node.id, p); return p; } } catch {}
+    if (wikiInflight.has(node.id)) return wikiInflight.get(node.id);
+
+    const task = (async () => {
+      const out = { thumb: safeUrl(node.imageUrl), wikiUrl: '', caption: '' };
+      if (out.thumb) { wikiCache.set(node.id, out); return out; }
+
+      // Prefer explicit book/entity titles in 《...》 or clean full Chinese title without aggressive ambiguous splitting
+      const rawZh = String(node.name || '').trim();
+      const bookMatch = rawZh.match(/《([^》]{2,18})》/);
+      const zhTitle = bookMatch ? bookMatch[1].trim() : (!/[与及、·（(]/.test(rawZh) && rawZh.length >= 2 && rawZh.length <= 14 ? rawZh : '');
+      const rawEn = String(node.en || '').trim();
+      const enTitle = (!/[&,]/.test(rawEn) && rawEn.length >= 4 && rawEn.length <= 44 && !AMBIGUOUS_EN.has(rawEn.toLowerCase())) ? rawEn : '';
+
+      const attempts = [];
+      if (zhTitle) attempts.push(`https://zh.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(zhTitle)}`);
+      if (enTitle) attempts.push(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(enTitle)}`);
+
+      let anyHttpReply = false;
+      for (const url of attempts) {
+        try {
+          const res = await fetchWithTimeout(url, 3500);
+          if (res.status === 404) { anyHttpReply = true; continue; }
+          if (!res.ok) continue;
+          anyHttpReply = true;
+          const d = await res.json();
+          if (d.type === 'disambiguation') continue;
+          if (d.thumbnail?.source) out.thumb = safeUrl(d.thumbnail.source);
+          if (d.content_urls?.desktop?.page) out.wikiUrl = safeUrl(d.content_urls.desktop.page);
+          if (d.description) out.caption = d.description;
+          if (out.thumb || out.wikiUrl) break;
+        } catch {}
+      }
+
+      if (anyHttpReply || !attempts.length) {
+        wikiCache.set(node.id, out);
+        try { sessionStorage.setItem(key, JSON.stringify(out)); } catch {}
+      }
+      return out;
+    })().finally(() => wikiInflight.delete(node.id));
+
+    wikiInflight.set(node.id, task);
+    return task;
   }
 
   // ---------------------------------------------------------------------------
-  // Detail renderer (shared)
+  // Detail renderer (shared, polymorphic across paper / craft / artifact / canon / hypothesis)
   // ---------------------------------------------------------------------------
   let detailSeq = 0;
-  function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+  function cancelDetail() { detailSeq++; }
+  function safeUrl(u) { const s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : ''; }
   function cleanSummary(s) { return String(s || '').replace(/^\[[^\]]*\]\s*/, '').replace(/^★[^★]+★\s*/, '').trim(); }
   function summaryTopic(s) { const m = String(s || '').match(/^\[([^\]]*)\]/); return m ? m[1] : ''; }
 
   function renderDetail(el, node, ctx = {}) {
     const seq = ++detailSeq;
+    const isPreview = !!ctx.preview;
     const color = grade(node.color || '#8a8f98');
     const st = STATUS[node.status] || null;
-    const isPaper = String(node.id).startsWith('oa-W');
+    const kind = inferKind(node);
+    const km = KIND_META[kind] || KIND_META.domain;
+    const isPaper = kind === 'paper';
     const topic = summaryTopic(node.summary);
     const below = node.actualTotal ? node.actualTotal - 1 : 0;
 
@@ -567,8 +680,10 @@
       if (topic) facts.push(['研究主题', escapeHtml(topic), false, true]);
     } else {
       if (st) facts.push(['状态', `<span class="status-tag" style="color:${st.color}">${st.label}</span>`]);
-      if (node.civ) facts.push(['文明 / 地域', escapeHtml(node.civ)]);
-      if (node.hasChildren) {
+      if (node.location) facts.push(['现存 / 地域', escapeHtml(node.location)]);
+      else if (node.civ) facts.push(['文明 / 地域', escapeHtml(node.civ)]);
+      if (node.weight) facts.push(['共识权重', `<span class="num">${fmtN(node.weight)}</span>`, true]);
+      if (!isPreview && node.hasChildren) {
         facts.push(['直接分支', `<span class="num">${fmtN(node.childCount || 0)}</span>`, true]);
         facts.push(['全部下级', `<span class="num">${fmtN(below)}</span>`, true]);
       }
@@ -576,26 +691,47 @@
     }
     if (facts.length % 2 === 1) facts[facts.length - 1][3] = true;
 
-    const cross = (node.crossLinks || []).map(id => {
+    const hasExplicitSucc = !!(node.supersededBy?.length);
+    const succIds = (hasExplicitSucc ? node.supersededBy : (node.status === 'superseded' ? node.crossLinks : [])) || [];
+    const succSet = new Set(succIds);
+    const succTags = succIds.map(id => {
       const r = ctx.resolve?.(id);
-      return `<button class="tag" data-cross="${escapeHtml(id)}"><span class="dot" style="background:${r ? grade(r.color || '#888') : 'var(--text-3)'}"></span>${escapeHtml(r ? r.name : id)}</button>`;
+      const label = r ? (r.name || r.n || id) : id;
+      return `<button class="tag" data-cross="${escapeHtml(id)}"><span class="dot" style="background:${r ? grade(r.color || '#888') : 'var(--accent)'}"></span>${escapeHtml(label)}</button>`;
     }).join('');
 
+    // Avoid duplicating identical chips in both lineage-card and 跨学科关联
+    const crossIds = (node.crossLinks || []).filter(id => !(node.status === 'superseded' && !hasExplicitSucc && succSet.has(id)));
+    const cross = crossIds.map(id => {
+      const r = ctx.resolve?.(id);
+      const label = r ? (r.name || r.n || id) : id;
+      return `<button class="tag" data-cross="${escapeHtml(id)}"><span class="dot" style="background:${r ? grade(r.color || '#888') : 'var(--text-3)'}"></span>${escapeHtml(label)}</button>`;
+    }).join('');
+
+    const eyebrowText = ctx.eyebrow || `L${node.level} · ${km.label}${node.civ ? ' · ' + node.civ : ''}`;
     const src = safeUrl(node.sourceUrl);
     el.innerHTML = `
       <div class="detail">
-        <div class="eyebrow"><span class="dot" style="background:${color};color:${color}"></span>${escapeHtml(ctx.eyebrow || `L${node.level}`)}</div>
+        <div class="eyebrow"><span class="dot" style="background:${color};color:${color}"></span>${escapeHtml(eyebrowText)}</div>
         <h2>${escapeHtml(node.name)}</h2>
         ${node.en && node.en !== node.name ? `<div class="en">${escapeHtml(node.en)}</div>` : ''}
+        <div data-specimen></div>
         <dl class="facts">${facts.map(([k, v, num, full]) => `<div class="${full ? 'full' : ''}"><dt>${k}</dt><dd class="${num ? 'num' : ''}">${v}</dd></div>`).join('')}</dl>
         <div class="linkrow" data-links>
-          ${src ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${ICON.external}原文 / DOI</a>` : ''}
+          ${src ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${ICON.external}原文 / 来源</a>` : ''}
         </div>
 
+        ${node.status === 'superseded' ? `
+        <div class="lineage-card">
+          <div class="lc-h">历史演化 · 已被现代体系替代 / 迭代</div>
+          <p class="lc-p">活跃跨度 ${escapeHtml(yearRange(node.startYear, node.endYear))}。保留此节点以完整记录人类认知的探索路径与范式更迭。</p>
+          ${succTags ? `<div class="tags">${succTags}</div>` : ''}
+        </div>` : ''}
+
         <section class="section">
-          <div class="section-h"><h3>${isPaper ? '摘要' : '概述'}</h3><span class="state" data-abs-state></span></div>
+          <div class="section-h"><h3>${km.section}</h3><span class="state" data-abs-state></span></div>
           <div data-abs>
-            ${isPaper
+            ${(isPaper || isPreview)
               ? `<div class="skeleton"><i></i><i></i><i></i><i></i><i></i></div>`
               : `<p class="prose">${escapeHtml(cleanSummary(node.summary) || '暂无概述。')}</p>`}
           </div>
@@ -604,7 +740,7 @@
 
         ${node.figures ? `
         <section class="section">
-          <div class="section-h"><h3>${isPaper ? '作者' : '代表人物 / 典籍'}</h3></div>
+          <div class="section-h"><h3>${km.figures}</h3></div>
           <p class="prose dim">${escapeHtml(node.figures)}</p>
         </section>` : ''}
 
@@ -634,29 +770,58 @@
       } catch {}
     });
 
+    // Skip external enrichment during lightweight preview skeletons (prevents poisoning caches!)
+    if (isPreview) return;
+
     if (isPaper) {
       const $state = el.querySelector('[data-abs-state]');
-      $state.textContent = '正在同步…';
+      if ($state) $state.textContent = '正在同步…';
       fetchPaperMeta(node.id, node.sourceUrl, node.abstract).then(meta => {
         if (seq !== detailSeq) return;
         const $abs = el.querySelector('[data-abs]');
         const $venue = el.querySelector('[data-venue]');
         const $links = el.querySelector('[data-links]');
+        const $st = el.querySelector('[data-abs-state]');
+        if (!$abs || !$abs.isConnected) return;
         if (meta.abstract) {
-          $state.textContent = '已同步 OpenAlex';
-          $state.classList.add('ok');
+          if ($st) { $st.textContent = '已同步 OpenAlex'; $st.classList.add('ok'); }
           $abs.innerHTML = `${meta.tldr ? `<div class="tldr"><b>TL;DR</b>${escapeHtml(meta.tldr)}</div>` : ''}<p class="prose">${escapeHtml(meta.abstract)}</p>`;
         } else {
-          $state.textContent = '开放数据源未收录摘要';
+          if ($st) $st.textContent = '开放数据源未收录摘要';
           $abs.innerHTML = `<p class="prose dim">${escapeHtml(cleanSummary(node.summary) || '—')}</p>`;
         }
-        if (meta.venue || meta.keywords?.length) {
+        if ($venue && (meta.venue || meta.keywords?.length)) {
           $venue.innerHTML = `
             ${meta.venue ? `<p class="prose dim" style="margin-top:12px">发表于 <span style="color:var(--text)">${escapeHtml(meta.venue)}</span></p>` : ''}
             ${meta.keywords?.length ? `<div class="tags" style="margin-top:10px">${meta.keywords.map(k => `<span class="tag">${escapeHtml(k)}</span>`).join('')}</div>` : ''}`;
         }
         const pdf = safeUrl(meta.oaUrl);
-        if (pdf) $links.insertAdjacentHTML('beforeend', `<a href="${escapeHtml(pdf)}" target="_blank" rel="noopener noreferrer">${ICON.file}开放获取 PDF</a>`);
+        if (pdf && $links) $links.insertAdjacentHTML('beforeend', `<a href="${escapeHtml(pdf)}" target="_blank" rel="noopener noreferrer">${ICON.file}开放获取 PDF</a>`);
+      });
+    } else if (kind !== 'domain' || node.imageUrl) {
+      fetchEncyclopediaSpecimen(node).then(sp => {
+        if (seq !== detailSeq || !sp) return;
+        const $spec = el.querySelector('[data-specimen]');
+        const $links = el.querySelector('[data-links]');
+        if (!$spec || !$spec.isConnected) return;
+        const addWikiLink = () => {
+          if (sp.wikiUrl && $links && $links.isConnected && !src && !$links.querySelector('[data-wiki-link]')) {
+            $links.insertAdjacentHTML('beforeend', `<a data-wiki-link href="${escapeHtml(sp.wikiUrl)}" target="_blank" rel="noopener noreferrer">${ICON.external}维基百科参考</a>`);
+          }
+        };
+        if (sp.thumb) {
+          $spec.innerHTML = `
+            <figure class="specimen">
+              <img src="${escapeHtml(sp.thumb)}" alt="${escapeHtml(node.name)}" loading="lazy" />
+              <figcaption>
+                <span>${escapeHtml(sp.caption || km.label + ' · 开源图鉴')}</span>
+                ${sp.wikiUrl ? `<a href="${escapeHtml(sp.wikiUrl)}" target="_blank" rel="noopener noreferrer">维基词条 ↗</a>` : ''}
+              </figcaption>
+            </figure>`;
+          $spec.querySelector('img')?.addEventListener('error', () => { $spec.innerHTML = ''; addWikiLink(); });
+        } else {
+          addWikiLink();
+        }
       });
     }
   }
@@ -680,9 +845,9 @@
           <div class="eyebrow"><span class="dot" style="background:${color};color:${color}"></span>${escapeHtml(data.eyebrow || '')}</div>
           <div class="hc-title">${escapeHtml(data.title)}</div>
           ${data.en && data.en !== data.title ? `<div class="hc-en">${escapeHtml(data.en)}</div>` : ''}
-          ${data.facts?.length ? `<div class="hc-facts">${data.facts.map(f => `<span>${f}</span>`).join('')}</div>` : ''}
+          ${data.facts?.length ? `<div class="hc-facts">${data.facts.map(f => `<span>${escapeHtml(f)}</span>`).join('')}</div>` : ''}
           ${data.summary ? `<div class="hc-sum">${escapeHtml(data.summary)}</div>` : ''}
-          ${data.hint ? `<div class="hc-hint"><span>${data.hintLeft || ''}</span><span class="go">${data.hint}</span></div>` : ''}`;
+          ${data.hint ? `<div class="hc-hint"><span>${escapeHtml(data.hintLeft || '')}</span><span class="go">${escapeHtml(data.hint)}</span></div>` : ''}`;
       }
       const w = 280, h = this.el.offsetHeight || 140;
       let x = anchor.x + anchor.r + 16, y = anchor.y - 24;
@@ -717,8 +882,8 @@
       });
       window.addEventListener('keydown', e => {
         const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
-        if (!typing && e.key === '?') { e.preventDefault(); this.toggle(); }
-        else if (!this.el.hidden && e.key === 'Escape') { this.close(); e.stopPropagation(); }
+        if (!typing && e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); this.toggle(); }
+        else if (!this.el.hidden && e.key === 'Escape') { this.close(); e.stopImmediatePropagation(); }
       });
     }
     toggle() { this.el.hidden ? this.open() : this.close(); }
@@ -728,7 +893,7 @@
 
   window.Atlas = {
     ICON, BRAND_MARK, escapeHtml, highlight, fmtN, compactN, formatYear, formatYearShort, yearRange,
-    hexToRgb, rgba, mix, grade, STATUS, ANCHORS, sliderToYear, yearToSlider, eraOf,
-    Timeline, Palette, HoverCard, HelpPopover, renderDetail, fetchPaperMeta, cleanSummary, summaryTopic
+    hexToRgb, rgba, mix, grade, STATUS, KIND_META, inferKind, ANCHORS, sliderToYear, yearToSlider, eraOf,
+    Timeline, Palette, HoverCard, HelpPopover, renderDetail, cancelDetail, fetchPaperMeta, fetchEncyclopediaSpecimen, cleanSummary, summaryTopic
   };
 })();

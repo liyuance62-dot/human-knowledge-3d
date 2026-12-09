@@ -44,6 +44,24 @@
   "summary": "以层叠木构件悬挑承重并兼具柔性减震的东亚古建核心结构体系。",
   "figures": "李诫《营造法式》、清工部《工程做法则例》",
   "crossLinks": ["l2-phys-mech", "l2-art-arch"],
-  "estimatedTotal": 18
+  "estimatedTotal": 18,
+  "kind": "craft",
+  "weight": 88,
+  "location": "华夏/东亚",
+  "supersededBy": [],
+  "imageUrl": ""
 }
 ```
+
+## 4. 多态知识原子扩展规范（v2.1 · 面向非论文知识大陆）
+
+| `kind` 值 | 适用知识大陆 | 最小原子形态 | 推荐客观权重 (`weight`: 0–100) 来源 |
+| :--- | :--- | :--- | :--- |
+| `paper` | 计算 / 物理 / 生命 / 现代科学 | 学术论文 / 里程碑系统 | `log10(citedBy)` 归一化 |
+| `theorem` | 数学 / 理论物理 / 形式科学 | 定理 / 猜想 / 方程 | 文献互引 + 维基 `sitelinks` |
+| `craft` / `artifact` | 工程技术与传统营造工艺 | 构件制式 / 遗存实体 / 专利 | Wikidata `sitelinks` + 遗存等级 |
+| `canon` | 哲学 / 宗教与灵性传统 | 典籍篇章 / 核心命题 / 思想实验 | Wikidata `sitelinks` + 经典注疏频次 |
+| `work` | 语言 / 文学与艺术美学 | 传世画作 / 乐谱 / 文学流派 | Wikidata `sitelinks` + 馆藏权重 |
+| `institution` | 社会 / 历史与制度科学 | 法典 / 制度 / 关键历史事件 | Wikidata `sitelinks` + 存续跨度 |
+| `motif` | 原始 / 神话与口传知识 | 神话母题 / 萨满仪轨 | 跨文明共现度 + ATU 索引 |
+| `hypothesis` | 玄秘 / 术数与历史前科学 | 被替代假说 / 旧制（搭配 `supersededBy`） | 历史影响度 + 演进链入度 |

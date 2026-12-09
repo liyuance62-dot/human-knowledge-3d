@@ -47,7 +47,7 @@
         <button id="btn-links" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="关联星线"></button>
         <button id="btn-orbit" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="缓慢自转"></button>
         <button id="btn-reset" type="button" class="icon-btn opt-desktop" data-tip="重置视角 (R)"></button>
-        <button id="btn-help" type="button" class="icon-btn" aria-pressed="false" data-tip="交互与快捷键 (?)"></button>
+        <button id="btn-help" type="button" class="icon-btn" aria-pressed="false" data-tip="交互与快捷键 (?)" data-tip-align="right"></button>
       </div>
     </div>
   </header>
@@ -111,7 +111,14 @@
       const loadbar = document.getElementById('loadbar');
       const canvas = document.getElementById('stage3d');
       const ctx = canvas.getContext('2d');
+      const heroEl = document.querySelector('.hero');
       const crumbsEl = document.getElementById('crumbs');
+      let cachedHeroBox = null;
+      function measureHeroBox() {
+        const r = heroEl.getBoundingClientRect();
+        cachedHeroBox = r.width > 0 ? { x: r.left - 8, y: r.top - 8, w: r.width + 18, h: r.height + 16 } : null;
+      }
+      new ResizeObserver(measureHeroBox).observe(heroEl);
       const heroEyebrow = document.getElementById('hero-eyebrow');
       const heroTitle = document.getElementById('hero-title');
       const heroMeta = document.getElementById('hero-meta');
@@ -291,6 +298,8 @@
             r = 22 + Math.min(11, Math.log10((node.actualTotal || 1) + 1) * 2.1);
           } else if (node.citedBy > 0) {
             r = Math.max(10, Math.min(21, 9.5 + Math.log10(node.citedBy + 1) * 2.1));
+          } else if (node.weight > 0) {
+            r = Math.max(11, Math.min(22, 10 + (node.weight / 100) * 11));
           } else if (node.actualTotal > 1) {
             r = Math.max(14, Math.min(25, 13.5 + Math.log10(node.actualTotal + 1) * 2.2));
           }
@@ -549,6 +558,7 @@
           state.page = 0;
           applyPage(true);
         });
+        requestAnimationFrame(measureHeroBox);
       }
 
       // -------------------------------------------------------------------------
@@ -574,6 +584,7 @@
       }
 
       function closeSheet() {
+        A.cancelDetail();
         state.sheetOpen = false;
         state.selectedNode = null;
         sheetEl.classList.remove('is-open');
@@ -590,19 +601,9 @@
       }
 
       function renderNodeDetail(node) {
-        const levelNames = ['', 'L1 · 顶层知识大陆', 'L2 · 一级学科', 'L3 · 二级分支', 'L4 · 专题与研究主题', 'L5 · 时代星团', 'L6 · 学术里程碑'];
         A.renderDetail(sheetBody, node, {
-          eyebrow: `${levelNames[node.level] || 'L' + node.level}${node.civ ? ' · ' + node.civ : ''}`,
           resolve: id => store.nodes.get(id) || store.coreById.get(id),
-          onCross: async cid => {
-            const core = await ensureSearchCore();
-            const found = store.coreById.get(cid) || core.find(x => x.id === cid);
-            if (found?.p) await jumpToPathIds(found.p);
-            else if (store.nodes.has(cid)) {
-              const n = store.nodes.get(cid);
-              if (n.level === 1) { await enterUniverse(null, false, cid); focusSphereById(cid); selectNode(n, true); }
-            }
-          },
+          onCross: async cid => { await focusNodeById(cid); },
           devCommand: `node tools/expand-codex.mjs --node ${node.id} --count 12 --model gpt-5-mini`
         });
 
@@ -627,6 +628,7 @@
       }
 
       function renderDirectory() {
+        A.cancelDetail();
         const list = state.sortedChildren;
         const hasCitations = state.allChildren.some(n => (n.citedBy || 0) > 0);
         const hasSizes = state.allChildren.some(n => (n.actualTotal || 0) > 1);
@@ -1063,11 +1065,10 @@
       function drawSmartLabels(items, cw, ch) {
         const isMobile = cw < 640;
         const marginL = isMobile ? 10 : 20;
-        const marginR = (state.sheetOpen && cw >= 860) ? cw - 432 : cw - (isMobile ? 10 : 20);
+        const marginR = (state.sheetOpen && cw > 860) ? cw - 432 : cw - (isMobile ? 10 : 20);
         const marginT = isMobile ? 132 : 76;
         const marginB = ch - (isMobile ? 148 : 106);
-        // Soft exclusion box for top-left hero text on desktop
-        const heroBox = isMobile ? null : { x: 10, y: 60, w: 392, h: state.centerNode ? 195 : 225 };
+        const heroBox = cachedHeroBox;
 
         const placed = [];
         const sphereDisks = items.filter(it => !it.isUnborn).map(it => ({ x: it.sx, y: it.sy, r: it.sr + 4 }));
@@ -1098,7 +1099,7 @@
             ? '当前星域核心'
             : it.node.hasChildren
               ? `${compactN(it.tlCnt !== null ? it.tlCnt : (it.node.actualTotal || it.node.childCount))} 节点`
-              : (it.node.citedBy ? `${it.node.startYear} · ★${compactN(it.node.citedBy)}` : formatYearShort(it.node.startYear));
+              : (it.node.citedBy ? `${formatYearShort(it.node.startYear)} · ★${compactN(it.node.citedBy)}` : formatYearShort(it.node.startYear));
 
           const fs = emphasis ? 12.5 : (isMobile ? 11 : 12);
           ctx.font = `${emphasis ? 600 : 500} ${fs}px "Segoe UI Variable Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
@@ -1197,7 +1198,7 @@
         lastTime = now;
 
         const cw = canvas.clientWidth, ch = canvas.clientHeight;
-        const targetShift = (state.sheetOpen && cw >= 860) ? -196 : (cw >= 1150 ? 64 : 0);
+        const targetShift = (state.sheetOpen && cw > 860) ? -196 : (cw >= 1150 ? 64 : 0);
         state.viewShiftX += (targetShift - state.viewShiftX) * (1 - Math.pow(0.001, dt));
 
         // Smooth camera flight / inertia
@@ -1397,7 +1398,7 @@
       function showNodeHover(hit) {
         const n = hit.node;
         const facts = [];
-        facts.push(escapeHtml(n.eraLabel || yearRange(n.startYear, n.endYear)));
+        facts.push(n.eraLabel || yearRange(n.startYear, n.endYear));
         if (n.hasChildren) facts.push(`${fmtN(n.childCount)} 分支 · ${compactN(n.actualTotal || n.childCount)} 节点`);
         else if (n.citedBy) facts.push(`被引 ${fmtN(n.citedBy)}`);
         hoverCard.show(n.id, {
@@ -1414,7 +1415,7 @@
 
       canvas.addEventListener('contextmenu', e => e.preventDefault());
       canvas.addEventListener('pointerdown', e => {
-        canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
         ptr.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         state.targetCam = null;
         hoverCard.hide();
@@ -1463,13 +1464,13 @@
 
       canvas.addEventListener('pointerleave', () => { state.hoverId = null; hoverCard.hide(); });
 
-      canvas.addEventListener('pointerup', e => {
+      function endPointer(e, isCancel) {
         ptr.pointers.delete(e.pointerId);
         if (ptr.pointers.size < 2) ptr.pinch = null;
         if (ptr.dragging) {
           ptr.dragging = false;
           canvas.classList.remove('is-dragging');
-          if (!ptr.moved && e.button === 0) {
+          if (!isCancel && !ptr.moved && e.button === 0) {
             const rect = canvas.getBoundingClientRect();
             const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
             if (hit) {
@@ -1479,7 +1480,9 @@
             }
           }
         }
-      });
+      }
+      canvas.addEventListener('pointerup', e => endPointer(e, false));
+      canvas.addEventListener('pointercancel', e => endPointer(e, true));
 
       canvas.addEventListener('dblclick', e => {
         const rect = canvas.getBoundingClientRect();
@@ -1497,20 +1500,21 @@
 
       window.addEventListener('keydown', e => {
         if (palette.isOpen) return;
-        const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
-        if (typing) return;
+        const tag = document.activeElement?.tagName || '';
+        if (/^(INPUT|TEXTAREA)$/.test(tag)) return;
+        const hasMod = e.ctrlKey || e.metaKey || e.altKey;
         if (e.key === 'Escape') {
           if (state.sheetOpen) closeSheet();
           else if (state.path.length) goUp();
-        } else if (e.key === ' ') {
+        } else if (e.key === ' ' && !hasMod && !/^(BUTTON|A|SELECT)$/.test(tag)) {
           e.preventDefault(); timeline.toggle();
-        } else if (e.key === 'r' || e.key === 'R') {
-          state.targetCam = { yaw: 0.42, pitch: 0.30, dist: defaultCamDist(state.spheres.length, canvas.clientWidth), panX: 0, panY: 0 };
-        } else if (e.key === 'Enter' && state.selectedNode?.hasChildren && state.selectedNode.id !== state.centerNode?.id) {
+        } else if ((e.key === 'r' || e.key === 'R') && !hasMod) {
+          state.targetCam = { yaw: 0.78, pitch: 0.34, dist: defaultCamDist(state.spheres.length, canvas.clientWidth), panX: 0, panY: 0 };
+        } else if (e.key === 'Enter' && !hasMod && !/^(BUTTON|A)$/.test(tag) && state.selectedNode?.hasChildren && state.selectedNode.id !== state.centerNode?.id) {
           enterUniverse(state.selectedNode, true);
-        } else if (e.key === '[' && state.page > 0) {
+        } else if (e.key === '[' && !hasMod && state.page > 0) {
           state.page--; applyPage(true);
-        } else if (e.key === ']' && (state.page + 1) * PAGE_SIZE < state.sortedChildren.length) {
+        } else if (e.key === ']' && !hasMod && (state.page + 1) * PAGE_SIZE < state.sortedChildren.length) {
           state.page++; applyPage(true);
         }
       });
@@ -1536,7 +1540,7 @@
           // Preload search-core quietly in background
           ensureSearchCore();
 
-          // Handle URL query deep-links (?focus=...&year=...)
+          // Handle URL query deep-links (?focus=...&year=...) without blocking first render
           const qs = new URLSearchParams(location.search);
           const yrParam = Number(qs.get('year'));
           if (!isNaN(yrParam) && qs.get('year')) {
@@ -1544,14 +1548,16 @@
             timeline.setPos(A.yearToSlider(state.year), true);
             resetYearBtn.hidden = state.year >= 2026;
           }
-          const focusParam = qs.get('focus');
-          if (focusParam) {
-            await focusNodeById(focusParam);
-          }
 
           timeline.render();
           bootEl.classList.add('is-done');
+          setTimeout(() => { bootEl.hidden = true; }, 260);
           requestAnimationFrame(renderFrame);
+
+          const focusParam = qs.get('focus');
+          if (focusParam) {
+            focusNodeById(focusParam);
+          }
         } catch (err) {
           bootMsg.classList.add('err');
           bootMsg.innerHTML = `无法加载十万级分片数据（${escapeHtml(err.message)}）<br>请运行 <code>powershell -ExecutionPolicy Bypass -File tools/serve.ps1</code> 并打开 <code>http://localhost:8765/</code>`;

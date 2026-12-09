@@ -57,6 +57,11 @@ function normalizeNode(raw) {
   if (raw.icon) node.icon = raw.icon;
   if (raw.citedBy !== undefined) node.citedBy = Number(raw.citedBy) || 0;
   if (raw.sourceUrl) node.sourceUrl = String(raw.sourceUrl);
+  if (raw.kind) node.kind = String(raw.kind);
+  if (raw.weight !== undefined) node.weight = Number(raw.weight) || 0;
+  if (raw.supersededBy) node.supersededBy = Array.isArray(raw.supersededBy) ? raw.supersededBy.map(String) : [String(raw.supersededBy)];
+  if (raw.imageUrl) node.imageUrl = String(raw.imageUrl);
+  if (raw.location) node.location = String(raw.location);
   return node;
 }
 
@@ -73,8 +78,9 @@ async function loadAllRawNodes() {
     const list = Array.isArray(parsed) ? parsed : (parsed.nodes || []);
     for (const raw of list) {
       if (!raw || !raw.id || !raw.name) continue;
-      if (byId.has(raw.id)) { duplicateCount++; continue; }
-      byId.set(raw.id, normalizeNode(raw));
+      const nid = String(raw.id).trim();
+      if (byId.has(nid)) { duplicateCount++; continue; }
+      byId.set(nid, normalizeNode(raw));
     }
   }
 
@@ -90,8 +96,9 @@ async function loadAllRawNodes() {
       try {
         const raw = JSON.parse(line);
         if (!raw || !raw.id || !raw.name) continue;
-        if (byId.has(raw.id)) { duplicateCount++; continue; }
-        byId.set(raw.id, normalizeNode(raw));
+        const nid = String(raw.id).trim();
+        if (byId.has(nid)) { duplicateCount++; continue; }
+        byId.set(nid, normalizeNode(raw));
       } catch {}
     }
   }
@@ -153,6 +160,9 @@ async function main() {
     if (n.crossLinks.length) {
       n.crossLinks = n.crossLinks.filter(cid => byId.has(cid) && cid !== n.id);
     }
+    if (n.supersededBy?.length) {
+      n.supersededBy = n.supersededBy.filter(cid => byId.has(cid) && cid !== n.id);
+    }
   }
 
   // Clean & write shards
@@ -164,8 +174,11 @@ async function main() {
   for (const [parentId, kids] of childrenMap.entries()) {
     // Sort children: for leaf academic works sort by citedBy desc then year; for structural levels sort by startYear
     const hasCitations = kids.some(k => (k.citedBy || 0) > 0);
+    const hasWeights = kids.some(k => (k.weight || 0) > 0);
     if (hasCitations) {
-      kids.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0) || a.startYear - b.startYear);
+      kids.sort((a, b) => (b.citedBy || 0) - (a.citedBy || 0) || (b.weight || 0) - (a.weight || 0) || a.startYear - b.startYear);
+    } else if (hasWeights) {
+      kids.sort((a, b) => (b.weight || 0) - (a.weight || 0) || a.startYear - b.startYear);
     } else {
       kids.sort((a, b) => a.startYear - b.startYear);
     }
@@ -263,7 +276,7 @@ async function main() {
 
   const targetScale = roots.reduce((s, r) => s + Math.max(r.estimatedTotal || 0, r.actualTotal || 0), 0);
   const manifest = {
-    version: '2.0.0',
+    version: '2.1.0',
     generatedAt: new Date().toISOString(),
     totalNodes: nodes.length,
     targetScale,
