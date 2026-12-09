@@ -1,18 +1,34 @@
 {
-  "version": "2.0.0",
-  "generatedAt": "2026-12-07T08:39:47.793Z",
-  "totalNodes": 101769,
-  "targetScale": 140253,
-  "shardCount": 1305,
-  "searchChunkCount": 21,
-  "deepSearchTotal": 100961,
+  "version": "3.0.0",
+  "generatedAt": "2026-12-09T04:36:17.235Z",
+  "totalNodes": 1169337,
+  "targetScale": 1169337,
+  "shardCount": 15038,
+  "searchHotCount": 30000,
+  "searchChunkCount": 117,
+  "chunkPad": 3,
+  "deepSearchTotal": 1166757,
   "levelCounts": {
     "L2": 75,
-    "L3": 99,
-    "L4": 622,
+    "L3": 159,
+    "L4": 2334,
     "L1": 12,
-    "L5": 4002,
-    "L6": 96959
+    "L5": 15882,
+    "L6": 1150875
+  },
+  "continentCounts": {
+    "l1-comp": 101431,
+    "l1-eng": 140204,
+    "l1-origin": 28994,
+    "l1-phil": 42574,
+    "l1-rel": 21412,
+    "l1-art": 68987,
+    "l1-phys": 212643,
+    "l1-life": 297188,
+    "l1-math": 79284,
+    "l1-soc": 116099,
+    "l1-eso": 6112,
+    "l1-meta": 54409
   },
   "timelineBuckets": [
     -50000,
@@ -69,7 +85,7 @@
       "icon": "🔥",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 9
+      "actualTotal": 28994
     },
     {
       "id": "l1-phil",
@@ -97,7 +113,7 @@
       "icon": "🦉",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 9
+      "actualTotal": 42574
     },
     {
       "id": "l1-rel",
@@ -125,7 +141,7 @@
       "icon": "🕯️",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 10
+      "actualTotal": 21412
     },
     {
       "id": "l1-math",
@@ -153,7 +169,7 @@
       "icon": "∑",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 10
+      "actualTotal": 79284
     },
     {
       "id": "l1-phys",
@@ -182,7 +198,7 @@
       "icon": "⚛️",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 7
+      "actualTotal": 212643
     },
     {
       "id": "l1-life",
@@ -210,7 +226,7 @@
       "icon": "🧬",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 7
+      "actualTotal": 297188
     },
     {
       "id": "l1-soc",
@@ -238,7 +254,7 @@
       "icon": "⚖️",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 10
+      "actualTotal": 116099
     },
     {
       "id": "l1-art",
@@ -266,7 +282,7 @@
       "icon": "🎭",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 9
+      "actualTotal": 68987
     },
     {
       "id": "l1-eng",
@@ -294,7 +310,7 @@
       "icon": "🏛️",
       "childCount": 8,
       "hasChildren": true,
-      "actualTotal": 225
+      "actualTotal": 140204
     },
     {
       "id": "l1-comp",
@@ -322,7 +338,7 @@
       "icon": "💻",
       "childCount": 7,
       "hasChildren": true,
-      "actualTotal": 101453
+      "actualTotal": 101431
     },
     {
       "id": "l1-eso",
@@ -350,7 +366,7 @@
       "icon": "🔮",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 10
+      "actualTotal": 6112
     },
     {
       "id": "l1-meta",
@@ -378,7 +394,7 @@
       "icon": "🌌",
       "childCount": 6,
       "hasChildren": true,
-      "actualTotal": 10
+      "actualTotal": 54409
     }
   ]
 }

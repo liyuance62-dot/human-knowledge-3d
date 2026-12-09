@@ -33,7 +33,7 @@
     <div class="zone-c">
       <button id="search-btn" type="button" class="search-trigger glass">
         <span id="search-icon-slot"></span>
-        <span class="label" id="search-placeholder">搜索 101,769 个知识节点与论文…</span>
+        <span class="label" id="search-placeholder">搜索全宇宙百万知识节点、文明遗存与论文…</span>
         <span class="kbd">/</span>
       </button>
     </div>
@@ -142,6 +142,7 @@
         manifest: null,
         timeline: null,
         searchCore: null,
+        searchHot: null,
         coreById: new Map(),
         shardCache: new Map(),
         chunkCache: new Map(),
@@ -188,9 +189,19 @@
         return store.searchCore;
       }
 
+      async function ensureSearchHot() {
+        if (store.searchHot) return store.searchHot;
+        try {
+          const res = await fetch('data/search-hot.json');
+          store.searchHot = res.ok ? await res.json() : [];
+        } catch { store.searchHot = []; }
+        return store.searchHot;
+      }
+
       async function loadChunk(ci) {
         if (store.chunkCache.has(ci)) return store.chunkCache.get(ci);
-        const res = await fetch(`data/search-chunks/chunk-${String(ci).padStart(2, '0')}.json`);
+        const pad = store.manifest?.chunkPad || 2;
+        const res = await fetch(`data/search-chunks/chunk-${String(ci).padStart(pad, '0')}.json`);
         if (!res.ok) return [];
         const arr = await res.json();
         store.chunkCache.set(ci, arr);
@@ -443,6 +454,10 @@
         const core = await ensureSearchCore();
         const cHit = store.coreById.get(nodeId);
         if (cHit?.p) { await jumpToPathIds(cHit.p); return; }
+        // Fast hot-tier lookup across 12 continents before deep chunk scan
+        const hot = await ensureSearchHot();
+        const hHit = hot.find(r => r[0] === nodeId);
+        if (hHit) { await jumpToPathIds(hHit[5].split('/')); return; }
         // Fallback: scan chunks for deep L5/L6 node
         const chunkCount = store.manifest?.searchChunkCount || 0;
         setLoading(true);
@@ -507,8 +522,11 @@
           heroTitle.textContent = '人类知识星图';
           heroMeta.innerHTML = `<span><b>12</b> 个知识大陆</span><span><b>${fmtN(m.totalNodes)}</b> 条知识与文献</span><span>公元前 5 万年 — 2026</span>`;
           heroSummary.textContent = '涵盖人类文明十二大知识谱系。单击星体查看详情，双击穿透进入下一层星域；底部时间轴可回放知识版图的历史演化。';
+          const populated = (m.roots || []).filter(r => (r.actualTotal || 0) >= 5000).length;
           heroNote.hidden = false;
-          heroNote.innerHTML = `<b>数据提示</b> ·「计算、信息与人工智能」已实装 10.1 万条学术文献，其余大陆呈现核心学科骨架。`;
+          heroNote.innerHTML = populated >= 10
+            ? `<b>全宇宙已实装</b> · 全部 12 大知识星系已接入 Wikidata、OpenAlex、Europe PMC 与 Crossref 实证数据（共 <b>${fmtN(m.totalNodes)}</b> 节点）。`
+            : `<b>数据提示</b> · 当前已收录 <b>${fmtN(m.totalNodes)}</b> 条实证知识节点，涵盖学术文献与非论文文明词条。`;
         } else {
           const c = grade(cur.color || '#8a8f98');
           heroEyebrow.innerHTML = `<span class="dot" style="background:${c};color:${c}"></span>L${depth} · 子星域`;
@@ -612,7 +630,7 @@
         if (node.hasChildren && !isCore) {
           sheetFoot.innerHTML = `
           <button type="button" id="foot-drill" class="btn is-primary">进入此星域 ${ICON.enter}<span class="sub">${fmtN(node.childCount)} 分支</span></button>
-          <a href="${galaxyHref}" class="btn" title="在十万星海视图中定位此节点">${ICON.galaxy}星海定位</a>`;
+          <a href="${galaxyHref}" class="btn" title="在百万星海视图中定位此节点">${ICON.galaxy}星海定位</a>`;
           sheetFoot.querySelector('#foot-drill').addEventListener('click', () => enterUniverse(node, true));
         } else if (isCore && state.path.length) {
           sheetFoot.innerHTML = `
@@ -623,7 +641,7 @@
           const hasSrc = /^https?:\/\//i.test(node.sourceUrl || '');
           sheetFoot.innerHTML = `
           ${hasSrc ? `<a href="${escapeHtml(node.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="btn is-primary">${ICON.external}查看原文 / DOI</a>` : ''}
-          <a href="${galaxyHref}" class="btn ${hasSrc ? '' : 'is-primary'}">${ICON.galaxy}在十万星海中定位</a>`;
+          <a href="${galaxyHref}" class="btn ${hasSrc ? '' : 'is-primary'}">${ICON.galaxy}在百万星海中定位</a>`;
         }
       }
 
@@ -789,11 +807,11 @@
       resetYearBtn.addEventListener('click', () => { timeline.stop(); timeline.setPos(1000); });
       timeline.addOption(resetYearBtn);
 
-      // Unified Command Palette
+      // Unified 3-Tier Command Palette (Core L1-L4 + Hot Top 30k + Full 1M Deep Chunks)
       const palette = new A.Palette({
-        placeholder: '搜索学科、理论、人物或 10 万+ 学术论文…',
-        suggestions: ['Transformer', 'ResNet', '斗拱', '图灵机', '相对论', '量子计算', '营造法式', 'Attention'],
-        status: () => store.manifest ? `覆盖 ${fmtN(store.manifest.totalNodes)} 个知识节点` : '',
+        placeholder: '搜索十二大星系学科、文明遗存或百万学术论文…',
+        suggestions: ['CRISPR', 'Superconductivity', 'Transformer', '斗拱', '故宫', '蒙娜丽莎', '相对论', 'Riemann'],
+        status: () => store.manifest ? `覆盖全宇宙 ${fmtN(store.manifest.totalNodes)} 个知识节点` : '',
         providers: [
           {
             id: 'core',
@@ -827,9 +845,36 @@
             }
           },
           {
+            id: 'hot',
+            title: '十二星系热门地标 (Top 30,000)',
+            debounce: 80,
+            async: async (q, { alive, emit }) => {
+              const hot = await ensureSearchHot();
+              if (!alive() || !hot.length) return;
+              const ql = q.toLowerCase();
+              const hits = [];
+              for (let i = 0; i < hot.length; i++) {
+                const r = hot[i]; // [id, name, year, citedBy, figures, pathJoined, rootId, weight]
+                if (r[1].toLowerCase().includes(ql) || (r[4] && r[4].toLowerCase().includes(ql))) {
+                  hits.push(r);
+                  if (hits.length >= 20) break;
+                }
+              }
+              if (!alive() || !hits.length) return;
+              emit(hits.slice(0, 16).map(r => ({
+                key: 'h:' + r[0],
+                title: r[1],
+                sub: r[4] || '',
+                meta: r[3] ? `${r[2]} · ★${compactN(r[3])}` : (r[7] ? `${formatYearShort(r[2])} · W${r[7]}` : formatYearShort(r[2])),
+                color: grade(store.nodes.get(r[6])?.color || '#6366f1'),
+                path: r[5].split('/')
+              })));
+            }
+          },
+          {
             id: 'deep',
-            title: '深度学术与文献库 (L5–L6)',
-            debounce: 200,
+            title: '全量百万学术与文明文献库 (L5–L6)',
+            debounce: 220,
             async: async (q, { alive, emit, progress }) => {
               const count = store.manifest?.searchChunkCount || 0;
               if (!count) return;
@@ -841,7 +886,7 @@
                 const chunk = await loadChunk(ci);
                 if (!alive()) return;
                 for (let i = 0; i < chunk.length; i++) {
-                  const r = chunk[i]; // [id, name, year, citedBy, figures, pathJoined]
+                  const r = chunk[i];
                   if (r[1].toLowerCase().includes(ql) || (r[4] && r[4].toLowerCase().includes(ql))) {
                     hits.push(r);
                     if (hits.length >= 24) break;
@@ -852,8 +897,8 @@
                     key: r[0],
                     title: r[1],
                     sub: r[4] || '',
-                    meta: `${r[2]} · ★${compactN(r[3])}`,
-                    color: grade('#6366f1'),
+                    meta: r[3] ? `${r[2]} · ★${compactN(r[3])}` : formatYearShort(r[2]),
+                    color: grade(store.nodes.get(r[6])?.color || '#6366f1'),
                     path: r[5].split('/')
                   })));
                 }
@@ -883,7 +928,7 @@
         ['滚轮 / 双指', '无级缩放视角'],
         ['单击星体', '选中并查看详情'],
         ['双击星体', '穿透进入下级星域'],
-        ['<span class="kbd">/</span> <span class="kbd">Ctrl+K</span>', '全局搜索 10 万+ 节点'],
+        ['<span class="kbd">/</span> <span class="kbd">Ctrl+K</span>', '全局搜索百万级节点'],
         ['<span class="kbd">Space</span>', '播放 / 暂停历史演化'],
         ['<span class="kbd">Enter</span>', '进入当前选中星域'],
         ['<span class="kbd">[</span> <span class="kbd">]</span>', '切换上一 / 下一星环'],
