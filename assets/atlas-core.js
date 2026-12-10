@@ -37,13 +37,14 @@
     compass: svg('<circle cx="12" cy="12" r="9"/><polygon points="15.8 8.2 13.7 13.7 8.2 15.8 10.3 10.3 15.8 8.2" fill="currentColor" stroke="none"/>'),
     spark: svg('<path d="M12 3.5 14 9.5l6 2-6 2-2 6-2-6-6-2 6-2 2-6z"/>'),
     book: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>'),
-    archive: svg('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>')
+    archive: svg('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'),
+    constellation: svg('<circle cx="5" cy="17" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.7" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.3" fill="currentColor" stroke="none"/><path d="M5 17 10 8l6 4 3-6.5M16 12l-1 7"/>')
   };
   const BRAND_MARK = `<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <circle cx="16" cy="16" r="13.5" stroke="rgba(236,232,225,.22)"/>
-      <ellipse cx="16" cy="16" rx="13.5" ry="5" stroke="rgba(236,232,225,.35)" transform="rotate(-24 16 16)"/>
-      <circle cx="16" cy="16" r="4.2" fill="#f2b544"/>
-      <circle cx="27.2" cy="11" r="1.6" fill="#ece8e1"/>
+      <circle cx="16" cy="16" r="13.5" stroke="rgba(221,230,244,.24)"/>
+      <ellipse cx="16" cy="16" rx="13.5" ry="5" stroke="rgba(221,230,244,.42)" transform="rotate(-24 16 16)"/>
+      <circle cx="16" cy="16" r="4.2" fill="#edf3fc"/>
+      <circle cx="27.2" cy="11" r="1.6" fill="#b9cef0"/>
     </svg>`;
 
   // ---------------------------------------------------------------------------
@@ -367,14 +368,14 @@
       };
       // future (dim)
       ctx.save(); path(); ctx.fillStyle = 'rgba(236,232,225,0.05)'; ctx.fill(); ctx.restore();
-      // past (accent)
+      // past (celestial platinum silver)
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cut, h); ctx.clip();
       path();
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, 'rgba(242,181,68,0.32)'); g.addColorStop(1, 'rgba(242,181,68,0.02)');
+      g.addColorStop(0, 'rgba(220,232,250,0.30)'); g.addColorStop(1, 'rgba(220,232,250,0.02)');
       ctx.fillStyle = g; ctx.fill();
       ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-      ctx.strokeStyle = 'rgba(242,181,68,0.85)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = 'rgba(238,244,255,0.88)'; ctx.lineWidth = 1.1; ctx.stroke();
       ctx.restore();
       // future line
       ctx.save(); ctx.beginPath(); ctx.rect(cut, 0, w - cut, h); ctx.clip();
@@ -767,7 +768,7 @@
       .map(p => {
         const html = escapeHtml(p)
           .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-          .replace(/`([^`]+)`/g, '<strong style="color:#f4d695">$1</strong>')
+          .replace(/`([^`]+)`/g, '<strong style="color:#dce8fa">$1</strong>')
           .replace(/\n/g, '<br />');
         return `<p>${html}</p>`;
       }).join('');
@@ -836,7 +837,7 @@
         <div data-zh-title></div>
         ${node.en && node.en !== node.name ? `<div class="en">${escapeHtml(node.en)}</div>` : ''}
         <div data-specimen></div>
-        ${guide?.tldr ? `<div class="guide-tldr"><span class="gt-k">一句话看懂</span>${escapeHtml(guide.tldr)}</div>` : ''}
+        ${guide?.tldr ? `<div class="guide-tldr"><span class="gt-k">核心要旨</span>${escapeHtml(guide.tldr)}</div>` : ''}
         <dl class="facts">${facts.map(([k, v, num, full]) => `<div class="${full ? 'full' : ''}"><dt>${k}</dt><dd class="${num ? 'num' : ''}">${v}</dd></div>`).join('')}</dl>
         <div class="linkrow" data-links>
           ${src ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${ICON.external}原文 / 来源</a>` : ''}
@@ -931,7 +932,7 @@
             if (!$abs.isConnected) return;
             const bodyTxt = (showZh && zhAbs) ? zhAbs : meta.abstract;
             const tldrTxt = (showZh && zhTldr) ? zhTldr : meta.tldr;
-            $abs.innerHTML = `${tldrTxt ? `<div class="tldr"><b>一句话要点</b>${escapeHtml(tldrTxt)}</div>` : ''}<p class="prose">${escapeHtml(bodyTxt)}</p>`;
+            $abs.innerHTML = `${tldrTxt ? `<div class="tldr"><b>核心提要</b>${escapeHtml(tldrTxt)}</div>` : ''}<p class="prose">${escapeHtml(bodyTxt)}</p>`;
             if ($st) {
               if (zhAbs) {
                 $st.innerHTML = `<button type="button" class="lang-pill ${showZh ? 'is-zh' : ''}" data-lang-toggle>${showZh ? '中文导读 · 切英文' : 'English · 切中文'}</button>`;
@@ -1145,15 +1146,40 @@
         this.$grid.innerHTML = `<div class="empty">正在载入文明漫游航线…</div>`;
         return;
       }
-      this.$grid.innerHTML = this.trails.map(t => {
+      this.$grid.innerHTML = this.trails.map((t, ti) => {
         const isAct = this.activeTrail?.id === t.id;
-        const c = grade(t.color || '#f2b544');
+        const c = grade(t.color || '#dde6f4');
+        // Generate an artistic miniature curved star-route preview SVG unique to each trail
+        const n = Math.max(4, t.stops?.length || 7);
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const x = 8 + (i / (n - 1)) * 68;
+          const wave = Math.sin(i * 1.15 + ti * 1.3) * 14 + Math.cos(i * 0.7 - ti) * 5;
+          const y = Math.max(9, Math.min(43, 26 + wave));
+          pts.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+        }
+        let dPath = `M ${pts[0][0]} ${pts[0][1]}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+          const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - ((i % 2 === 0 ? 1 : -1) * 4);
+          dPath += ` Q ${mx} ${my} ${x1} ${y1}`;
+        }
+        const miniSvg = `<svg class="trail-mini-svg" viewBox="0 0 84 52" aria-hidden="true">
+          <path d="${dPath}" fill="none" stroke="${c}" stroke-opacity="0.28" stroke-width="4" stroke-linecap="round"/>
+          <path d="${dPath}" fill="none" stroke="#eef4ff" stroke-opacity="0.82" stroke-width="1.15" stroke-dasharray="2.5 2"/>
+          ${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 0 || i === pts.length - 1 ? 2.6 : 1.7}" fill="${i === pts.length - 1 ? '#ffffff' : c}"/>`).join('')}
+        </svg>`;
         return `
           <button type="button" class="trail-card ${isAct ? 'is-active' : ''}" data-trail="${escapeHtml(t.id)}" style="--tc:${c}">
-            <div class="tc-meta"><span class="tc-tag">${escapeHtml(t.tag || '文明主题')}</span><span>${t.stops?.length || 0} 站 · ${escapeHtml(t.duration || '8 分钟')}</span></div>
-            <div class="tc-title">${escapeHtml(t.title)}</div>
+            <div class="tc-meta"><span class="tc-tag">${escapeHtml(t.tag || '文明主题')}</span><span>${t.stops?.length || 0} 站 · ${escapeHtml(t.duration || '10 分钟')}</span></div>
+            <div class="trail-card-top">
+              <div>
+                <div class="tc-title">${escapeHtml(t.title)}</div>
+              </div>
+              ${miniSvg}
+            </div>
             <div class="tc-sub">${escapeHtml(t.subtitle || '')}</div>
-            <div class="tc-foot"><span>${escapeHtml((t.stops || []).map(s => s.label).filter(Boolean).slice(0, 3).join(' → '))}…</span><span class="tc-go">${isAct ? '继续漫游 →' : '出发 →'}</span></div>
+            <div class="tc-foot"><span>${escapeHtml((t.stops || []).map(s => s.label).filter(Boolean).slice(0, 3).join(' → '))}…</span><span class="tc-go">${isAct ? '继续漫游 →' : '启程 →'}</span></div>
           </button>`;
       }).join('');
       this.$grid.querySelectorAll('[data-trail]').forEach(btn => {
@@ -1224,6 +1250,172 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Civilization Constellations (Sky-Chart Picker Modal + Constellation HUD Bar)
+  // ---------------------------------------------------------------------------
+  class ConstellationGuide {
+    constructor(opts = {}) {
+      this.opts = opts;
+      this.list = [];
+      this.active = null;
+      this.activeStarId = null;
+      this.showAllSky = false;
+
+      this.wrap = document.createElement('div');
+      this.wrap.className = 'trail-wrap';
+      this.wrap.innerHTML = `
+        <div class="trail-modal" role="dialog" aria-modal="true" aria-label="人类文明星座图谱">
+          <div class="trail-head">
+            <div>
+              <div class="eyebrow"><span class="dot" style="background:var(--accent-bright);color:var(--accent-bright)"></span>CIVILIZATION CONSTELLATIONS</div>
+              <h2>人类文明八大星座</h2>
+              <p>如同古人将夜空亮星连成猎户座与北斗七星，我们将跨星系的文明巨星织成 8 座星图，点击任意星座即可点亮或逐星漫读。</p>
+            </div>
+            <div class="trail-head-right">
+              ${opts.supportAllSky ? `<button type="button" class="chip-btn is-accent-outline" data-all-sky>${ICON.constellation}<span>点亮全天星图</span></button>` : ''}
+              <button type="button" class="icon-btn" data-close aria-label="关闭">${ICON.close}</button>
+            </div>
+          </div>
+          <div class="trail-grid thin-scroll" data-grid></div>
+        </div>`;
+      document.body.appendChild(this.wrap);
+      this.$grid = this.wrap.querySelector('[data-grid]');
+      this.$allSkyBtn = this.wrap.querySelector('[data-all-sky]');
+      this.wrap.addEventListener('pointerdown', e => { if (e.target === this.wrap) this.closePicker(); });
+      this.wrap.querySelector('[data-close]').addEventListener('click', () => this.closePicker());
+      this.$allSkyBtn?.addEventListener('click', () => {
+        this.showAllSky = !this.showAllSky;
+        if (this.showAllSky) { this.active = null; this.bar.hidden = true; document.body.classList.remove('trail-active'); }
+        this.syncAllSkyBtn();
+        this.opts.onToggleAllSky?.(this.showAllSky);
+        this.closePicker();
+      });
+
+      this.bar = document.createElement('section');
+      this.bar.className = 'trail-bar glass';
+      this.bar.setAttribute('aria-label', '文明星座导览条');
+      this.bar.hidden = true;
+      document.body.appendChild(this.bar);
+
+      window.addEventListener('keydown', e => {
+        if (this.isPickerOpen && e.key === 'Escape') {
+          this.closePicker(); e.preventDefault(); e.stopImmediatePropagation(); return;
+        }
+        const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+        if (!this.active || typing || this.isPickerOpen) return;
+        if (e.key === 'Escape' && !document.body.classList.contains('sheet-open')) {
+          this.clear(); e.preventDefault(); e.stopImmediatePropagation();
+        }
+      });
+    }
+    get isPickerOpen() { return this.wrap.classList.contains('is-open'); }
+    get isActive() { return !!this.active; }
+    setList(arr) { this.list = Array.isArray(arr) ? arr : []; this.renderGrid(); }
+    syncAllSkyBtn() {
+      if (!this.$allSkyBtn) return;
+      this.$allSkyBtn.classList.toggle('is-lit', this.showAllSky);
+      const sp = this.$allSkyBtn.querySelector('span');
+      if (sp) sp.textContent = this.showAllSky ? '关闭全天星图' : '点亮全天星图';
+    }
+    openPicker() { this.syncAllSkyBtn(); this.renderGrid(); this.wrap.classList.add('is-open'); }
+    closePicker() { this.wrap.classList.remove('is-open'); }
+    buildSvg(co) {
+      const c = grade(co.color || '#dde6f4');
+      const lines = (co.edges || []).map(([a, b]) => {
+        const sa = co.stars?.[a], sb = co.stars?.[b];
+        if (!sa || !sb) return '';
+        return `<line x1="${sa.x}" y1="${sa.y}" x2="${sb.x}" y2="${sb.y}" stroke="${c}" stroke-opacity="0.65" stroke-width="1.25"/>`;
+      }).join('');
+      const glow = (co.edges || []).map(([a, b]) => {
+        const sa = co.stars?.[a], sb = co.stars?.[b];
+        if (!sa || !sb) return '';
+        return `<line x1="${sa.x}" y1="${sa.y}" x2="${sb.x}" y2="${sb.y}" stroke="${c}" stroke-opacity="0.18" stroke-width="4.2"/>`;
+      }).join('');
+      const dots = (co.stars || []).map((s, i) => `
+        <circle cx="${s.x}" cy="${s.y}" r="${i === 0 || i === co.stars.length - 1 ? 4.8 : 3.4}" fill="${c}" fill-opacity="0.22"/>
+        <circle cx="${s.x}" cy="${s.y}" r="${i === 0 || i === co.stars.length - 1 ? 2.2 : 1.6}" fill="#f7faff"/>
+      `).join('');
+      return `<svg class="const-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${glow}${lines}${dots}</svg>`;
+    }
+    renderGrid() {
+      if (!this.list.length) {
+        this.$grid.innerHTML = `<div class="empty">正在载入文明星座图谱…</div>`;
+        return;
+      }
+      this.$grid.innerHTML = this.list.map(co => {
+        const c = grade(co.color || '#dde6f4');
+        const isAct = this.active?.id === co.id;
+        return `
+          <button type="button" class="trail-card ${isAct ? 'is-active' : ''}" data-const="${escapeHtml(co.id)}" style="--tc:${c}">
+            <div class="const-card-top">
+              <div>
+                <div class="const-latin">${escapeHtml(co.latin || '')}</div>
+                <div class="tc-title" style="margin-top:3px">${escapeHtml(co.name)} · <span style="font-weight:400;font-size:12.5px;color:var(--text-2)">${escapeHtml(co.subtitle || '')}</span></div>
+                <div class="tc-sub" style="margin-top:5px">${escapeHtml(co.lore || '')}</div>
+              </div>
+              ${this.buildSvg(co)}
+            </div>
+            <div class="tc-foot">
+              <span>${escapeHtml((co.stars || []).map(s => s.label).slice(0, 4).join(' · '))}</span>
+              <span class="tc-go">${isAct ? '已点亮 ✦' : '点亮星座 →'}</span>
+            </div>
+          </button>`;
+      }).join('');
+      this.$grid.querySelectorAll('[data-const]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const co = this.list.find(x => x.id === btn.dataset.const);
+          if (co) { this.closePicker(); this.select(co); }
+        });
+      });
+    }
+    select(co) {
+      if (!co) return;
+      this.active = co;
+      this.activeStarId = null;
+      this.renderBar();
+      this.bar.hidden = false;
+      document.body.classList.add('trail-active');
+      this.opts.onSelect?.(co);
+    }
+    clear() {
+      this.active = null;
+      this.activeStarId = null;
+      this.bar.hidden = true;
+      document.body.classList.remove('trail-active');
+      this.opts.onClear?.();
+    }
+    renderBar() {
+      const co = this.active;
+      if (!co) return;
+      const c = grade(co.color || '#dde6f4');
+      this.bar.innerHTML = `
+        <div class="trail-bar-top">
+          <div class="trail-bar-id">
+            <span class="dot" style="background:${c};color:${c}"></span>
+            <span class="tb-title">${escapeHtml(co.name)} · ${escapeHtml(co.subtitle || '')}</span>
+            <span class="tb-step">${escapeHtml(co.latin || '')}</span>
+          </div>
+          <div class="trail-bar-btns">
+            <button type="button" class="mini-btn" data-all>${ICON.constellation}全部星座</button>
+            <button type="button" class="icon-btn" style="width:24px;height:24px" data-exit aria-label="熄灭星座">${ICON.close}</button>
+          </div>
+        </div>
+        <div class="trail-bar-note">${escapeHtml(co.lore || '')}</div>
+        <div class="const-stars-row" style="--tc:${c}">
+          ${(co.stars || []).map(s => `<button type="button" class="const-star-pill ${this.activeStarId === s.id ? 'is-cur' : ''}" data-sid="${escapeHtml(s.id)}"><i></i>${escapeHtml(s.label)}</button>`).join('')}
+        </div>`;
+      this.bar.querySelector('[data-all]').addEventListener('click', () => this.openPicker());
+      this.bar.querySelector('[data-exit]').addEventListener('click', () => this.clear());
+      this.bar.querySelectorAll('[data-sid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.activeStarId = btn.dataset.sid;
+          this.renderBar();
+          this.opts.onPickStar?.(btn.dataset.sid, co);
+        });
+      });
+    }
+  }
+
   function pickRandomCurated(list, visitedSet) {
     if (!Array.isArray(list) || !list.length) return null;
     let pool = list.filter(x => !visitedSet.has(x.id));
@@ -1236,7 +1428,7 @@
   window.Atlas = {
     ICON, BRAND_MARK, escapeHtml, highlight, fmtN, compactN, formatYear, formatYearShort, yearRange,
     hexToRgb, rgba, mix, grade, STATUS, KIND_META, inferKind, ANCHORS, sliderToYear, yearToSlider, eraOf,
-    Timeline, Palette, HoverCard, HelpPopover, TrailGuide, pickRandomCurated,
+    Timeline, Palette, HoverCard, HelpPopover, TrailGuide, ConstellationGuide, pickRandomCurated,
     renderDetail, cancelDetail, fetchPaperMeta, fetchEncyclopediaSpecimen, cleanSummary, summaryTopic
   };
 })();

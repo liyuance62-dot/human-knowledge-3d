@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>知识星图 · 人类历史知识体系 3D 分层星域</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307080b'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ece8e1' stroke-opacity='.25'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.2' fill='none' stroke='%23ece8e1' stroke-opacity='.45' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23f2b544'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307080b'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23dde6f4' stroke-opacity='.25'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.2' fill='none' stroke='%23dde6f4' stroke-opacity='.45' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23edf3fc'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/atlas.css" />
   <script src="data/bundle-fallback.js" onerror="void 0"></script>
 </head>
@@ -145,6 +145,7 @@
         timeline: null,
         curatedIndex: [],
         trails: [],
+        constellations: [],
         visitedCurated: new Set(),
         searchCore: null,
         searchHot: null,
@@ -579,7 +580,8 @@
 
         let actHtml = '';
         if (!cur) {
-          actHtml += `<button type="button" class="chip-btn is-primary" id="act-trails">${ICON.compass}文明漫游 <span class="count" style="color:inherit;opacity:.75">${store.trails.length || 8}</span></button>`;
+          actHtml += `<button type="button" class="chip-btn is-primary" id="act-trails">${ICON.compass}文明漫游 <span class="count" style="color:inherit;opacity:.7">${store.trails.length || 8}</span></button>`;
+          actHtml += `<button type="button" class="chip-btn is-accent-outline" id="act-constellations">${ICON.constellation}文明星座 <span class="count" style="color:inherit;opacity:.7">${store.constellations.length || 8}</span></button>`;
           actHtml += `<button type="button" class="chip-btn is-accent-outline" id="act-surprise">${ICON.spark}随缘一星</button>`;
         } else {
           actHtml += `<button type="button" class="chip-btn" id="act-up">${ICON.arrowUpLeft}返回上层</button>`;
@@ -590,6 +592,7 @@
               : `<button type="button" class="chip-btn" id="act-archive">${ICON.archive}展开学术文献海 <span class="count">+${fmtN(state.hiddenArchiveCount)}</span></button>`;
           }
           actHtml += `<button type="button" class="chip-btn" id="act-trails">${ICON.compass}漫游</button>`;
+          actHtml += `<button type="button" class="chip-btn" id="act-constellations">${ICON.constellation}星座</button>`;
           actHtml += `<button type="button" class="chip-btn" id="act-surprise">${ICON.spark}随缘一星</button>`;
         }
         actHtml += `<button type="button" class="chip-btn" id="act-dir">${ICON.list}本层目录 <span class="count">${fmtN(total)}</span></button>`;
@@ -610,6 +613,7 @@
         tabDirCount.textContent = fmtN(total);
 
         heroActions.querySelector('#act-trails')?.addEventListener('click', () => trailGuide.openPicker());
+        heroActions.querySelector('#act-constellations')?.addEventListener('click', () => constellationGuide.openPicker());
         heroActions.querySelector('#act-surprise')?.addEventListener('click', wanderRandomStar);
         heroActions.querySelector('#act-archive')?.addEventListener('click', () => {
           state.showArchive = !state.showArchive;
@@ -865,10 +869,12 @@
       timeline.addOption(resetYearBtn);
 
       // -------------------------------------------------------------------------
-      // Guided Civilization Trails & Surprise-Me Random Wanderer
+      // Guided Civilization Trails, Constellations & Surprise-Me Random Wanderer
       // -------------------------------------------------------------------------
+      let constellationGuide = null;
       const trailGuide = new A.TrailGuide({
         onVisit: async stop => {
+          if (constellationGuide?.isActive) constellationGuide.clear();
           if (!stop?.id) return;
           const hit = store.curatedIndex.find(x => x.id === stop.id);
           if (hit?.p) {
@@ -879,10 +885,31 @@
         }
       });
 
+      constellationGuide = new A.ConstellationGuide({
+        supportAllSky: false,
+        onSelect: async co => {
+          if (trailGuide.isActive) trailGuide.stop();
+          const first = co.stars?.[0];
+          if (first?.id) {
+            constellationGuide.activeStarId = first.id;
+            constellationGuide.renderBar();
+            const hit = store.curatedIndex.find(x => x.id === first.id);
+            if (hit?.p) await jumpToPathIds(hit.p);
+            else await focusNodeById(first.id);
+          }
+        },
+        onPickStar: async sid => {
+          const hit = store.curatedIndex.find(x => x.id === sid);
+          if (hit?.p) await jumpToPathIds(hit.p);
+          else await focusNodeById(sid);
+        }
+      });
+
       async function wanderRandomStar() {
         const pick = A.pickRandomCurated(store.curatedIndex, store.visitedCurated);
         if (!pick) return;
         if (trailGuide.isActive) trailGuide.stop();
+        if (constellationGuide?.isActive) constellationGuide.clear();
         if (pick.p) await jumpToPathIds(pick.p);
         else await focusNodeById(pick.id);
       }
@@ -1137,7 +1164,7 @@
 
           // Delicate specular Fresnel rim
           ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-          ctx.strokeStyle = isSelected ? 'rgba(242, 181, 68, 0.92)'
+          ctx.strokeStyle = isSelected ? 'rgba(235, 243, 255, 0.94)'
             : (isHover ? 'rgba(236, 232, 225, 0.75)' : rgba(mix(bodyCol, '#fffaf0', 0.5), 0.32));
           ctx.lineWidth = isSelected ? 1.5 : 0.85;
           ctx.stroke();
@@ -1154,7 +1181,7 @@
         if (hasRing && !isUnborn && sr > 7) {
           ctx.save(); ctx.translate(sx, sy); ctx.rotate(tilt);
           ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI);
-          ctx.strokeStyle = isSelected ? 'rgba(242,181,68,0.85)' : rgba(color, isHover ? 0.85 : 0.48);
+          ctx.strokeStyle = isSelected ? 'rgba(230,240,255,0.88)' : rgba(color, isHover ? 0.85 : 0.48);
           ctx.lineWidth = isSelected || isHover ? 1.5 : 1;
           ctx.stroke();
           // Micro-moons smoothly orbiting the system
@@ -1175,7 +1202,7 @@
           const rr = sr + 9;
           const rot = now * 0.0004;
           ctx.save(); ctx.translate(sx, sy); ctx.rotate(rot);
-          ctx.strokeStyle = '#f2b544';
+          ctx.strokeStyle = '#e8f0fc';
           ctx.lineWidth = 1.25;
           for (let q = 0; q < 4; q++) {
             const a0 = q * Math.PI / 2 + 0.25;
@@ -1276,7 +1303,7 @@
             const lx = chosen.anchor === 'right' ? chosen.x : (chosen.anchor === 'left' ? chosen.x + chosen.w : it.sx);
             const ly = chosen.anchor === 'top' ? chosen.y + chosen.h : (chosen.anchor === 'bottom' ? chosen.y : it.sy);
             ctx.beginPath(); ctx.moveTo(it.sx, it.sy); ctx.lineTo(lx, ly);
-            ctx.strokeStyle = it.isSelected ? 'rgba(242,181,68,0.45)' : 'rgba(236,232,225,0.16)';
+            ctx.strokeStyle = it.isSelected ? 'rgba(225,235,250,0.52)' : 'rgba(236,232,225,0.16)';
             ctx.lineWidth = 0.8; ctx.stroke();
           }
 
@@ -1286,7 +1313,7 @@
           else ctx.rect(chosen.x, chosen.y, chosen.w, chosen.h);
           ctx.fillStyle = emphasis ? 'rgba(13, 14, 18, 0.90)' : 'rgba(7, 8, 11, 0.74)';
           ctx.fill();
-          ctx.strokeStyle = it.isSelected ? 'rgba(242, 181, 68, 0.55)'
+          ctx.strokeStyle = it.isSelected ? 'rgba(228, 238, 252, 0.58)'
             : (it.isHover ? 'rgba(236, 232, 225, 0.25)' : 'rgba(236, 232, 225, 0.07)');
           ctx.lineWidth = 1;
           ctx.stroke();
@@ -1294,7 +1321,7 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.font = `${emphasis ? 600 : 500} ${fs}px "Segoe UI Variable Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
-          ctx.fillStyle = it.isSelected ? '#f7d58b' : '#ece8e1';
+          ctx.fillStyle = it.isSelected ? '#f4f8ff' : '#ece8e1';
           const cx = chosen.x + chosen.w / 2;
           ctx.fillText(title, cx, showSub ? chosen.y + 12 : chosen.y + chosen.h / 2 + 0.5);
 
@@ -1359,7 +1386,7 @@
           ctx.fillStyle = '#07080b';
           ctx.fillRect(0, 0, cw, ch);
           const cx0 = cw / 2 + state.viewShiftX, cy0 = ch / 2 - 12;
-          const tintHex = state.centerNode ? grade(state.centerNode.color || '#f2b544') : '#f2b544';
+          const tintHex = state.centerNode ? grade(state.centerNode.color || '#c8d8f0') : '#b8cceb';
           const amb = ctx.createRadialGradient(cx0, cy0, 20, cx0, cy0, Math.max(cw, ch) * 0.65);
           amb.addColorStop(0, rgba(tintHex, 0.075));
           amb.addColorStop(0.5, 'rgba(18, 20, 28, 0.14)');
@@ -1442,7 +1469,7 @@
                 if (it.isCore || it.isUnborn) continue;
                 const hl = it.isHover || it.isSelected;
                 ctx.beginPath(); ctx.moveTo(coreProj.sx, coreProj.sy); ctx.lineTo(it.sx, it.sy);
-                ctx.strokeStyle = hl ? 'rgba(242,181,68,0.58)' : rgba(grade(it.node.color || '#8a8f98'), it.dim ? 0.04 : 0.14);
+                ctx.strokeStyle = hl ? 'rgba(228,238,255,0.68)' : rgba(grade(it.node.color || '#8a8f98'), it.dim ? 0.04 : 0.14);
                 ctx.lineWidth = hl ? 1.4 : 0.75;
                 ctx.stroke();
               }
@@ -1459,7 +1486,7 @@
                 ctx.beginPath();
                 ctx.moveTo(it.sx, it.sy);
                 ctx.quadraticCurveTo((it.sx + tgt.sx) / 2, (it.sy + tgt.sy) / 2 - 34, tgt.sx, tgt.sy);
-                ctx.strokeStyle = hl ? 'rgba(242, 181, 68, 0.72)' : 'rgba(236, 232, 225, 0.09)';
+                ctx.strokeStyle = hl ? 'rgba(228, 238, 255, 0.78)' : 'rgba(236, 232, 225, 0.09)';
                 ctx.lineWidth = hl ? 1.5 : 0.75;
                 ctx.stroke();
               }
@@ -1487,7 +1514,7 @@
             if (!hit) continue;
             ctx.beginPath();
             ctx.arc(hit.sx, hit.sy, hit.sr + 8 + rp.t * 36, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(242, 181, 68, ${(1 - rp.t) * 0.55})`;
+            ctx.strokeStyle = `rgba(225, 236, 252, ${(1 - rp.t) * 0.62})`;
             ctx.lineWidth = 1.2; ctx.stroke();
           }
 
@@ -1650,17 +1677,20 @@
       // -------------------------------------------------------------------------
       async function boot() {
         try {
-          const [manifest, tl, curatedList, trailsData] = await Promise.all([
+          const [manifest, tl, curatedList, trailsData, constData] = await Promise.all([
             fetchJson('data/manifest.json', 'manifest'),
             fetchJson('data/timeline-index.json', 'timelineIndex'),
             fetch('data/curated-index.json').then(r => r.ok ? r.json() : []).catch(() => []),
-            fetch('data/trails.json').then(r => r.ok ? r.json() : { trails: [] }).catch(() => ({ trails: [] }))
+            fetch('data/trails.json').then(r => r.ok ? r.json() : { trails: [] }).catch(() => ({ trails: [] })),
+            fetch('data/constellations.json').then(r => r.ok ? r.json() : { constellations: [] }).catch(() => ({ constellations: [] }))
           ]);
           store.manifest = manifest;
           store.timeline = tl;
           store.curatedIndex = Array.isArray(curatedList) ? curatedList : [];
           store.trails = Array.isArray(trailsData?.trails) ? trailsData.trails : (Array.isArray(trailsData) ? trailsData : []);
+          store.constellations = Array.isArray(constData?.constellations) ? constData.constellations : [];
           trailGuide.setTrails(store.trails);
+          constellationGuide.setList(store.constellations);
           manifest.roots.forEach(r => store.nodes.set(r.id, r));
           document.getElementById('search-placeholder').textContent = `搜索 ${fmtN(store.curatedIndex.length || manifest.curatedCount || 0)} 篇精编百科与 ${fmtN(manifest.totalNodes)} 星海档案…`;
 

@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "constellations": [
+    {
+      "id": "const-astrolabium",
+      "name": "星盘座",
+      "latin": "Astrolabium",
+      "subtitle": "仰望苍穹的测量者",
+      "lore": "串联起人类四千年测天史的七颗亮星——从两河泥板到相对论与韦伯巨镜，连成一具横跨古今的宇宙星盘。",
+      "color": "#9ec5ff",
+      "stars": [
+        { "id": "eso-ast-babylon", "label": "巴比伦泥板", "x": 14, "y": 62 },
+        { "id": "eso-ast-zodiac", "label": "黄道十二宫", "x": 28, "y": 30 },
+        { "id": "eso-phy-geocentric", "label": "托勒密地心说", "x": 52, "y": 18 },
+        { "id": "eso-herm-kepler", "label": "开普勒椭圆律", "x": 76, "y": 32 },
+        { "id": "civ-phys-newton", "label": "牛顿万有引力", "x": 82, "y": 64 },
+        { "id": "civ-phys-relativity", "label": "爱因斯坦相对论", "x": 50, "y": 82 },
+        { "id": "civ-phys-jwst", "label": "韦伯太空望远镜", "x": 50, "y": 50 }
+      ],
+      "edges": [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,6],[6,4],[2,6]]
+    },
+    {
+      "id": "const-alembicus",
+      "name": "丹炉座",
+      "latin": "Alembicus",
+      "subtitle": "蜕变万物的炼火者",
+      "lore": "由东方丹道、阿拉伯蒸馏器、牛顿炼金密室到周期表与可控核聚变组成的曲颈烧瓶星群，见证火与物质蜕变的千年传奇。",
+      "color": "#f0b48a",
+      "stars": [
+        { "id": "eso-alc-cantongqi", "label": "周易参同契", "x": 26, "y": 78 },
+        { "id": "eso-alc-gunpowder", "label": "伏火黑火药", "x": 50, "y": 84 },
+        { "id": "eso-alc-jabir", "label": "贾比尔蒸馏器", "x": 74, "y": 76 },
+        { "id": "eso-alc-newton", "label": "牛顿炼金手稿", "x": 62, "y": 50 },
+        { "id": "eso-phy-phlogiston", "label": "拉瓦锡氧气革命", "x": 38, "y": 50 },
+        { "id": "civ-phys-periodic", "label": "元素周期表", "x": 50, "y": 26 },
+        { "id": "civ-eng-nuclear-fusion", "label": "人造太阳核聚变", "x": 82, "y": 18 }
+      ],
+      "edges": [[0,1],[1,2],[2,3],[3,5],[5,4],[4,0],[3,4],[5,6]]
+    },
+    {
+      "id": "const-helix",
+      "name": "双螺旋座",
+      "latin": "Helix Vitae",
+      "subtitle": "破译生命的解码者",
+      "lore": "七颗跨越医学、进化论、分子遗传与蛋白质折叠的翠色星辰，在宇宙深处交织成生命最优雅的双螺旋阶梯。",
+      "color": "#7ee8c7",
+      "stars": [
+        { "id": "eso-med-humors", "label": "四体液学说", "x": 14, "y": 46 },
+        { "id": "civ-life-darwin", "label": "达尔文进化论", "x": 30, "y": 24 },
+        { "id": "civ-life-mendel", "label": "孟德尔遗传律", "x": 32, "y": 72 },
+        { "id": "civ-life-dna", "label": "DNA 双螺旋", "x": 50, "y": 48 },
+        { "id": "civ-life-mrna", "label": "mRNA 免疫信使", "x": 68, "y": 24 },
+        { "id": "civ-life-crispr", "label": "CRISPR 魔剪", "x": 70, "y": 72 },
+        { "id": "civ-life-alphafold", "label": "AlphaFold 折叠", "x": 88, "y": 46 }
+      ],
+      "edges": [[0,1],[0,2],[1,2],[1,3],[2,3],[3,4],[3,5],[4,5],[4,6],[5,6]]
+    },
+    {
+      "id": "const-binarius",
+      "name": "太极座",
+      "latin": "Binarius",
+      "subtitle": "以零与一编织宇宙",
+      "lore": "从殷商甲骨与周易六十四卦的阴阳两爻，到莱布尼茨二进制、图灵纸带、香农比特与大语言模型，勾勒出对称的东方八卦晶格。",
+      "color": "#b4b8ff",
+      "stars": [
+        { "id": "civ-ori-oracle-bones", "label": "殷墟甲骨文", "x": 18, "y": 50 },
+        { "id": "eso-yj-bagua", "label": "周易六十四卦", "x": 36, "y": 22 },
+        { "id": "eso-yj-hetu", "label": "河图洛书", "x": 36, "y": 78 },
+        { "id": "civ-math-binary", "label": "莱布尼茨二进制", "x": 52, "y": 50 },
+        { "id": "civ-comp-turing", "label": "图灵机", "x": 68, "y": 22 },
+        { "id": "civ-comp-shannon", "label": "香农信息论", "x": 68, "y": 78 },
+        { "id": "civ-comp-transformer", "label": "Transformer 大模型", "x": 86, "y": 50 }
+      ],
+      "edges": [[0,1],[1,4],[4,6],[6,5],[5,2],[2,0],[1,3],[2,3],[3,4],[3,5]]
+    },
+    {
+      "id": "const-libra",
+      "name": "天平座",
+      "latin": "Libra Civitas",
+      "subtitle": "秩序与公正的缔造者",
+      "lore": "以法典、伦理、契约、市场与博弈论构筑的文明天平——在个人自由与群体协作之间，寻找最微妙的动态平衡。",
+      "color": "#e4d29a",
+      "stars": [
+        { "id": "civ-soc-hammurabi", "label": "汉谟拉比法典", "x": 50, "y": 16 },
+        { "id": "civ-phil-confucius", "label": "孔子仁礼", "x": 22, "y": 42 },
+        { "id": "civ-phil-kant", "label": "康德道德律", "x": 78, "y": 42 },
+        { "id": "civ-soc-printing", "label": "印刷术公论", "x": 50, "y": 44 },
+        { "id": "civ-soc-adam-smith", "label": "看不见的手", "x": 20, "y": 76 },
+        { "id": "civ-soc-game-theory", "label": "纳什博弈均衡", "x": 80, "y": 76 },
+        { "id": "civ-phil-rawls", "label": "罗尔斯正义论", "x": 50, "y": 82 }
+      ],
+      "edges": [[0,3],[3,6],[1,3],[3,2],[1,4],[2,5],[4,6],[5,6]]
+    },
+    {
+      "id": "const-musa",
+      "name": "缪斯座",
+      "latin": "Musa",
+      "subtitle": "点燃灵魂的审美星群",
+      "lore": "一把悬在人类精神夜空的古典七弦琴：洞窟野牛、希腊悲剧、盛唐绝句、佛罗伦萨透视、宋元山水、交响风暴与电影光影。",
+      "color": "#f0a6be",
+      "stars": [
+        { "id": "civ-ori-lascaux", "label": "拉斯科洞窟壁画", "x": 22, "y": 24 },
+        { "id": "civ-art-greek-tragedy", "label": "古希腊悲剧", "x": 26, "y": 56 },
+        { "id": "civ-art-tang-poetry", "label": "唐诗格律", "x": 42, "y": 80 },
+        { "id": "civ-art-renaissance", "label": "文艺复兴透视", "x": 58, "y": 80 },
+        { "id": "civ-art-shanshui", "label": "中国山水画", "x": 74, "y": 56 },
+        { "id": "civ-art-beethoven", "label": "贝多芬交响曲", "x": 78, "y": 24 },
+        { "id": "civ-art-cinema", "label": "电影蒙太奇", "x": 50, "y": 32 }
+      ],
+      "edges": [[0,1],[1,2],[2,3],[3,4],[4,5],[0,6],[6,5],[6,2],[6,3]]
+    },
+    {
+      "id": "const-architectus",
+      "name": "鲁班座",
+      "latin": "Architectus",
+      "subtitle": "重塑大地的营造巨匠",
+      "lore": "规矩与圆规组成的工匠星座：从第一捧篝火、都江堰无坝治水与木构斗拱，一路向上伸展至蒸汽机、飞翼与阿波罗登月。",
+      "color": "#8de0ec",
+      "stars": [
+        { "id": "civ-ori-fire", "label": "钻木取火", "x": 16, "y": 78 },
+        { "id": "civ-eng-dujiangyan", "label": "都江堰治水", "x": 32, "y": 54 },
+        { "id": "civ-eng-dougong", "label": "古建斗拱榫卯", "x": 50, "y": 22 },
+        { "id": "civ-eng-roman-arch", "label": "罗马拱券穹顶", "x": 66, "y": 54 },
+        { "id": "civ-eng-steam-engine", "label": "瓦特蒸汽机", "x": 82, "y": 78 },
+        { "id": "civ-eng-flight", "label": "莱特兄弟飞翼", "x": 50, "y": 60 },
+        { "id": "civ-eng-apollo", "label": "阿波罗登月", "x": 84, "y": 22 }
+      ],
+      "edges": [[0,1],[1,2],[2,3],[3,4],[1,5],[5,3],[2,6],[3,6]]
+    },
+    {
+      "id": "const-poematum",
+      "name": "诗云座",
+      "latin": "Nubes Poematum",
+      "subtitle": "凝望知识边界的沉思者",
+      "lore": "献给整座《人类知识星图》的守望星座——以轴心哲学、意识之谜、哥德尔不完备、复杂涌现、亚历山大图书馆、维基百科与《诗云》织成一只凝望宇宙的智慧之眼。",
+      "color": "#d6c2ff",
+      "stars": [
+        { "id": "civ-phil-axial", "label": "轴心时代觉醒", "x": 12, "y": 50 },
+        { "id": "civ-phil-consciousness", "label": "意识的困难问题", "x": 34, "y": 22 },
+        { "id": "civ-math-godel", "label": "哥德尔不完备定理", "x": 66, "y": 22 },
+        { "id": "civ-meta-poetry-cloud", "label": "刘慈欣《诗云》", "x": 50, "y": 50 },
+        { "id": "civ-meta-complex", "label": "复杂系统与涌现", "x": 88, "y": 50 },
+        { "id": "civ-meta-wikipedia", "label": "维基百科协作", "x": 66, "y": 78 },
+        { "id": "civ-meta-alexandria-yongle", "label": "亚历山大与永乐大典", "x": 34, "y": 78 }
+      ],
+      "edges": [[0,1],[1,2],[2,4],[4,5],[5,6],[6,0],[1,3],[2,3],[5,3],[6,3]]
+    }
+  ]
+}

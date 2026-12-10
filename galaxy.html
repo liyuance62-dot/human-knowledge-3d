@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>知识星图 · WebGL 百万星海全景</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307080b'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ece8e1' stroke-opacity='.25'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.2' fill='none' stroke='%23ece8e1' stroke-opacity='.45' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23f2b544'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2307080b'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23dde6f4' stroke-opacity='.25'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.2' fill='none' stroke='%23dde6f4' stroke-opacity='.45' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23edf3fc'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="assets/atlas.css" />
 </head>
 <body>
@@ -59,6 +59,7 @@
     <div class="hero-meta" id="hero-meta"><span>加载星云数据中…</span></div>
     <div class="hero-actions">
       <button id="btn-trails" type="button" class="chip-btn is-primary"></button>
+      <button id="btn-constellations" type="button" class="chip-btn is-accent-outline"></button>
       <button id="btn-surprise" type="button" class="chip-btn is-accent-outline"></button>
       <button id="btn-overview" type="button" class="chip-btn"></button>
       <button id="btn-toggle-clusters" type="button" class="chip-btn opt-desktop"></button>
@@ -117,6 +118,7 @@
     document.getElementById('btn-help').innerHTML = ICON.help;
     document.getElementById('sheet-close').innerHTML = ICON.close;
     document.getElementById('btn-trails').innerHTML = `${ICON.compass}文明漫游`;
+    document.getElementById('btn-constellations').innerHTML = `${ICON.constellation}文明星座`;
     document.getElementById('btn-surprise').innerHTML = `${ICON.spark}随缘一星`;
     document.getElementById('btn-overview').innerHTML = `${ICON.target}全景`;
     document.getElementById('btn-toggle-clusters').innerHTML = `${ICON.list}收起星区`;
@@ -854,6 +856,7 @@
     // Cached HUD exclusion boxes + measured label widths (eliminates 60 FPS forced layout reflows)
     let cachedExcl = [];
     let trailGuide = null;
+    let constellationGuide = null;
     const labelWidthCache = new Map();
     function refreshHudExclusions() {
       const excl = [];
@@ -864,9 +867,11 @@
         const cr = clusterListEl.getBoundingClientRect();
         excl.push({ x: cr.left - 8, y: cr.top - 8, w: cr.width + 18, h: cr.height + 16 });
       }
-      if (trailGuide && !trailGuide.bar.hidden) {
-        const tr = trailGuide.bar.getBoundingClientRect();
-        if (tr.width > 0) excl.push({ x: tr.left - 8, y: tr.top - 8, w: tr.width + 16, h: tr.height + 16 });
+      for (const g of [trailGuide, constellationGuide]) {
+        if (g && !g.bar.hidden) {
+          const tr = g.bar.getBoundingClientRect();
+          if (tr.width > 0) excl.push({ x: tr.left - 8, y: tr.top - 8, w: tr.width + 16, h: tr.height + 16 });
+        }
       }
       cachedExcl = excl;
     }
@@ -903,6 +908,7 @@
       manifestRoots: null,
       curatedIndex: [],
       trails: [],
+      constellations: [],
       visitedCurated: new Set(),
       searchHot: null,
       chunkCache: new Map(),
@@ -1654,10 +1660,34 @@
     }
 
     // -------------------------------------------------------------------------
-    // Guided Civilization Trails (Inter-Galactic 3D Camera Flight) & Surprise-Me
+    // Guided Civilization Trails, Constellations & Surprise-Me
     // -------------------------------------------------------------------------
+    function frameConstellation3D(co) {
+      if (!co?.stars?.length || !state.ptArray) return;
+      let sx = 0, sy = 0, sz = 0, n = 0;
+      const pts3 = [];
+      for (const s of co.stars) {
+        const anc = state.anchorById.get(s.id);
+        if (!anc) continue;
+        const o = anc.i * 9;
+        const x = state.ptArray[o], y = state.ptArray[o + 1], z = state.ptArray[o + 2];
+        sx += x; sy += y; sz += z; n++;
+        pts3.push([x, y, z]);
+      }
+      if (!n) return;
+      const cx = sx / n, cy = sy / n, cz = sz / n;
+      let maxR = 260;
+      for (const [x, y, z] of pts3) {
+        const d = Math.hypot(x - cx, y - cy, z - cz);
+        if (d > maxR) maxR = d;
+      }
+      const dist = Math.max(1200, Math.min(state.overviewDist * 1.05, maxR * 2.15));
+      flyTo(cx, cy, cz, dist, state.cam.yaw + 0.25, 0.46);
+    }
+
     trailGuide = new A.TrailGuide({
       onVisit: async stop => {
+        if (constellationGuide?.isActive) constellationGuide.clear();
         if (!stop?.id) return;
         state.pendingFocusId = null;
         const anc = state.anchorById.get(stop.id);
@@ -1675,16 +1705,49 @@
       onExit: () => requestAnimationFrame(refreshHudExclusions)
     });
 
+    const btnConst = document.getElementById('btn-constellations');
+    function syncConstBtn() {
+      const lit = !!(constellationGuide?.isActive || constellationGuide?.showAllSky);
+      btnConst.classList.toggle('is-lit', lit);
+    }
+
+    constellationGuide = new A.ConstellationGuide({
+      supportAllSky: true,
+      onSelect: co => {
+        if (trailGuide.isActive) trailGuide.stop();
+        constellationGuide.showAllSky = false;
+        closeSheet();
+        frameConstellation3D(co);
+        syncConstBtn();
+        requestAnimationFrame(refreshHudExclusions);
+      },
+      onPickStar: async sid => {
+        const anc = state.anchorById.get(sid);
+        if (anc) await selectStarByIndex(anc.i, true, true, true);
+      },
+      onToggleAllSky: on => {
+        if (on) {
+          if (trailGuide.isActive) trailGuide.stop();
+          closeSheet();
+          flyOverview();
+        }
+        syncConstBtn();
+      },
+      onClear: () => { syncConstBtn(); requestAnimationFrame(refreshHudExclusions); }
+    });
+
     function wanderRandomStar() {
       const pool = state.anchors.filter(a => a.cur);
       const pick = A.pickRandomCurated(pool.length ? pool : state.curatedIndex, state.visitedCurated);
       if (!pick) return;
       if (trailGuide.isActive) trailGuide.stop();
+      if (constellationGuide.isActive) constellationGuide.clear();
       const idx = pick.i != null ? pick.i : state.anchorById.get(pick.id)?.i;
       if (idx != null) selectStarByIndex(idx, true, true, true);
     }
 
     document.getElementById('btn-trails').addEventListener('click', () => trailGuide.openPicker());
+    btnConst.addEventListener('click', () => constellationGuide.openPicker());
     document.getElementById('btn-surprise').addEventListener('click', wanderRandomStar);
 
     const palette = new A.Palette({
@@ -1838,12 +1901,12 @@
       if (isHoverOnly) {
         if (isClusterAura) {
           hudCtx.setLineDash([4, 4]);
-          hudCtx.strokeStyle = 'rgba(242, 181, 68, 0.55)';
+          hudCtx.strokeStyle = 'rgba(221, 232, 248, 0.56)';
           hudCtx.lineWidth = 1.15;
           hudCtx.beginPath(); hudCtx.arc(0, 0, radius, 0, TWO_PI); hudCtx.stroke();
           hudCtx.setLineDash([]);
         } else {
-          hudCtx.strokeStyle = 'rgba(236, 232, 225, 0.78)';
+          hudCtx.strokeStyle = 'rgba(236, 242, 252, 0.80)';
           hudCtx.lineWidth = 1.1;
           hudCtx.beginPath(); hudCtx.arc(0, 0, radius, 0, TWO_PI); hudCtx.stroke();
         }
@@ -1856,7 +1919,7 @@
           hudCtx.beginPath(); hudCtx.arc(0, 0, radius, a0, a0 + 0.58); hudCtx.stroke();
         }
         hudCtx.rotate(-rot);
-        hudCtx.strokeStyle = 'rgba(242, 181, 68, 0.45)';
+        hudCtx.strokeStyle = 'rgba(221, 232, 248, 0.48)';
         hudCtx.lineWidth = 1;
         hudCtx.beginPath();
         hudCtx.moveTo(-radius - 7, 0); hudCtx.lineTo(-radius - 2, 0);
@@ -1890,9 +1953,117 @@
       hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       hudCtx.clearRect(0, 0, cw, ch);
 
-      // Active Civilization Trail Golden Inter-Galactic Trajectory Arc
+      // Helper: draw 4-point starlight flare on HUD
+      function drawStarFlare(x, y, rad, col, alpha) {
+        hudCtx.save();
+        hudCtx.globalAlpha = alpha;
+        const g = hudCtx.createRadialGradient(x, y, 0, x, y, rad * 2.2);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.28, col);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        hudCtx.fillStyle = g;
+        hudCtx.beginPath(); hudCtx.arc(x, y, rad * 2.2, 0, TWO_PI); hudCtx.fill();
+        hudCtx.strokeStyle = 'rgba(245, 250, 255, 0.82)';
+        hudCtx.lineWidth = 1;
+        hudCtx.beginPath();
+        hudCtx.moveTo(x - rad * 1.9, y); hudCtx.lineTo(x + rad * 1.9, y);
+        hudCtx.moveTo(x, y - rad * 1.9); hudCtx.lineTo(x, y + rad * 1.9);
+        hudCtx.stroke();
+        hudCtx.restore();
+      }
+
+      // 1) Celestial Constellations Overlay (Single illuminated OR All-Sky 8 Constellations)
+      const activeConsts = constellationGuide?.isActive
+        ? [constellationGuide.active]
+        : (constellationGuide?.showAllSky ? state.constellations : []);
+      const constPlaced = [];
+      if (activeConsts.length && state.ptArray) {
+        const isSingle = activeConsts.length === 1;
+        hudCtx.save();
+        for (const co of activeConsts) {
+          const cHex = grade(co.color || '#c8dcff');
+          const cRgb = A.hexToRgb(cHex);
+          const projStars = (co.stars || []).map(s => {
+            const anc = state.anchorById.get(s.id);
+            if (!anc) return null;
+            const o = anc.i * 9;
+            const p = projectPoint(mvp, state.ptArray[o], state.ptArray[o + 1], state.ptArray[o + 2], cw, ch);
+            return p ? { ...p, id: s.id, label: s.label || anc.n } : null;
+          });
+          // Soft nebula filigree glow + crisp platinum hairline edges
+          for (const [ia, ib] of (co.edges || [])) {
+            const pa = projStars[ia], pb = projStars[ib];
+            if (!pa || !pb) continue;
+            hudCtx.beginPath(); hudCtx.moveTo(pa.sx, pa.sy); hudCtx.lineTo(pb.sx, pb.sy);
+            hudCtx.strokeStyle = `rgba(${cRgb.r},${cRgb.g},${cRgb.b},${isSingle ? 0.22 : 0.11})`;
+            hudCtx.lineWidth = isSingle ? 6.5 : 3.5;
+            hudCtx.lineCap = 'round';
+            hudCtx.stroke();
+
+            hudCtx.beginPath(); hudCtx.moveTo(pa.sx, pa.sy); hudCtx.lineTo(pb.sx, pb.sy);
+            hudCtx.strokeStyle = isSingle ? `rgba(240, 246, 255, 0.84)` : `rgba(${cRgb.r},${cRgb.g},${cRgb.b}, 0.52)`;
+            hudCtx.lineWidth = isSingle ? 1.35 : 0.95;
+            hudCtx.stroke();
+          }
+          // Member star flares & collision-free constellation star labels
+          let sumX = 0, sumY = 0, cnt = 0;
+          for (let si = 0; si < projStars.length; si++) {
+            const p = projStars[si];
+            if (!p) continue;
+            sumX += p.sx; sumY += p.sy; cnt++;
+            const tw = 0.78 + 0.22 * Math.sin(now * 0.0024 + si * 1.4);
+            drawStarFlare(p.sx, p.sy, isSingle ? 6.5 : 3.8, cHex, isSingle ? 0.95 * tw : 0.72 * tw);
+            if (isSingle && p.sx > 24 && p.sx < cw - 24 && p.sy > 60 && p.sy < ch - 110) {
+              hudCtx.font = `500 11.5px "Segoe UI Variable Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
+              const bw = hudCtx.measureText(p.label).width + 10, bh = 18;
+              const candidates = [
+                { x: p.sx + 11, y: p.sy - 9, align: 'left' },
+                { x: p.sx - 11 - bw, y: p.sy - 9, align: 'left' },
+                { x: p.sx - bw / 2, y: p.sy - 26, align: 'left' },
+                { x: p.sx - bw / 2, y: p.sy + 12, align: 'left' }
+              ];
+              let pickBox = null;
+              for (const cand of candidates) {
+                if (cand.x < 18 || cand.x + bw > cw - 18 || cand.y < 60 || cand.y + bh > ch - 108) continue;
+                const hit = constPlaced.some(b => cand.x < b.x + b.w + 6 && cand.x + bw + 6 > b.x && cand.y < b.y + b.h + 4 && cand.y + bh + 4 > b.y);
+                if (!hit) { pickBox = { x: cand.x, y: cand.y, w: bw, h: bh }; break; }
+              }
+              if (pickBox) {
+                constPlaced.push(pickBox);
+                hudCtx.textAlign = 'left'; hudCtx.textBaseline = 'middle';
+                hudCtx.lineWidth = 3.4; hudCtx.lineJoin = 'round';
+                hudCtx.strokeStyle = 'rgba(7,8,11,0.94)';
+                hudCtx.strokeText(p.label, pickBox.x + 2, pickBox.y + bh / 2);
+                hudCtx.fillStyle = '#f2f7ff';
+                hudCtx.fillText(p.label, pickBox.x + 2, pickBox.y + bh / 2);
+              }
+            }
+          }
+          if (cnt >= 3) {
+            const mx = sumX / cnt, my = sumY / cnt;
+            if (mx > 60 && mx < cw - 60 && my > 70 && my < ch - 120) {
+              constPlaced.push({ x: mx - 56, y: my - 18, w: 112, h: 36 });
+              hudCtx.textAlign = 'center'; hudCtx.textBaseline = 'middle';
+              hudCtx.font = `600 ${isSingle ? 15 : 11.5}px "Segoe UI Variable Display","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
+              hudCtx.fillStyle = `rgba(${cRgb.r},${cRgb.g},${cRgb.b},${isSingle ? 0.92 : 0.74})`;
+              hudCtx.strokeStyle = 'rgba(7,8,11,0.88)'; hudCtx.lineWidth = 3.5;
+              hudCtx.strokeText(co.name, mx, my - 6);
+              hudCtx.fillText(co.name, mx, my - 6);
+              hudCtx.font = `500 ${isSingle ? 10 : 8.5}px "Cascadia Mono","JetBrains Mono",monospace`;
+              hudCtx.fillStyle = `rgba(225,235,250,${isSingle ? 0.72 : 0.48})`;
+              hudCtx.fillText(String(co.latin || '').toUpperCase(), mx, my + 10);
+            }
+          }
+        }
+        hudCtx.restore();
+      }
+
+      // 2) Active Civilization Trail: Curved Luminous Silver Spline + Traveling Photon Comet + Astrolabe Waypoints
       if (trailGuide?.isActive && trailGuide.activeTrail?.stops?.length && state.ptArray) {
-        const stops = trailGuide.activeTrail.stops;
+        const tr = trailGuide.activeTrail;
+        const cHex = grade(tr.color || '#b9d4ff');
+        const cRgb = A.hexToRgb(cHex);
+        const stops = tr.stops;
         const pts = stops.map((s, si) => {
           const anc = state.anchorById.get(s.id);
           if (!anc) return null;
@@ -1900,31 +2071,94 @@
           const p = projectPoint(mvp, state.ptArray[o], state.ptArray[o + 1], state.ptArray[o + 2], cw, ch);
           return p ? { ...p, si, label: s.label || anc.n } : null;
         });
+
+        const legCtrl = (a, b, k) => {
+          const dx = b.sx - a.sx, dy = b.sy - a.sy;
+          const len = Math.hypot(dx, dy) || 1;
+          const bend = Math.min(85, len * 0.16) * (k % 2 === 0 ? -1 : 1);
+          return { cx: (a.sx + b.sx) * 0.5 - (dy / len) * bend, cy: (a.sy + b.sy) * 0.5 + (dx / len) * bend };
+        };
+
         hudCtx.save();
         for (let k = 0; k < pts.length - 1; k++) {
           const a = pts[k], b = pts[k + 1];
           if (!a || !b) continue;
-          const isCurLeg = k === trailGuide.stepIdx - 1 || k === trailGuide.stepIdx;
-          hudCtx.beginPath();
-          hudCtx.moveTo(a.sx, a.sy);
-          hudCtx.lineTo(b.sx, b.sy);
-          hudCtx.setLineDash(isCurLeg ? [7, 5] : [3, 6]);
-          hudCtx.lineDashOffset = isCurLeg ? -(now * 0.025) : 0;
-          hudCtx.strokeStyle = isCurLeg ? 'rgba(242, 181, 68, 0.78)' : 'rgba(242, 181, 68, 0.28)';
-          hudCtx.lineWidth = isCurLeg ? 1.6 : 1.0;
-          hudCtx.stroke();
+          const { cx, cy } = legCtrl(a, b, k);
+          const isDone = k < trailGuide.stepIdx;
+          const isActiveLeg = k === trailGuide.stepIdx - 1 || (trailGuide.stepIdx === 0 && k === 0);
+
+          if (isDone || isActiveLeg) {
+            // Wide soft tinted nebula bloom along curved spline
+            hudCtx.beginPath(); hudCtx.moveTo(a.sx, a.sy); hudCtx.quadraticCurveTo(cx, cy, b.sx, b.sy);
+            hudCtx.strokeStyle = `rgba(${cRgb.r},${cRgb.g},${cRgb.b},${isActiveLeg ? 0.24 : 0.12})`;
+            hudCtx.lineWidth = isActiveLeg ? 8.5 : 4.5;
+            hudCtx.lineCap = 'round';
+            hudCtx.stroke();
+
+            // Crisp luminous platinum silver core rail
+            const grad = hudCtx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
+            grad.addColorStop(0, `rgba(${cRgb.r},${cRgb.g},${cRgb.b},0.65)`);
+            grad.addColorStop(1, 'rgba(246, 250, 255, 0.94)');
+            hudCtx.beginPath(); hudCtx.moveTo(a.sx, a.sy); hudCtx.quadraticCurveTo(cx, cy, b.sx, b.sy);
+            hudCtx.strokeStyle = grad;
+            hudCtx.lineWidth = isActiveLeg ? 1.8 : 1.2;
+            hudCtx.stroke();
+
+            // Traveling starlight photon comet on active leg
+            if (isActiveLeg) {
+              const tHead = (now * 0.00052) % 1;
+              for (let seg = 10; seg >= 0; seg--) {
+                const tt = Math.max(0, tHead - seg * 0.016);
+                const u = 1 - tt;
+                const px = u * u * a.sx + 2 * u * tt * cx + tt * tt * b.sx;
+                const py = u * u * a.sy + 2 * u * tt * cy + tt * tt * b.sy;
+                const f = 1 - seg / 11;
+                hudCtx.beginPath();
+                hudCtx.arc(px, py, 1.2 + f * 2.4, 0, TWO_PI);
+                hudCtx.fillStyle = `rgba(244, 249, 255, ${f * f * 0.85})`;
+                hudCtx.fill();
+              }
+              const u0 = 1 - tHead;
+              const hx = u0 * u0 * a.sx + 2 * u0 * tHead * cx + tHead * tHead * b.sx;
+              const hy = u0 * u0 * a.sy + 2 * u0 * tHead * cy + tHead * tHead * b.sy;
+              drawStarFlare(hx, hy, 5.2, '#ffffff', 0.95);
+            }
+          } else {
+            // Upcoming gossamer silver guide arc
+            hudCtx.beginPath(); hudCtx.moveTo(a.sx, a.sy); hudCtx.quadraticCurveTo(cx, cy, b.sx, b.sy);
+            hudCtx.setLineDash([4, 7]);
+            hudCtx.lineDashOffset = -(now * 0.014);
+            hudCtx.strokeStyle = 'rgba(221, 232, 248, 0.34)';
+            hudCtx.lineWidth = 1.05;
+            hudCtx.stroke();
+            hudCtx.setLineDash([]);
+          }
         }
-        hudCtx.setLineDash([]);
+
+        // Precision Astrolabe Diamond Waypoints
         for (const p of pts) {
           if (!p) continue;
           const isCur = p.si === trailGuide.stepIdx;
-          hudCtx.beginPath();
-          hudCtx.arc(p.sx, p.sy, isCur ? 8 : 5, 0, TWO_PI);
-          hudCtx.fillStyle = isCur ? 'rgba(242, 181, 68, 0.25)' : 'rgba(242, 181, 68, 0.10)';
-          hudCtx.fill();
-          hudCtx.strokeStyle = isCur ? '#f2b544' : 'rgba(242, 181, 68, 0.55)';
+          const isPast = p.si < trailGuide.stepIdx;
+          const rad = isCur ? 11 : 6.5;
+          hudCtx.save();
+          hudCtx.translate(p.sx, p.sy);
+          hudCtx.rotate(Math.PI / 4);
+          hudCtx.fillStyle = isCur ? 'rgba(240, 246, 255, 0.20)' : 'rgba(12, 14, 20, 0.65)';
+          hudCtx.fillRect(-rad * 0.65, -rad * 0.65, rad * 1.3, rad * 1.3);
+          hudCtx.strokeStyle = isCur ? '#f7faff' : (isPast ? cHex : 'rgba(221, 232, 248, 0.50)');
           hudCtx.lineWidth = isCur ? 1.5 : 1.0;
-          hudCtx.stroke();
+          hudCtx.strokeRect(-rad * 0.65, -rad * 0.65, rad * 1.3, rad * 1.3);
+          hudCtx.restore();
+          if (isCur) drawStarFlare(p.sx, p.sy, 6.2, cHex, 0.9);
+          // Station number badge
+          if (p.sx > 24 && p.sx < cw - 24 && p.sy > 56 && p.sy < ch - 108) {
+            const numTxt = String(p.si + 1).padStart(2, '0');
+            hudCtx.font = `600 9.5px "Cascadia Mono","JetBrains Mono",monospace`;
+            hudCtx.textAlign = 'center'; hudCtx.textBaseline = 'middle';
+            hudCtx.fillStyle = isCur ? '#ffffff' : 'rgba(221,232,248,0.75)';
+            hudCtx.fillText(numTxt, p.sx, p.sy - (isCur ? 18 : 13));
+          }
         }
         hudCtx.restore();
       }
@@ -1941,12 +2175,12 @@
             if (pp) {
               hudCtx.save();
               hudCtx.beginPath(); hudCtx.moveTo(pp.sx, pp.sy); hudCtx.lineTo(p.sx, p.sy);
-              hudCtx.strokeStyle = 'rgba(242, 181, 68, 0.42)';
+              hudCtx.strokeStyle = 'rgba(221, 232, 248, 0.44)';
               hudCtx.setLineDash([3, 3]); hudCtx.lineWidth = 1; hudCtx.stroke();
               hudCtx.restore();
             }
           }
-          drawReticle(p, state.cam.dist < 160 ? 22 : 16, '#f2b544', now * 0.0005, false);
+          drawReticle(p, state.cam.dist < 160 ? 22 : 16, '#eef4ff', now * 0.0005, false);
         }
       }
 
@@ -1970,12 +2204,13 @@
       const marginT = isMobile ? 132 : 70;
       const marginB = ch - (isMobile ? 148 : 104);
 
-      const placed = [];
+      const placed = [...constPlaced];
       hudCtx.textAlign = 'left';
       hudCtx.textBaseline = 'middle';
 
       for (let k = 0; k < state.anchors.length; k++) {
         const a = state.anchors[k];
+        if (constellationGuide?.isActive && a.lv > 1) continue;
         if (a.lv > maxLv) continue;
         if (dist > LOD.L2 && a.lv === 2 && (a.sub || 0) < 18000) continue;
         if (a.y0 > state.year && state.hideUnborn) continue;
@@ -2490,7 +2725,7 @@
 
     async function boot() {
       try {
-        const [ptBuf, edgeBuf, nebBuf, pickRaw, clRaw, shardIds, anchorData, tlData, curatedList, trailsData] = await Promise.all([
+        const [ptBuf, edgeBuf, nebBuf, pickRaw, clRaw, shardIds, anchorData, tlData, curatedList, trailsData, constData] = await Promise.all([
           fetch('data/galaxy-points.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }),
           fetch('data/galaxy-edges.bin').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }),
           fetch('data/galaxy-nebula.bin').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
@@ -2500,12 +2735,15 @@
           fetch('data/galaxy-anchors.json').then(r => r.json()),
           fetch('data/timeline-index.json').then(r => r.json()),
           fetch('data/curated-index.json').then(r => r.ok ? r.json() : []).catch(() => []),
-          fetch('data/trails.json').then(r => r.ok ? r.json() : { trails: [] }).catch(() => ({ trails: [] }))
+          fetch('data/trails.json').then(r => r.ok ? r.json() : { trails: [] }).catch(() => ({ trails: [] })),
+          fetch('data/constellations.json').then(r => r.ok ? r.json() : { constellations: [] }).catch(() => ({ constellations: [] }))
         ]);
 
         state.curatedIndex = Array.isArray(curatedList) ? curatedList : [];
         state.trails = Array.isArray(trailsData?.trails) ? trailsData.trails : (Array.isArray(trailsData) ? trailsData : []);
+        state.constellations = Array.isArray(constData?.constellations) ? constData.constellations : [];
         trailGuide.setTrails(state.trails);
+        constellationGuide.setList(state.constellations);
 
         state.ptArray = new Float32Array(ptBuf);
         state.count = Math.floor(state.ptArray.length / 9);
@@ -2570,9 +2808,16 @@
         requestAnimationFrame(render);
 
         const trailParam = qs.get('trail');
+        const constParam = qs.get('constellation');
         if (trailParam) {
           const tr = state.trails.find(t => t.id === trailParam);
           if (tr) trailGuide.start(tr, 0);
+        } else if (constParam === 'all') {
+          constellationGuide.showAllSky = true;
+          syncConstBtn();
+        } else if (constParam) {
+          const co = state.constellations.find(c => c.id === constParam);
+          if (co) constellationGuide.select(co);
         } else if (state.pendingFocusId) {
           const a = state.anchorById.get(state.pendingFocusId);
           if (a) {
