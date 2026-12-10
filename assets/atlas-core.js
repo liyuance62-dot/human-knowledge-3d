@@ -1477,6 +1477,7 @@
           <div class="intro-hint">按 Enter 步入星海 · Esc 略过序幕</div>
         </div>`;
       document.body.appendChild(wrap);
+      document.body.classList.add('intro-open');
       this.el = wrap;
 
       this.startStarSpiral(wrap.querySelector('.intro-canvas'));
@@ -1561,6 +1562,7 @@
       if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
       if (this.keyHandler) { window.removeEventListener('keydown', this.keyHandler, true); this.keyHandler = null; }
       node.classList.add('is-leaving');
+      document.body.classList.remove('intro-open');
       setTimeout(() => node.remove(), 880);
       if (launchTrail) this.opts.onStartTrail?.();
       else this.opts.onEnter?.();

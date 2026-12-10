@@ -43,7 +43,7 @@
   --radius-l: 3px;
 
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.65);
-  --blur: saturate(140%) blur(14px);
+  --blur: blur(6px);
 
   --font-sans: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
@@ -3458,4 +3458,22 @@ details.dev code {
 }
 [data-tip]:hover::before {
   border-radius: 2px;
+}
+
+/* Performance: avoid multi-layer backdrop-filter thrashing over 60 FPS WebGL/2D canvas */
+.chip-btn,
+.pager,
+.cluster-list,
+.hovercard,
+.search-trigger,
+.seg,
+.toolbar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(12, 14, 19, 0.88);
+}
+.sheet,
+.timeline,
+.trail-bar {
+  contain: layout style;
 }

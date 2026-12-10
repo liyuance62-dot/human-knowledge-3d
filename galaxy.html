@@ -938,6 +938,10 @@
       viewShiftPx: 0,
       lastMVP: null,
       avgFps: 60,
+      gpuQuality: 1.0,
+      lowFpsStreak: 0,
+      disablePostBloom: false,
+      totalArchiveCount: 0,
       pendingFocusId: null,
       flewToPendingAnchor: false
     };
@@ -2373,7 +2377,10 @@
       gl.vertexAttribPointer(loc.pt.aSize, 1, gl.FLOAT, false, STRIDE, 24);
       gl.vertexAttribPointer(loc.pt.aYear, 1, gl.FLOAT, false, STRIDE, 28);
       gl.vertexAttribPointer(loc.pt.aLevel, 1, gl.FLOAT, false, STRIDE, 32);
-      gl.drawArrays(gl.POINTS, 0, state.count);
+      const drawCount = state.gpuQuality >= 0.99
+        ? state.count
+        : Math.min(state.count, Math.max(state.landmarkEnd + 36000, Math.floor(state.count * state.gpuQuality)));
+      gl.drawArrays(gl.POINTS, 0, drawCount);
 
       // 0g. Close-up Self-Luminous 3D Hero Celestial Bodies (Premultiplied Alpha -> zero dark halo!)
       if (state.cam.dist < 240) {
@@ -2401,7 +2408,11 @@
     }
 
     function render(now) {
-      if (contextLost) { requestAnimationFrame(render); return; }
+      if (contextLost || document.hidden || document.body.classList.contains('intro-open')) {
+        lastT = now;
+        requestAnimationFrame(render);
+        return;
+      }
       const dt = Math.min(0.05, (now - lastT) / 1000);
       lastT = now;
 
@@ -2411,8 +2422,17 @@
       if (tel !== lastTelemetry) { lastTelemetry = tel; camReadout.textContent = tel; }
       if (fpsTimer >= 0.5) {
         const fpsNow = Math.round(fpsFrames / fpsTimer);
-        state.avgFps = state.avgFps * 0.6 + fpsNow * 0.4;
-        fpsReadout.textContent = `${fpsNow} FPS · ${fmtN(state.count)} 星${post.hdr ? ' · HDR' : ''}`;
+        state.avgFps = state.avgFps * 0.55 + fpsNow * 0.45;
+        // Adaptive GPU governor: keep interactions fluid at 45-60 FPS on any device
+        if (fpsNow < 26) {
+          state.lowFpsStreak++;
+          state.gpuQuality = Math.max(0.32, state.gpuQuality * 0.78);
+          if (state.lowFpsStreak >= 3) state.disablePostBloom = true;
+        } else if (fpsNow > 48) {
+          state.lowFpsStreak = 0;
+          state.gpuQuality = Math.min(1.0, state.gpuQuality + 0.08);
+        }
+        fpsReadout.textContent = `${fpsNow} FPS · ${fmtN(state.totalArchiveCount || state.count)} 星${post.hdr && !state.disablePostBloom ? ' · HDR' : ''}`;
         fpsFrames = 0; fpsTimer = 0;
       }
 
@@ -2447,11 +2467,11 @@
       state.fov += (targetFov - state.fov) * (1 - Math.pow(0.002, dt));
 
       if (cw && ch && state.count > 0) {
-        const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
-        const dpr = (ptr.dragging && state.avgFps < 20) ? 1 : rawDpr;
+        const rawDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const dpr = ((ptr.dragging || state.targetCam) && state.avgFps < 42) ? 1 : (state.avgFps < 30 ? 1 : rawDpr);
         const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
         if (glCanvas.width !== pw || glCanvas.height !== ph) { glCanvas.width = pw; glCanvas.height = ph; }
-        ensurePostFBOs(pw, ph);
+        if (!state.disablePostBloom) ensurePostFBOs(pw, ph);
 
         const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
         const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
@@ -2467,7 +2487,7 @@
         mat4MulInto(scratchMVP, scratchProj, scratchView);
         state.lastMVP = scratchMVP;
 
-        if (post.ready) {
+        if (post.ready && !state.disablePostBloom) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, post.scene.fbo);
           renderSceneToCurrentTarget(pw, ph, cw, ch, dpr, scratchMVP, scratchRight, scratchUp, now);
 
@@ -2749,6 +2769,7 @@
 
         state.ptArray = new Float32Array(ptBuf);
         state.count = Math.floor(state.ptArray.length / 9);
+        state.totalArchiveCount = Number(anchorData.totalArchive) || state.count;
         state.anchors = anchorData.anchors || [];
         state.l4End = Number(anchorData.l4End) || state.anchors.filter(a => a.lv <= 4).length;
         state.landmarkEnd = Number(anchorData.landmarkEnd) || state.anchors.length;
@@ -2790,8 +2811,9 @@
 
         state.cam.dist = defaultOverviewDist();
         const curCnt = state.curatedIndex.length;
-        heroMeta.innerHTML = `<span><b>${fmtN(state.count)}</b> 颗星同屏</span>${curCnt ? `<span><b>${fmtN(curCnt)}</b> 篇精编百科</span>` : ''}<span><b>12</b> 完整星系</span>`;
-        document.getElementById('search-placeholder').textContent = `在 ${fmtN(state.count)} 颗星辰与 ${fmtN(curCnt)} 篇精编百科中秒搜飞跃…`;
+        const archCnt = state.totalArchiveCount || state.count;
+        heroMeta.innerHTML = `<span><b>${fmtN(archCnt)}</b> 知识星辰</span>${curCnt ? `<span><b>${fmtN(curCnt)}</b> 篇精编百科</span>` : ''}<span><b>12</b> 完整星系</span>`;
+        document.getElementById('search-placeholder').textContent = `在 ${fmtN(archCnt)} 颗星辰与 ${fmtN(curCnt)} 篇精编百科中秒搜飞跃…`;
 
         const qs = new URLSearchParams(location.search);
         const yrParam = Number(qs.get('year'));

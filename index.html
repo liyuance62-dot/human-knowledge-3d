@@ -1217,7 +1217,20 @@
         ctx.restore();
       }
 
-      // Zero-overlap smart label placement engine
+      // Zero-overlap smart label placement engine (cached measureText for 60 FPS!)
+      const labelMetricsCache = new Map();
+      function measureCached(font, text) {
+        const k = font + '|' + text;
+        let w = labelMetricsCache.get(k);
+        if (w === undefined) {
+          ctx.font = font;
+          w = ctx.measureText(text).width;
+          if (labelMetricsCache.size > 600) labelMetricsCache.clear();
+          labelMetricsCache.set(k, w);
+        }
+        return w;
+      }
+
       function drawSmartLabels(items, cw, ch) {
         const isMobile = cw < 640;
         const marginL = isMobile ? 10 : 20;
@@ -1258,10 +1271,10 @@
               : (it.node.citedBy ? `${formatYearShort(it.node.startYear)} · ★${compactN(it.node.citedBy)}` : formatYearShort(it.node.startYear));
 
           const fs = emphasis ? 12.5 : (isMobile ? 11 : 12);
-          ctx.font = `${emphasis ? 600 : 500} ${fs}px "Segoe UI Variable Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
-          const tw = ctx.measureText(title).width;
-          ctx.font = `400 10.5px "Cascadia Mono","JetBrains Mono",Consolas,monospace`;
-          const sw = showSub ? ctx.measureText(sub).width : 0;
+          const titleFont = `${emphasis ? 600 : 500} ${fs}px "Segoe UI Variable Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif`;
+          const tw = measureCached(titleFont, title);
+          const subFont = `400 10.5px "Cascadia Mono","JetBrains Mono",Consolas,monospace`;
+          const sw = showSub ? measureCached(subFont, sub) : 0;
 
           const bw = Math.ceil(Math.max(tw, sw)) + 16;
           const bh = showSub ? 36 : 22;
@@ -1352,6 +1365,10 @@
       function renderFrame(now) {
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
+        if (document.hidden || document.body.classList.contains('intro-open')) {
+          requestAnimationFrame(renderFrame);
+          return;
+        }
 
         const cw = canvas.clientWidth, ch = canvas.clientHeight;
         const targetShift = (state.sheetOpen && cw > 860) ? -196 : (cw >= 1150 ? 64 : 0);
@@ -1380,7 +1397,7 @@
         const ease = 1 - Math.pow(1 - state.warp, 3);
 
         if (cw && ch) {
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
           const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
           if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
