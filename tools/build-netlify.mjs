@@ -38,7 +38,6 @@ for (const f of [
   'trails.json',
   'timeline-index.json',
   'search-core.json',
-  'search-hot.json',
   'galaxy-shards.json',
   'galaxy-edges.bin',
   'galaxy-nebula.bin'
@@ -46,6 +45,16 @@ for (const f of [
   const src = path.join(ROOT, 'data', f);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT_DATA, f));
 }
+
+// 2b. Compact search-hot.json to Top 6,000 balanced landmarks (~1.1 MB raw / 0.28 MB gz)
+const hotAll = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'search-hot.json'), 'utf8'));
+const hotOut = [];
+const hotPerCont = new Map();
+for (const r of hotAll) {
+  const c = hotPerCont.get(r[6]) || 0;
+  if (c < 500) { hotOut.push(r); hotPerCont.set(r[6], c + 1); }
+}
+fs.writeFileSync(path.join(OUT_DATA, 'search-hot.json'), JSON.stringify(hotOut), 'utf8');
 
 // 3. Stratified WebGL starfield compaction (Band A 100% + Band B 100% + uniform Band C cluster sampling -> ~220,000 stars)
 const anchorData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'galaxy-anchors.json'), 'utf8'));
@@ -60,7 +69,7 @@ const srcCl = new Float32Array(clRaw.buffer, clRaw.byteOffset, clRaw.byteLength 
 const totalOrig = anchorData.count;
 const landmarkEnd = anchorData.landmarkEnd;
 const clCount = Math.floor(srcCl.length / 6);
-const TARGET_BAND_C = 213000;
+const TARGET_BAND_C = 74000;
 const origBandC = Math.max(1, totalOrig - landmarkEnd);
 const keepRatio = Math.min(1, TARGET_BAND_C / origBandC);
 
@@ -104,7 +113,7 @@ for (let c = 0; c < keptRanges.length; c++) {
     outPts[doff + 3] = srcPts[so + 3];
     outPts[doff + 4] = srcPts[so + 4];
     outPts[doff + 5] = srcPts[so + 5];
-    outPts[doff + 6] = srcPts[so + 6] * 1.12;
+    outPts[doff + 6] = srcPts[so + 6] * 1.28;
     outPts[doff + 7] = srcPts[so + 7];
     outPts[doff + 8] = srcPts[so + 8];
     outPick[dstIdx * 2]     = srcPick[i * 2];
