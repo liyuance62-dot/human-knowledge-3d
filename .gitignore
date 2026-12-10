@@ -22,3 +22,5 @@ data/expand-state.json
 data/.codex-tmp-*.txt
 .DS_Store
 Thumbs.db
+.netlify
+dist-netlify/

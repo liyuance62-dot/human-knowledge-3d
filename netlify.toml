@@ -1,0 +1,13 @@
+[build]
+  publish = "dist-netlify"
+  command = "node tools/build-netlify.mjs"
+
+[[headers]]
+  for = "/data/*.bin"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/data/*.json"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
