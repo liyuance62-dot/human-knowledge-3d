@@ -48,6 +48,7 @@
         <button id="btn-links" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="关联星线"></button>
         <button id="btn-orbit" type="button" class="icon-btn opt-desktop" aria-pressed="true" data-tip="缓慢自转"></button>
         <button id="btn-reset" type="button" class="icon-btn opt-desktop" data-tip="重置视角 (R)"></button>
+        <button id="btn-prologue" type="button" class="icon-btn" data-tip="重温《诗云》序幕"></button>
         <button id="btn-help" type="button" class="icon-btn" aria-pressed="false" data-tip="交互与快捷键 (?)"
           data-tip-align="right"></button>
       </div>
@@ -107,6 +108,7 @@
       document.getElementById('btn-links').innerHTML = ICON.links;
       document.getElementById('btn-orbit').innerHTML = ICON.rotate;
       document.getElementById('btn-reset').innerHTML = ICON.target;
+      document.getElementById('btn-prologue').innerHTML = ICON.prologue;
       document.getElementById('btn-help').innerHTML = ICON.help;
       document.getElementById('sheet-close').innerHTML = ICON.close;
 
@@ -1729,6 +1731,24 @@
           console.error(err);
         }
       }
+
+      // Poetry Cloud Opening Curtain (诗云序幕)
+      const intro = new A.PoetryCloudIntro({
+        onStartTrail: () => {
+          const first = store.trails.find(t => t.id === 'trail-stargazers') || store.trails[0];
+          if (first) trailGuide.start(first, 0);
+          else trailGuide.openPicker();
+        }
+      });
+      if (intro.shouldShowOnBoot()) intro.open();
+      document.getElementById('btn-prologue').addEventListener('click', () => {
+        intro.open({
+          totalNodes: store.manifest?.totalNodes,
+          curatedCount: store.curatedIndex.length || store.manifest?.curatedCount,
+          trailCount: store.trails.length || 8,
+          constellationCount: store.constellations.length || 8
+        });
+      });
 
       boot();
     })();

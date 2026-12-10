@@ -38,7 +38,8 @@
     spark: svg('<path d="M12 3.5 14 9.5l6 2-6 2-2 6-2-6-6-2 6-2 2-6z"/>'),
     book: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>'),
     archive: svg('<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>'),
-    constellation: svg('<circle cx="5" cy="17" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.7" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.3" fill="currentColor" stroke="none"/><path d="M5 17 10 8l6 4 3-6.5M16 12l-1 7"/>')
+    constellation: svg('<circle cx="5" cy="17" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.7" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.3" fill="currentColor" stroke="none"/><path d="M5 17 10 8l6 4 3-6.5M16 12l-1 7"/>'),
+    prologue: svg('<path d="M4 6.5C4 5.1 5.1 4 6.5 4H12v16H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M20 6.5C20 5.1 18.9 4 17.5 4H12v16h5.5a2.5 2.5 0 0 0 2.5-2.5z"/>')
   };
   const BRAND_MARK = `<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <circle cx="16" cy="16" r="13.5" stroke="rgba(221,230,244,.24)"/>
@@ -1425,10 +1426,151 @@
     return pick;
   }
 
+  // ---------------------------------------------------------------------------
+  // Poetry Cloud Opening Curtain (诗云序幕)
+  // ---------------------------------------------------------------------------
+  class PoetryCloudIntro {
+    constructor(opts = {}) {
+      this.opts = opts;
+      this.el = null;
+      this.raf = 0;
+      this.keyHandler = null;
+    }
+    shouldShowOnBoot() {
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('intro') === '1') return true;
+      if (qs.get('intro') === '0' || qs.get('focus') || qs.get('trail') || qs.get('constellation')) return false;
+      try { return !sessionStorage.getItem('hk3d_intro_seen_v41'); } catch { return true; }
+    }
+    open(stats = {}) {
+      if (this.el) return;
+      const total = fmtN(stats.totalNodes || 1169600);
+      const curated = fmtN(stats.curatedCount || 258);
+      const trails = stats.trailCount || 8;
+      const consts = stats.constellationCount || 8;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'intro-curtain';
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.setAttribute('aria-label', '诗云序幕');
+      wrap.innerHTML = `
+        <canvas class="intro-canvas" aria-hidden="true"></canvas>
+        <div class="intro-vignette" aria-hidden="true"></div>
+        <div class="intro-card">
+          <div class="intro-eyebrow"><span class="dot"></span>PROLOGUE · THE POETRY CLOUD</div>
+          <blockquote class="intro-quote">
+            <span class="q-line">「我用太阳系的全部物质，造出了这片<em>诗云</em>——</span>
+            <span class="q-line">它穷尽一切汉字组合，也必然包含超越李白的伟大诗篇。</span>
+            <span class="q-line">可我终究输了：我能穷举宇宙间所有真理与诗行，</span>
+            <span class="q-line">却无法从无尽星尘里，挑出真正点亮灵魂的那一颗。」</span>
+          </blockquote>
+          <div class="intro-cite">致敬 · 刘慈欣《诗云》</div>
+          <p class="intro-bridge">
+            在这座封存了 <b>${total}</b> 颗知识星辰的宇宙之中，<br />
+            我们为你点亮了 <b>${curated}</b> 篇精编中文百科、<b>${consts}</b> 座文明星座与 <b>${trails}</b> 条漫游航线。
+          </p>
+          <div class="intro-actions">
+            <button type="button" class="intro-btn-main" data-enter>${ICON.enter}踏入知识星海</button>
+            <button type="button" class="intro-btn-sub" data-start-trail>${ICON.compass}启程《星空之眼》漫游</button>
+          </div>
+          <div class="intro-hint">按 Enter 步入星海 · Esc 略过序幕</div>
+        </div>`;
+      document.body.appendChild(wrap);
+      this.el = wrap;
+
+      this.startStarSpiral(wrap.querySelector('.intro-canvas'));
+      wrap.querySelector('[data-enter]').addEventListener('click', () => this.dismiss(false));
+      wrap.querySelector('[data-start-trail]').addEventListener('click', () => this.dismiss(true));
+      this.keyHandler = e => {
+        if (!this.el) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); this.dismiss(false); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); this.dismiss(false); }
+      };
+      window.addEventListener('keydown', this.keyHandler, true);
+    }
+    startStarSpiral(canvas) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const N = 260;
+      let seed = 42197;
+      const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+      const stars = Array.from({ length: N }, (_, i) => {
+        const frac = rand();
+        const arm = i % 2;
+        const rNorm = 0.06 + Math.pow(frac, 0.68) * 0.96;
+        const spread = (rand() - 0.5) * (0.55 + rNorm * 1.15);
+        const baseAng = arm * Math.PI + rNorm * 3.8 + spread;
+        return {
+          rNorm, baseAng,
+          speed: 0.024 / (0.4 + rNorm),
+          size: 0.5 + Math.pow(rand(), 2.2) * 1.9,
+          alpha: 0.12 + (1 - rNorm * 0.45) * 0.52 * rand(),
+          phase: rand() * Math.PI * 2,
+          tint: i % 8 === 0 ? '#9ec5ff' : (i % 13 === 0 ? '#d2beff' : '#eef4ff')
+        };
+      });
+      const draw = now => {
+        if (!this.el) return;
+        const cw = canvas.clientWidth || window.innerWidth;
+        const ch = canvas.clientHeight || window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+        if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cw, ch);
+
+        const cx = cw * 0.5, cy = ch * 0.47;
+        const rx = Math.min(cw, ch) * 0.62;
+        const ry = rx * 0.48;
+        const t = now * 0.001;
+
+        // Delicate celestial rings
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.18);
+        [0.42, 0.70, 0.96].forEach((sc, idx) => {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx * sc, ry * sc, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(221, 232, 248, ${0.055 - idx * 0.012})`;
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        });
+        // Drifting Poetry Cloud star-dust
+        for (let i = 0; i < N; i++) {
+          const s = stars[i];
+          const ang = s.baseAng + t * s.speed;
+          const x = Math.cos(ang) * rx * s.rNorm;
+          const y = Math.sin(ang) * ry * s.rNorm;
+          const tw = 0.68 + 0.32 * Math.sin(t * 1.6 + s.phase);
+          ctx.fillStyle = rgba(s.tint, s.alpha * tw);
+          ctx.beginPath();
+          ctx.arc(x, y, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        this.raf = requestAnimationFrame(draw);
+      };
+      this.raf = requestAnimationFrame(draw);
+    }
+    dismiss(launchTrail = false) {
+      if (!this.el) return;
+      try { sessionStorage.setItem('hk3d_intro_seen_v41', '1'); } catch {}
+      const node = this.el;
+      this.el = null;
+      if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+      if (this.keyHandler) { window.removeEventListener('keydown', this.keyHandler, true); this.keyHandler = null; }
+      node.classList.add('is-leaving');
+      setTimeout(() => node.remove(), 880);
+      if (launchTrail) this.opts.onStartTrail?.();
+      else this.opts.onEnter?.();
+    }
+  }
+
   window.Atlas = {
     ICON, BRAND_MARK, escapeHtml, highlight, fmtN, compactN, formatYear, formatYearShort, yearRange,
     hexToRgb, rgba, mix, grade, STATUS, KIND_META, inferKind, ANCHORS, sliderToYear, yearToSlider, eraOf,
-    Timeline, Palette, HoverCard, HelpPopover, TrailGuide, ConstellationGuide, pickRandomCurated,
+    Timeline, Palette, HoverCard, HelpPopover, TrailGuide, ConstellationGuide, PoetryCloudIntro, pickRandomCurated,
     renderDetail, cancelDetail, fetchPaperMeta, fetchEncyclopediaSpecimen, cleanSummary, summaryTopic
   };
 })();
