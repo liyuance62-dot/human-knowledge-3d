@@ -839,6 +839,7 @@
         ${node.en && node.en !== node.name ? `<div class="en">${escapeHtml(node.en)}</div>` : ''}
         <div data-specimen></div>
         ${guide?.tldr ? `<div class="guide-tldr"><span class="gt-k">核心要旨</span>${escapeHtml(guide.tldr)}</div>` : ''}
+        <div data-lab></div>
         <dl class="facts">${facts.map(([k, v, num, full]) => `<div class="${full ? 'full' : ''}"><dt>${k}</dt><dd class="${num ? 'num' : ''}">${v}</dd></div>`).join('')}</dl>
         <div class="linkrow" data-links>
           ${src ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${ICON.external}原文 / 来源</a>` : ''}
@@ -890,6 +891,8 @@
       </div>`;
 
     el.querySelectorAll('[data-cross]').forEach(b => b.addEventListener('click', () => ctx.onCross?.(b.dataset.cross)));
+    const $lab = el.querySelector('[data-lab]');
+    if ($lab && window.AtlasLabs?.has(node.id)) window.AtlasLabs.mount($lab, node);
     el.querySelector('[data-copy-cmd]')?.addEventListener('click', async e => {
       const btn = e.currentTarget;
       try {

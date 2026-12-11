@@ -26,7 +26,7 @@ fs.mkdirSync(OUT_ASSETS, { recursive: true });
 for (const f of ['index.html', 'galaxy.html']) {
   fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 }
-for (const f of ['atlas.css', 'atlas-core.js']) {
+for (const f of ['atlas.css', 'atlas-core.js', 'lab-yijing.js']) {
   fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT_ASSETS, f));
 }
 

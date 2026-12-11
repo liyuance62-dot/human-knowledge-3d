@@ -3313,7 +3313,9 @@ body.sheet-open .trail-bar {
 /* =============================================================================
    v4.2 Architectural Precision Geometry (Zero Pill Bloat · Swiss Observatory)
    ============================================================================= */
-:focus-visible { border-radius: 2px; }
+:focus-visible {
+  border-radius: 2px;
+}
 
 /* Major floating instruments & modals -> razor-crisp 2px/3px bevel */
 .glass,
@@ -3328,11 +3330,15 @@ body.sheet-open .trail-bar {
 .help-popover {
   border-radius: var(--radius-l);
 }
+
 .sheet {
   border-radius: var(--radius-l);
 }
+
 @media (max-width: 860px) {
-  .sheet { border-radius: var(--radius-l) var(--radius-l) 0 0; }
+  .sheet {
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+  }
 }
 
 /* Eliminate all 999px pill bubbles -> machined rectangular instrument keys */
@@ -3366,7 +3372,7 @@ body.sheet-open .trail-bar {
 .detail .zh-title,
 .detail .zh-title small,
 .guide-tldr,
-.guide-terms > div,
+.guide-terms>div,
 .guide-modern,
 .trail-mini-svg,
 .const-svg,
@@ -3380,23 +3386,28 @@ details.dev code {
 .search-trigger {
   padding: 0 8px 0 11px;
 }
+
 .seg {
   padding: 2px;
   gap: 2px;
 }
+
 .seg a,
 .seg button {
   height: 28px;
   padding: 0 11px;
 }
+
 .toolbar {
   padding: 2px;
   gap: 2px;
 }
+
 .icon-btn {
   width: 28px;
   height: 28px;
 }
+
 .icon-btn[aria-pressed="true"]::after {
   width: 10px;
   height: 1.5px;
@@ -3404,22 +3415,27 @@ details.dev code {
   bottom: 2px;
   border-radius: 0;
 }
+
 .chip-btn {
   height: 28px;
   padding: 0 10px;
 }
+
 .pager {
   height: 28px;
 }
+
 .pager button {
   width: 26px;
   height: 26px;
 }
+
 .play-btn {
   width: 38px;
   height: 38px;
   border-radius: var(--radius);
 }
+
 .tl-thumb::after {
   left: -4.5px;
   top: 30px;
@@ -3429,33 +3445,40 @@ details.dev code {
   transform: rotate(45deg);
   border-width: 1.5px;
 }
+
 .trail-card::before {
   top: 0;
   bottom: 0;
   width: 2px;
   border-radius: 0;
 }
+
 .trail-dots {
   gap: 4px;
 }
+
 .trail-dots button {
   width: 14px;
   height: 2.5px;
   border-radius: 0;
 }
+
 .trail-dots button.is-cur {
   width: 30px;
   height: 2.5px;
   border-radius: 0;
 }
+
 .intro-btn-main,
 .intro-btn-sub {
   letter-spacing: 0.08em;
 }
+
 .sheet::before {
   border-radius: 0;
   height: 2px;
 }
+
 [data-tip]:hover::before {
   border-radius: 2px;
 }
@@ -3476,4 +3499,255 @@ details.dev code {
 .timeline,
 .trail-bar {
   contain: layout style;
+}
+
+/* =============================================================================
+   v4.2 Interactive Micro-Lab #01: I Ching 64-Hexagram Workbench (Swiss Precision)
+   ============================================================================= */
+.micro-lab {
+  margin: 14px 0 18px;
+  padding: 13px 13px 12px;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(22, 26, 35, 0.90), rgba(11, 13, 18, 0.94));
+  border: 1px solid rgba(221, 232, 248, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.ml-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid var(--hair);
+}
+.ml-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 10.5px/1 var(--font-mono);
+  letter-spacing: 0.10em;
+  color: var(--accent-bright);
+}
+.ml-k .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  box-shadow: 0 0 8px rgba(235, 243, 255, 0.85);
+}
+.ml-code {
+  font-size: 10.5px;
+  color: var(--text-2);
+  padding: 2px 6px;
+  border-radius: var(--radius);
+  background: rgba(221, 232, 248, 0.08);
+  border: 1px solid rgba(221, 232, 248, 0.16);
+}
+.yj-stage {
+  display: grid;
+  grid-template-columns: 158px 1fr;
+  gap: 13px;
+  align-items: stretch;
+}
+.yj-lines {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 8px 7px;
+  border-radius: var(--radius);
+  background: rgba(5, 6, 9, 0.68);
+  border: 1px solid var(--hair);
+}
+.yj-row {
+  display: grid;
+  grid-template-columns: 24px 1fr 24px;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 3px;
+  border-radius: 1px;
+  transition: background 0.12s;
+}
+.yj-row:hover {
+  background: rgba(221, 232, 248, 0.09);
+}
+.yj-row.is-mid-sep {
+  margin-bottom: 5px;
+  position: relative;
+}
+.yj-row.is-mid-sep::after {
+  content: "";
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: -4px;
+  height: 1px;
+  background: rgba(221, 232, 248, 0.14);
+}
+.yj-pos {
+  font: 500 9.5px/1 var(--font-sans);
+  color: var(--text-3);
+  text-align: left;
+  white-space: nowrap;
+}
+.yj-row:hover .yj-pos { color: var(--text-2); }
+.yj-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  height: 7px;
+}
+.yj-bar i {
+  display: block;
+  flex: 1;
+  height: 7px;
+  border-radius: 1px;
+  transition: background 0.18s, box-shadow 0.18s, transform 0.16s;
+}
+.yj-row.is-yang .yj-bar i {
+  background: linear-gradient(180deg, #f8fbff 0%, #cfd9e8 100%);
+  box-shadow: 0 0 10px -2px rgba(220, 234, 255, 0.55);
+}
+.yj-row.is-yin .yj-bar i {
+  background: linear-gradient(180deg, rgba(164, 184, 214, 0.66) 0%, rgba(114, 132, 160, 0.52) 100%);
+  border: 1px solid rgba(210, 226, 248, 0.24);
+}
+.yj-row:hover .yj-bar i {
+  filter: brightness(1.16);
+}
+.yj-row.is-flash .yj-bar i {
+  background: #ffffff;
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.9);
+  transform: scaleY(1.22);
+}
+.yj-bit {
+  font: 500 10px/1 var(--font-mono);
+  color: var(--text-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.yj-bit small {
+  color: var(--text-4);
+  font-size: 8.5px;
+}
+.yj-readout {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.yj-kw {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+.yj-name {
+  margin-top: 3px;
+  font: 600 19px/1.2 var(--font-display);
+  color: var(--accent-bright);
+  letter-spacing: 0.02em;
+}
+.yj-trigrams {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.yj-trigrams span {
+  padding: 1px 6px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--hair);
+}
+.yj-classic {
+  margin-top: 8px;
+  padding-left: 8px;
+  border-left: 2px solid rgba(221, 232, 248, 0.34);
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #e6eefb;
+}
+.yj-sense {
+  margin-top: 7px;
+  font-size: 11.5px;
+  line-height: 1.58;
+  color: var(--text-2);
+}
+.yj-controls {
+  margin-top: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.yj-controls .mini-btn {
+  height: 25px;
+  padding: 0 9px;
+  font-size: 11px;
+  color: var(--text-2);
+  border-radius: var(--radius);
+}
+.yj-controls .mini-btn.is-lab-primary {
+  background: var(--silver-grad);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.yj-controls .mini-btn.is-lit {
+  border-color: rgba(221, 232, 248, 0.48);
+  color: var(--accent-bright);
+  background: rgba(221, 232, 248, 0.14);
+}
+.yj-matrix-wrap {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+}
+.yj-matrix-meta {
+  display: flex;
+  justify-content: space-between;
+  font: 500 9.5px var(--font-mono);
+  color: var(--text-3);
+  margin-bottom: 6px;
+}
+.yj-matrix {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+}
+.yj-cell {
+  height: 24px;
+  font-size: 10.5px;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(221, 232, 248, 0.07);
+  border-radius: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.yj-cell:hover {
+  background: rgba(221, 232, 248, 0.12);
+  color: #ffffff;
+  border-color: rgba(221, 232, 248, 0.34);
+}
+.yj-cell.is-cur {
+  background: var(--silver-grad);
+  color: var(--accent-ink);
+  font-weight: 700;
+  border-color: #ffffff;
+}
+.yj-tip {
+  margin-top: 9px;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+@media (max-width: 420px) {
+  .yj-stage { grid-template-columns: 1fr; }
 }
