@@ -199,6 +199,7 @@
           <button type="button" class="mini-btn" data-op="zong" title="上下180°颠倒（位序反转）">综卦</button>
           <button type="button" class="mini-btn" data-op="hu" title="取二三四爻为下卦、三四五爻为上卦">互卦</button>
           <button type="button" class="mini-btn ${showMatrix ? 'is-lit' : ''}" data-op="matrix">${showMatrix ? '收起方图' : '64卦方图'}</button>
+          <a class="mini-btn" href="./yijing/index.html" target="_blank" rel="noopener" title="打开独立黑金六十四卦起卦游戏页">独立起卦仪 ↗</a>
         </div>
         ${matrixHtml}
         <div class="yj-tip">点按任意一爻即可翻转阴阳，实时观察卦象与 6 位二进制编码同步跃迁。</div>

@@ -116,6 +116,9 @@ try {
       }
 
       $SafePath = Join-Path $Root ($ReqPath -replace '/', '\')
+      if ((Test-Path $SafePath) -and (Get-Item $SafePath).PSIsContainer) {
+        $SafePath = Join-Path $SafePath 'index.html'
+      }
       if ((Test-Path $SafePath) -and -not (Get-Item $SafePath).PSIsContainer) {
         $Ext = [System.IO.Path]::GetExtension($SafePath).ToLower()
         $Ctx.Response.ContentType = if ($MimeMap.ContainsKey($Ext)) { $MimeMap[$Ext] } else { 'application/octet-stream' }

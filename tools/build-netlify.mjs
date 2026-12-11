@@ -17,17 +17,23 @@ const OUT = path.join(ROOT, 'dist-netlify');
 const OUT_DATA = path.join(OUT, 'data');
 const OUT_SHARDS = path.join(OUT_DATA, 'shards');
 const OUT_ASSETS = path.join(OUT, 'assets');
+const OUT_YIJING = path.join(OUT, 'yijing');
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT_SHARDS, { recursive: true });
 fs.mkdirSync(OUT_ASSETS, { recursive: true });
+fs.mkdirSync(OUT_YIJING, { recursive: true });
 
-// 1. Copy HTML & Assets
+// 1. Copy HTML, Assets & Standalone Yijing Sub-App
 for (const f of ['index.html', 'galaxy.html']) {
   fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
 }
 for (const f of ['atlas.css', 'atlas-core.js', 'lab-yijing.js']) {
   fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT_ASSETS, f));
+}
+for (const f of ['index.html', 'yijing.css', 'engine.js']) {
+  const src = path.join(ROOT, 'yijing', f);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT_YIJING, f));
 }
 
 // 2. Copy lightweight JSON & geometry binaries
@@ -165,6 +171,11 @@ const toml = `[build]
 
 [[headers]]
   for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/yijing/*"
   [headers.values]
     Cache-Control = "public, max-age=3600"
 `;
