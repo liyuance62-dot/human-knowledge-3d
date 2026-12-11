@@ -31,7 +31,7 @@ for (const f of ['index.html', 'galaxy.html']) {
 for (const f of ['atlas.css', 'atlas-core.js', 'lab-yijing.js']) {
   fs.copyFileSync(path.join(ROOT, 'assets', f), path.join(OUT_ASSETS, f));
 }
-for (const f of ['index.html', 'yijing.css', 'engine.js']) {
+for (const f of ['index.html', 'yijing.css', 'engine.js', 'vibe-stage.js']) {
   const src = path.join(ROOT, 'yijing', f);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT_YIJING, f));
 }

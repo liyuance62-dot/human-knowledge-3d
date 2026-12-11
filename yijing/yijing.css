@@ -484,6 +484,46 @@ a { color: inherit; text-decoration: none; }
 .hex-cell-bars { display: flex; flex-direction: column; gap: 3px; }
 .hex-cell-bars .mini-yao { height: 3.5px; gap: 4px; }
 
+/* View 3: Live Generative 6-Cube / Fractal / Spiral Galaxy Stage */
+.vibe-wrap {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  padding: 14px;
+}
+.vibe-canvas-box {
+  position: relative;
+  width: 100%;
+  height: min(68vh, 620px);
+  min-height: 400px;
+  border: 1px solid var(--gold-line);
+  border-radius: 1px;
+  background: #050506;
+  overflow: hidden;
+}
+#vibe-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vibe-hud-overlay {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: rgba(5, 5, 6, 0.84);
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r);
+  font-size: 11.5px;
+  color: var(--gold-hi);
+}
+
 /* Poster Preview Modal */
 .modal-wrap {
   position: fixed; inset: 0; z-index: 120;

@@ -24,3 +24,7 @@ data/.codex-tmp-*.txt
 Thumbs.db
 .netlify
 dist-netlify/
+
+# Local video promo / scratch artifacts
+doc-sample/
+tools/package-release.mjs

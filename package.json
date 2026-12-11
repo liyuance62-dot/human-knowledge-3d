@@ -1,0 +1,27 @@
+{
+  "name": "human-knowledge-3d",
+  "version": "4.3.0",
+  "description": "3D Human Knowledge Universe Atlas (1.17M empirical nodes, 258 curated Chinese guides, 8 civilization trails & constellations) + Standalone Black-Gold I Ching 64-Hexagram Web Oracle.",
+  "license": "MIT",
+  "homepage": "https://human-knowledge-3d-galaxy.netlify.app/",
+  "keywords": [
+    "webgl",
+    "3d-visualization",
+    "knowledge-graph",
+    "encyclopedia",
+    "iching",
+    "yijing",
+    "zero-dependency",
+    "interactive-atlas"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node tools/verify-repo.mjs",
+    "build:indexes": "node tools/build-indexes.mjs",
+    "build:galaxy": "node tools/build-galaxy.mjs",
+    "build:netlify": "node tools/build-netlify.mjs",
+    "serve": "powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Port 8766"
+  }
+}

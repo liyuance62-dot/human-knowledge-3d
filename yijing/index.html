@@ -32,6 +32,7 @@
         <div class="seg" role="tablist" aria-label="视图切换">
           <button type="button" id="tab-ritual" role="tab" aria-selected="true">起卦象数</button>
           <button type="button" id="tab-table" role="tab" aria-selected="false">64卦顺序表</button>
+          <button type="button" id="tab-vibe" role="tab" aria-selected="false">6维星环</button>
         </div>
         <button type="button" id="btn-sound" class="icon-btn" aria-pressed="true" title="音效开关（古币与五声泛音）">
           <svg id="ico-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square">
@@ -134,6 +135,33 @@
       <div class="hex-grid-64" id="hex-grid-64"></div>
     </section>
 
+    <!-- VIEW 3: LIVE GENERATIVE 6-CUBE / FRACTAL / SPIRAL GALAXY STAGE (Same Engine as v3 Film!) -->
+    <section id="view-vibe" class="vibe-wrap" aria-label="6维超立方体与先天圆环动态象数仪" hidden>
+      <div class="table-head">
+        <div>
+          <div class="table-title">6 维超立方体 · 先天圆环星轨</div>
+          <div style="font-size:11.5px;color:var(--ink-3);margin-top:4px;">视频同款纯代码生成动效实时交互 · 点按任意顶点即刻变卦跃迁（64 顶点 · 192 条汉明棱线）</div>
+        </div>
+        <div class="seg" role="tablist" aria-label="几何动效模式">
+          <button type="button" id="vm-cube" role="tab" aria-selected="true">6维超立方体</button>
+          <button type="button" id="vm-ring" role="tab" aria-selected="false">先天圆环</button>
+          <button type="button" id="vm-fractal" role="tab" aria-selected="false">分形裂变</button>
+          <button type="button" id="vm-galaxy" role="tab" aria-selected="false">星海爆发</button>
+        </div>
+      </div>
+
+      <div class="vibe-canvas-box">
+        <canvas id="vibe-canvas"></canvas>
+        <div class="vibe-hud-overlay">
+          <span id="vibe-cur-readout" class="mono">水火既济 101010 → 之卦 水雷屯 100010</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="mini-btn" id="btn-vibe-pulse">重播跃迁脉冲</button>
+            <button type="button" class="mini-btn" id="btn-vibe-cast">随机变卦跃迁</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <footer class="foot">
       <span>传统经典象数文化交互体验 · 仅供历史哲学研习与思考启发 · 所有起卦记录仅保留于本机浏览器</span>
       <span><a href="../index.html">← 回到人类知识星图</a> · <a href="../galaxy.html">进入百万星海 3D</a></span>
@@ -162,6 +190,7 @@
   </div>
 
   <script src="./engine.js"></script>
+  <script src="./vibe-stage.js"></script>
   <script>
   (() => {
     'use strict';
@@ -394,8 +423,10 @@
     // DOM references
     const elTabRitual = document.getElementById('tab-ritual');
     const elTabTable = document.getElementById('tab-table');
+    const elTabVibe = document.getElementById('tab-vibe');
     const elViewRitual = document.getElementById('view-ritual');
     const elViewTable = document.getElementById('view-table');
+    const elViewVibe = document.getElementById('view-vibe');
     const elBtnSound = document.getElementById('btn-sound');
     const elIcoSoundOn = document.getElementById('ico-sound-on');
     const elIcoSoundOff = document.getElementById('ico-sound-off');
@@ -804,11 +835,16 @@
     function switchView(view) {
       activeView = view;
       const isRitual = view === 'ritual';
+      const isTable = view === 'table';
+      const isVibe = view === 'vibe';
       elViewRitual.hidden = !isRitual;
-      elViewTable.hidden = isRitual;
+      elViewTable.hidden = !isTable;
+      elViewVibe.hidden = !isVibe;
       elTabRitual.setAttribute('aria-selected', String(isRitual));
-      elTabTable.setAttribute('aria-selected', String(!isRitual));
-      if (!isRitual) renderTable();
+      elTabTable.setAttribute('aria-selected', String(isTable));
+      elTabVibe.setAttribute('aria-selected', String(isVibe));
+      if (isTable) renderTable();
+      if (isVibe) startVibeStage();
     }
 
     // Mobile Shake-to-Cast Listener
@@ -1113,10 +1149,171 @@
     }
 
     // -------------------------------------------------------------------------
+    // 6.5 Live Interactive Generative Motion Stage (Powered by YijingVibeStage)
+    // -------------------------------------------------------------------------
+    const VS = window.YijingVibeStage;
+    const elVibeCanvas = document.getElementById('vibe-canvas');
+    const elVibeReadout = document.getElementById('vibe-cur-readout');
+    const vctx = elVibeCanvas ? elVibeCanvas.getContext('2d') : null;
+    let vibeMode = 'cube'; // 'cube' | 'ring' | 'fractal' | 'galaxy'
+    let vibeRaf = 0;
+    let vibeTime = 0;
+    let vibeMorph = 1;
+    let vibeTargetMorph = 1;
+    let vibeGalaxy = 0;
+    let vibeTargetGalaxy = 0;
+    let vibeKick = 0.85;
+    let vibeJump = 0;
+    let vibeHoverVal = -1;
+    let vibePts = [];
+
+    function resizeVibeCanvas() {
+      if (!elVibeCanvas || !vctx) return;
+      const rect = elVibeCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const d = Math.min(window.devicePixelRatio || 1, 1.5);
+      elVibeCanvas.width = Math.max(1, Math.floor(rect.width * d));
+      elVibeCanvas.height = Math.max(1, Math.floor(rect.height * d));
+      vctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+
+    function updateVibeReadout() {
+      if (!elVibeReadout || lines.length < 6) return;
+      const rd = E.analyzeLines(lines);
+      elVibeReadout.textContent = rd.zhi
+        ? `本卦 第${rd.ben.kwNo}卦 ${rd.ben.fullName} (${rd.ben.bin}) → 之卦 ${rd.zhi.fullName} (${rd.zhi.bin}) ｜ 错卦 ${rd.cuo.fullName}`
+        : `本卦 第${rd.ben.kwNo}卦 ${rd.ben.fullName} (${rd.ben.bin}) ｜ 错卦 ${rd.cuo.fullName} ｜ 点击任意顶点切换卦象`;
+    }
+
+    function setVibeMode(mode) {
+      vibeMode = mode;
+      vibeTargetMorph = mode === 'ring' ? 0 : 1;
+      vibeTargetGalaxy = mode === 'galaxy' ? 0.92 : 0;
+      vibeKick = 0.95;
+      vibeJump = 0.02;
+      ['cube', 'ring', 'fractal', 'galaxy'].forEach(m => {
+        const b = document.getElementById('vm-' + m);
+        if (b) b.setAttribute('aria-selected', String(m === mode));
+      });
+    }
+
+    function startVibeStage() {
+      resizeVibeCanvas();
+      updateVibeReadout();
+      vibeKick = 1.0;
+      vibeJump = 0.02;
+      if (vibeRaf) return;
+      let lastTs = 0;
+      function loop(ts) {
+        vibeRaf = requestAnimationFrame(loop);
+        if (activeView !== 'vibe' || document.hidden || !vctx || !VS) return;
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) * 0.001) : 0.016;
+        lastTs = ts;
+        vibeTime += dt;
+        vibeMorph += (vibeTargetMorph - vibeMorph) * Math.min(1, dt * 4.5);
+        vibeGalaxy += (vibeTargetGalaxy - vibeGalaxy) * Math.min(1, dt * 3.2);
+        vibeKick *= Math.pow(0.08, dt);
+        vibeJump = Math.min(1, vibeJump + dt * 0.95);
+
+        const rect = elVibeCanvas.getBoundingClientRect();
+        const w = rect.width || 960;
+        const h = rect.height || 560;
+        if (vibeMode === 'fractal') {
+          const ft = 0.42 + 0.58 * (0.5 - 0.5 * Math.cos(vibeTime * 0.95));
+          VS.drawFractalGenesis(vctx, w, h, ft, vibeKick);
+          vibePts = [];
+        } else {
+          const rd = lines.length === 6 ? E.analyzeLines(lines) : { ben: E.decode(42), zhi: E.decode(34), cuo: E.decode(21) };
+          vibePts = VS.drawHypercubeGalaxy(vctx, w, h, {
+            time: vibeTime,
+            kick: vibeKick,
+            morph: vibeMorph,
+            galaxyT: vibeGalaxy,
+            srcVal: rd.ben.val,
+            dstVal: rd.zhi ? rd.zhi.val : -1,
+            cuoVal: rd.cuo.val,
+            jumpProgress: vibeJump,
+            hoverVal: vibeHoverVal,
+            showLabels: vibeGalaxy < 0.5,
+            hexNameFn: v => {
+              const hx = E.decode(v);
+              return `${hx.fullName} ${hx.bin}`;
+            }
+          });
+        }
+      }
+      vibeRaf = requestAnimationFrame(loop);
+    }
+
+    if (elVibeCanvas) {
+      window.addEventListener('resize', () => { if (activeView === 'vibe') resizeVibeCanvas(); }, { passive: true });
+      elVibeCanvas.addEventListener('mousemove', (ev) => {
+        if (!vibePts.length) return;
+        const rect = elVibeCanvas.getBoundingClientRect();
+        const mx = ev.clientX - rect.left;
+        const my = ev.clientY - rect.top;
+        let best = -1, bestD = 22 * 22;
+        for (let i = 0; i < vibePts.length; i++) {
+          const dx = vibePts[i].x - mx, dy = vibePts[i].y - my;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestD) { bestD = d2; best = i; }
+        }
+        vibeHoverVal = best;
+        elVibeCanvas.style.cursor = best >= 0 ? 'pointer' : 'default';
+      });
+      elVibeCanvas.addEventListener('click', (ev) => {
+        if (!vibePts.length) return;
+        const rect = elVibeCanvas.getBoundingClientRect();
+        const mx = ev.clientX - rect.left;
+        const my = ev.clientY - rect.top;
+        let best = -1, bestD = 26 * 26;
+        for (let i = 0; i < vibePts.length; i++) {
+          const dx = vibePts[i].x - mx, dy = vibePts[i].y - my;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestD) { bestD = d2; best = i; }
+        }
+        if (best >= 0) {
+          const prevVal = lines.length === 6 ? E.bitsToVal(lines.map(l => l.bit)) : 42;
+          const diff = prevVal ^ best;
+          lines = E.valToBits(best).map((bit, i) => {
+            const mv = ((diff >> (5 - i)) & 1) === 1;
+            const sum = bit ? (mv ? 9 : 7) : (mv ? 6 : 8);
+            return { coins: bit ? [3, 2, 2] : [3, 3, 2], sum, bit, moving: mv, label: sum === 6 ? '老阴' : (sum === 7 ? '少阳' : (sum === 8 ? '少阴' : '老阳')) };
+          });
+          vibeKick = 1.0;
+          vibeJump = 0.02;
+          playCoinSound(3, true);
+          renderAll();
+          updateVibeReadout();
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
     // 7. Wire Events
     // -------------------------------------------------------------------------
     elTabRitual.addEventListener('click', () => switchView('ritual'));
     elTabTable.addEventListener('click', () => switchView('table'));
+    elTabVibe.addEventListener('click', () => switchView('vibe'));
+    ['cube', 'ring', 'fractal', 'galaxy'].forEach(m => {
+      const b = document.getElementById('vm-' + m);
+      if (b) b.addEventListener('click', () => setVibeMode(m));
+    });
+    const btnVibePulse = document.getElementById('btn-vibe-pulse');
+    if (btnVibePulse) btnVibePulse.addEventListener('click', () => {
+      vibeKick = 1.0;
+      vibeJump = 0.0;
+      playCoinSound(4, true);
+    });
+    const btnVibeCast = document.getElementById('btn-vibe-cast');
+    if (btnVibeCast) btnVibeCast.addEventListener('click', () => {
+      lines = [0, 1, 2, 3, 4, 5].map(() => E.tossThreeCoins());
+      vibeKick = 1.0;
+      vibeJump = 0.0;
+      playCompleteChord();
+      renderAll();
+      updateVibeReadout();
+    });
 
     elBtnSound.addEventListener('click', () => {
       soundOn = !soundOn;
